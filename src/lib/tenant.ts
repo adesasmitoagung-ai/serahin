@@ -11,8 +11,11 @@ import { supabaseServer } from "@/lib/supabase/server";
  */
 export const requireTenant = cache(async (slug: string) => {
   const supabase = await supabaseServer();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  // getClaims verifies the ES256 JWT locally against the cached JWKS: no network call to Auth.
+  const { data } = await supabase.auth.getClaims();
+  const sub = data?.claims?.sub;
+  if (!sub) redirect("/login");
+  const user = { id: sub, email: (data?.claims?.email as string | undefined) ?? null };
   const { data: tenant } = await supabase
     .from("tenants")
     .select("id, slug, name, code_prefix, memberships!inner(role)")

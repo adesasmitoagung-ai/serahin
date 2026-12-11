@@ -17,7 +17,7 @@ export default async function TenantLayout({ children, params }: { children: Rea
         <div className="text-xs text-neutral-500">peran: {role}</div>
         <nav className="mt-4 flex flex-wrap gap-1 md:flex-col">
           {NAV.map(([p, label]) => (
-            <Link key={p} href={`/t/${slug}${p ? `/${p}` : ""}`} className="rounded-md px-2 py-1.5 text-sm hover:bg-neutral-100">{label}</Link>
+            <Link key={p} prefetch={true} href={`/t/${slug}${p ? `/${p}` : ""}`} className="rounded-md px-2 py-1.5 text-sm hover:bg-neutral-100">{label}</Link>
           ))}
         </nav>
       </aside>
