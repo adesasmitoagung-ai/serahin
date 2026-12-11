@@ -19,3 +19,6 @@ create or replace function storage.foldername(name text) returns text[] language
   select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'),1)-1] $$;
 -- Supabase grants table privileges to authenticated by default; mimic that.
 alter default privileges in schema public grant select, insert, update, delete on tables to authenticated;
+create or replace function auth.jwt() returns jsonb language sql stable as $$
+  select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
+grant execute on function auth.jwt() to authenticated, anon;

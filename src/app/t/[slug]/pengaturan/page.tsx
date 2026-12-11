@@ -1,6 +1,10 @@
 import { requireTenant } from "@/lib/tenant";
 import { saveConfig, saveBranding } from "../actions";
 import { ThemePicker } from "@/components/theme-picker";
+import { ActionForm } from "@/components/action-form";
+import { inviteMember, revokeInvite } from "../launch-actions";
+
+const ROLE_LABEL: Record<string, string> = { owner: "Pemilik", admin: "Admin", editor: "Anggota tim", approver: "Penyetuju konten" };
 
 const FIELDS: [string, string][] = [
   ["voice", "Suara & aturan (tone, pillars, audience, forbidden)"],
@@ -17,7 +21,11 @@ export default async function Pengaturan({ params, searchParams }: { params: Pro
   const { slug } = await params;
   const sp = await searchParams;
   const { supabase, tenant, role, branding } = await requireTenant(slug);
-  const { data: cfg } = await supabase.from("tenant_config").select("*").eq("tenant_id", tenant.id).single();
+  const [{ data: cfg }, { data: invites }, { count: members }] = await Promise.all([
+    supabase.from("tenant_config").select("*").eq("tenant_id", tenant.id).single(),
+    supabase.from("tenant_invites").select("id, email, role, accepted_at").eq("tenant_id", tenant.id).order("created_at"),
+    supabase.from("memberships").select("user_id", { count: "exact", head: true }).eq("tenant_id", tenant.id),
+  ]);
   const editable = ["owner", "admin"].includes(role);
   return (
     <>
@@ -44,6 +52,29 @@ export default async function Pengaturan({ params, searchParams }: { params: Pro
         </div>
         {editable && <button className="btn">Simpan tampilan</button>}
       </form>
+      <section id="tim" className="card scroll-mt-6">
+        <h2 className="text-lg font-semibold">Tim internal</h2>
+        <p className="text-sm text-[var(--ink-3)]">Undang tim {branding.display_name || tenant.name} agar bisa menjawab pertanyaan, mengelola daftar pembaca, dan menyetujui konten. Mereka cukup masuk di halaman login memakai email yang diundang.</p>
+        <p className="mt-2 text-sm"><b>{members ?? 0}</b> orang sudah punya akses.</p>
+        <ul className="mt-3 divide-y divide-[var(--brand-line)]">
+          {(invites ?? []).map((i) => (
+            <li key={i.id} className="flex flex-wrap items-center gap-3 py-2 text-sm">
+              <span className="min-w-0 flex-1">{i.email}</span>
+              <span className="badge">{ROLE_LABEL[i.role] ?? i.role}</span>
+              <span className={`text-xs ${i.accepted_at ? "text-green-700" : "text-[var(--ink-3)]"}`}>{i.accepted_at ? "sudah bergabung" : "menunggu login pertama"}</span>
+              {editable && !i.accepted_at && <form action={revokeInvite.bind(null, slug, i.id)}><button className="text-xs text-[var(--ink-3)] hover:text-red-700">Batalkan</button></form>}
+            </li>))}
+        </ul>
+        {editable && (
+          <ActionForm action={inviteMember.bind(null, slug)} submit="Undang" className="mt-3 grid gap-3 md:grid-cols-[1fr_220px]">
+            <label className="label">Email<input name="email" type="email" required placeholder="nama@email.com" className="input" /></label>
+            <label className="label">Peran<select name="role" defaultValue="editor" className="input">
+              <option value="editor">Anggota tim (isi jawaban, kelola pembaca)</option>
+              <option value="approver">Penyetuju konten</option>
+              <option value="admin">Admin (bisa mengundang)</option>
+            </select></label>
+          </ActionForm>)}
+      </section>
       <details className="card">
       <summary className="cursor-pointer font-semibold">Pengaturan lanjutan (operator)</summary>
       <p className="mt-2 text-sm text-[var(--ink-3)]">Kode pipeline sama untuk semua klien. Yang membedakan hanya konfigurasi ini.</p>

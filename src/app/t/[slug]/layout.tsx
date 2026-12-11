@@ -1,20 +1,36 @@
 import Link from "next/link";
 import { requireTenant } from "@/lib/tenant";
 import { themeVars } from "@/lib/theme";
-import { NavLinks } from "@/components/nav-links";
+import { NavLinks, type NavItem } from "@/components/nav-links";
+import { getPlaybook, intakeStats } from "@/lib/playbooks";
 
-const NAV = [
-  ["", "Kantor tim"], ["approval", "Persetujuan"], ["rencana", "Rencana konten"], ["riset", "Riset"],
-  ["produksi", "Produksi"], ["jadwal", "Jadwal tayang"], ["kb", "Isi buku"], ["pengaturan", "Pengaturan"],
-] as const;
+/** Menu follows the reader's journey: team → content → launch → readers → media. */
+const SUPPORT: NavItem[] = [
+  { path: "kb", label: "Isi buku" }, { path: "riset", label: "Riset" }, { path: "pengaturan", label: "Pengaturan" },
+];
 
 export default async function TenantLayout({ children, params }: { children: React.ReactNode; params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const { tenant, role, branding } = await requireTenant(slug);
+  const { supabase, tenant, role, branding } = await requireTenant(slug);
+  const [{ data: ans }, { count: pending }] = await Promise.all([
+    supabase.from("intake_answers").select("question_key, answer").eq("tenant_id", tenant.id),
+    supabase.from("content_items").select("id", { count: "exact", head: true }).eq("tenant_id", tenant.id).eq("status", "pending_approval"),
+  ]);
+  const open = intakeStats(getPlaybook(), Object.fromEntries((ans ?? []).map((r) => [r.question_key, r.answer]))).openCritical.length;
+  const NAV: NavItem[] = [
+    { path: "", label: "Kantor tim" },
+    { path: "pertanyaan", label: "Pertanyaan untuk tim", badge: open },
+    { path: "approval", label: "Persetujuan", badge: pending ?? 0 },
+    { path: "rencana", label: "Kalender konten", also: ["jadwal"] },
+    { path: "produksi", label: "Studio" },
+    { path: "launch", label: "Launch & pre-order" },
+    { path: "pembaca", label: "Pembaca & penjualan" },
+    { path: "media", label: "Media & komunitas" },
+  ];
   const photo = branding.author_photo_url;
   return (
     <div data-theme-root className="min-h-screen bg-[var(--ground)] md:flex" style={themeVars(branding) as React.CSSProperties}>
-      <aside className="border-b border-[var(--brand-line)] bg-white/80 p-4 md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:border-b-0 md:border-r">
+      <aside className="print:hidden border-b border-[var(--brand-line)] bg-white/80 p-4 md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:border-b-0 md:border-r">
         <Link href="/" className="text-xs text-[var(--ink-3)] hover:text-[var(--brand)]">← semua workspace</Link>
         <div className="mt-3 flex items-center gap-3">
           {photo
@@ -27,9 +43,11 @@ export default async function TenantLayout({ children, params }: { children: Rea
           </div>
         </div>
         <NavLinks base={`/t/${slug}`} items={NAV} />
+        <div className="mt-5 hidden px-3 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-3)] md:block">Bahan kerja</div>
+        <div className="mt-1"><NavLinks base={`/t/${slug}`} items={SUPPORT} small /></div>
         <div className="mt-6 hidden text-xs text-[var(--ink-3)] md:block">Didukung <b className="text-[var(--brand)]">serahin.ai</b></div>
       </aside>
-      <main className="min-w-0 flex-1 space-y-6 p-4 md:p-8">{children}</main>
+      <main className="min-w-0 flex-1 space-y-6 p-4 md:p-8 print:p-0">{children}</main>
     </div>
   );
 }

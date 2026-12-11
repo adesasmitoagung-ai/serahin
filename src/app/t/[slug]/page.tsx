@@ -4,6 +4,7 @@ import { dailySlots } from "@/lib/agents/slots";
 import { ROOMS, TEAM, TWIN, liveState, jobSentence, memberByKind, memberById, type Facts } from "@/lib/team";
 import { Office, AutoRefresh, Avatar, type DeskVM } from "@/components/office";
 import { runWorkerNow, sendBrief } from "./actions";
+import { getPlaybook, intakeStats, fmtDate } from "@/lib/playbooks";
 
 const TZ = "Asia/Jakarta";
 const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString("id-ID", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
@@ -23,7 +24,7 @@ export default async function Kantor({ params }: { params: Promise<{ slug: strin
   const monthStart = today.slice(0, 8) + "01";
   const T = tenant.id;
 
-  const [jobs, items, signals, kb, pubs, channels, cfg, approvals, briefs, runs, pending] = await Promise.all([
+  const [jobs, items, signals, kb, pubs, channels, cfg, approvals, briefs, runs, pending, intake] = await Promise.all([
     supabase.from("jobs").select("kind, status, created_at, last_error").eq("tenant_id", T).order("created_at", { ascending: false }).limit(40),
     supabase.from("content_items").select("status, pillar, plan_date").eq("tenant_id", T),
     supabase.from("signals").select("source_type").eq("tenant_id", T).limit(5000),
@@ -35,7 +36,9 @@ export default async function Kantor({ params }: { params: Promise<{ slug: strin
     supabase.from("briefs").select("agent, body, created_at").eq("tenant_id", T).order("created_at", { ascending: false }).limit(30),
     supabase.from("agent_runs").select("cost_idr").eq("tenant_id", T).gte("created_at", monthStart),
     supabase.from("content_items").select("id, hook, format, platforms, pillar").eq("tenant_id", T).eq("status", "pending_approval").order("created_at").limit(3),
+    supabase.from("intake_answers").select("question_key, answer").eq("tenant_id", T),
   ]);
+  const ask = intakeStats(getPlaybook(), Object.fromEntries((intake.data ?? []).map((r) => [r.question_key, r.answer])));
 
   const itemRows = items.data ?? [];
   const byStatus: Record<string, number> = {};
@@ -134,6 +137,25 @@ export default async function Kantor({ params }: { params: Promise<{ slug: strin
           )}
         </div>
       </section>
+
+      {ask.openCritical.length > 0 && (
+        <section className="card flex flex-col gap-4 border-[var(--brand)] md:flex-row md:items-center">
+          <div className="flex -space-x-3">
+            {[...new Set(ask.openCritical.slice(0, 3).flatMap((q) => q.usedBy))].slice(0, 4).map((id) => {
+              const m = id === "twin" ? TWIN : memberById(id);
+              return m ? <Avatar key={id} color={m.color} size={40} /> : null;
+            })}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="font-semibold">Tim AI butuh {ask.openCritical.length} jawaban penting dari {name} & tim</div>
+            <ul className="mt-1 space-y-0.5 text-sm text-[var(--ink-2)]">
+              {ask.openCritical.slice(0, 3).map((q) => (
+                <li key={q.key}>• {q.label}{q.due ? <span className="text-[var(--ink-3)]"> · sebelum {fmtDate(q.due)}</span> : null}</li>))}
+            </ul>
+          </div>
+          <Link href={`/t/${slug}/pertanyaan`} className="btn shrink-0">Jawab sekarang ({ask.pct}% terisi)</Link>
+        </section>
+      )}
 
       <Office rooms={ROOMS} desks={desks} twin={twin} photo={branding.author_photo_url}
         canBrief={["owner", "admin", "approver", "editor"].includes(role)} sendBrief={sendBrief.bind(null, slug)} />

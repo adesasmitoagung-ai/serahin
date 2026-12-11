@@ -1,3 +1,4 @@
+import { CalendarTabs } from "@/components/calendar-tabs";
 import { requireTenant } from "@/lib/tenant";
 import { planDay } from "../actions";
 
@@ -11,7 +12,7 @@ export default async function Rencana({ params, searchParams }: { params: Promis
     .eq("tenant_id", tenant.id).eq("plan_date", date).order("created_at");
   return (
     <>
-      <h1 className="text-xl font-semibold">Rencana konten</h1>
+      <CalendarTabs slug={slug} active="rencana" />
       <div className="card flex flex-wrap items-end gap-3">
         <form className="flex items-end gap-2">
           <label className="label">Lihat tanggal<input type="date" name="d" defaultValue={date} className="input" /></label>
