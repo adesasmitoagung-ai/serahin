@@ -53,7 +53,7 @@ export function Office({ rooms, desks, twin, photo, canBrief, sendBrief }: {
 
   const desk = (d: DeskVM, isTwin = false) => (
     <button key={d.id} onClick={() => setOpen(d)} aria-label={`Buka profil ${d.name}`}
-      className={`group grid w-full grid-cols-[52px_minmax(0,1fr)] items-center gap-3 rounded-2xl border p-3 text-left transition hover:-translate-y-0.5 hover:shadow-md ${isTwin ? "border-[var(--accent)] bg-[#fff8e6]" : "border-[var(--brand-line)] bg-white"} ${d.status === "soon" ? "opacity-75" : ""}`}>
+      className={`group grid w-full grid-cols-[52px_minmax(0,1fr)] items-center gap-3 rounded-2xl border p-3 text-left transition hover:-translate-y-0.5 hover:shadow-md ${isTwin ? "border-[var(--accent)] bg-[#fff8e6]" : "border-[var(--brand-line)] bg-[var(--ground)] hover:bg-[var(--brand-soft)]"} ${d.status === "soon" ? "opacity-75" : ""}`}>
       <Avatar color={d.color} photo={isTwin ? photo : undefined} />
       <span className="min-w-0">
         <span className="font-semibold text-[var(--ink)]">{d.name}</span> <span className="text-xs text-[var(--ink-3)]">· {d.role}</span>
@@ -71,10 +71,10 @@ export function Office({ rooms, desks, twin, photo, canBrief, sendBrief }: {
         {rooms.map((r) => {
           const list = desks.filter((d) => d.room === r.id);
           return (
-            <section key={r.id} className="rounded-3xl border border-[var(--brand-line)] bg-[var(--ground-2)] p-4">
+            <section key={r.id} className="flex flex-col rounded-2xl border border-[var(--brand-line)] bg-white p-4 shadow-[0_1px_2px_rgba(80,20,50,.04)]">
               <div className="flex items-baseline justify-between gap-2">
                 <h3 className="font-semibold text-[var(--ink)]">{r.name}</h3>
-                <span className="text-xs text-[var(--ink-3)]">{list.length + (r.id === "studio" ? 1 : 0)} karyawan</span>
+                <span className="rounded-full bg-[var(--brand-soft)] px-2 py-0.5 text-xs font-medium text-[var(--brand-ink)]">{list.length + (r.id === "studio" ? 1 : 0)} karyawan</span>
               </div>
               <p className="mb-3 text-xs text-[var(--ink-3)]">{r.desc}</p>
               <div className="grid gap-2.5">{list.map((d) => desk(d))}{r.id === "studio" && desk(twin, true)}</div>

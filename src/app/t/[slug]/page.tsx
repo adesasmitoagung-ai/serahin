@@ -115,6 +115,7 @@ export default async function Kantor({ params }: { params: Promise<{ slug: strin
   ] as const;
 
   const month = itemRows.filter((i) => String(i.plan_date) >= monthStart);
+  const mixTotal = month.length;
   const pillarCount = (p: string) => month.filter((i) => (i.pillar ?? "").toLowerCase().includes(p.toLowerCase().split(" ")[0])).length;
   const cost = (runs.data ?? []).reduce((a, r) => a + Number(r.cost_idr ?? 0), 0);
   const isOps = ["owner", "admin"].includes(role);
@@ -181,17 +182,18 @@ export default async function Kantor({ params }: { params: Promise<{ slug: strin
       {/* Production line + feed */}
       <section className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <div className="card">
-          <h2 className="text-lg font-semibold">Jalur produksi</h2>
+          <h2 className="text-lg font-semibold">Jalur produksi hari ini</h2>
           <p className="text-sm text-[var(--ink-3)]">Satu ide berjalan melewati 6 meja sampai menjadi penjualan.</p>
-          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
-            {line.map(([t, v, w, who]) => (
-              <div key={t} className="rounded-2xl bg-[var(--brand-soft)] p-3">
+          <ol className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">
+            {line.map(([t, v, w, who], i) => (
+              <li key={t} className="relative flex min-h-[104px] flex-col rounded-2xl border border-[var(--brand-line)] bg-[var(--ground)] p-3">
                 <div className="text-sm font-semibold">{t}</div>
-                <b className="block text-2xl">{v}</b>
-                <div className="text-xs text-[var(--ink-3)]">{w} · {memberById(who)?.name}</div>
-              </div>
+                <b className={`block text-2xl font-semibold ${v > 0 ? "text-[var(--brand)]" : "text-[var(--ink)]"}`}>{v}</b>
+                <div className="mt-auto text-xs leading-snug text-[var(--ink-3)]">{w} · {memberById(who)?.name}</div>
+                {i < line.length - 1 && <span aria-hidden className="absolute -right-[9px] top-1/2 z-10 hidden h-2 w-2 -translate-y-1/2 rotate-45 border-r-2 border-t-2 border-[var(--brand)] xl:block" />}
+              </li>
             ))}
-          </div>
+          </ol>
           {pending.data && pending.data.length > 0 && (
             <div className="mt-5">
               <div className="flex items-center justify-between"><h3 className="font-semibold">Menunggu persetujuan Ibu</h3><Link href={`/t/${slug}/approval`} className="text-sm font-medium text-[var(--brand)]">Lihat semua →</Link></div>
@@ -231,20 +233,27 @@ export default async function Kantor({ params }: { params: Promise<{ slug: strin
         <h2 className="text-lg font-semibold">Perjalanan pembaca: dari kenal sampai membeli</h2>
         <details className="mt-1 text-sm"><summary className="cursor-pointer font-medium text-[var(--brand)]">Kenapa dibagi tiga tahap?</summary>
           <p className="mt-2 max-w-3xl text-[var(--ink-2)]">Orang jarang membeli buku saat pertama kali melihatnya. Mereka perlu <b>kenal</b> (kutipan dan cerita penulis), lalu <b>merasa terhubung</b> (cuplikan bab, review, live Q&amp;A), baru <b>membeli</b> (penawaran launch, WhatsApp, marketplace). Setiap tahap punya karyawan dan ukuran keberhasilannya sendiri.</p></details>
-        <div className="mt-4 grid gap-3 lg:grid-cols-3">
+        <div className="mt-4 grid gap-3">
           {([
             ["tofu", "Kenal", "Ditemukan", "Reels, kutipan buku, perkenalan penulis, cerita di balik buku, liputan media.", "Jangkauan, penonton video, kunjungan profil"],
             ["mofu", "Terhubung", "Membangun kedekatan", "Cuplikan bab, carousel insight, interview & podcast, review pembaca, live Q&A, landing page.", "Disimpan & dibagikan, klik link, pertanyaan masuk"],
             ["bofu", "Membeli", "Mendorong pembelian", "Penawaran launch, edisi tanda tangan, testimoni, retargeting, link marketplace, ajakan WhatsApp.", "Klik beli, pembelian, biaya per pembelian"],
-          ] as const).map(([k, s, t, a, kpi]) => (
-            <div key={k} className="rounded-2xl border border-[var(--brand-line)] bg-[var(--ground)] p-4">
-              <div className="eyebrow">{s}</div>
-              <h3 className="text-lg font-semibold">{t}</h3>
-              <p className="mt-1 text-sm text-[var(--ink-2)]">{a}</p>
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                {TEAM.filter((m) => m.stage === k).map((m) => <span key={m.id} className="inline-flex items-center gap-1.5 rounded-full bg-white px-2 py-0.5 text-xs"><i className="h-2.5 w-2.5 rounded-full" style={{ background: m.color }} />{m.name}</span>)}
+          ] as const).map(([k, s, t, a, kpi], i) => (
+            <div key={k} className="grid gap-3 rounded-2xl border border-[var(--brand-line)] bg-[var(--ground)] p-4 md:grid-cols-[180px_minmax(0,1fr)_220px] md:items-center md:gap-5">
+              <div>
+                <div className="eyebrow">{i + 1} · {s}</div>
+                <h3 className="text-lg font-semibold leading-tight">{t}</h3>
               </div>
-              <div className="mt-3 text-xs text-[var(--ink-3)]">Diukur dari: {kpi}. Angka muncul otomatis setelah akun terhubung.</div>
+              <div>
+                <p className="text-sm text-[var(--ink-2)]">{a}</p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {TEAM.filter((m) => m.stage === k).map((m) => <span key={m.id} className="inline-flex items-center gap-1.5 rounded-full border border-[var(--brand-line)] bg-white py-0.5 pl-0.5 pr-2.5 text-xs"><span className="grid h-5 w-5 place-items-center rounded-full text-[10px] font-semibold text-white" style={{ background: m.color }}>{m.name[0]}</span>{m.name}</span>)}
+                </div>
+              </div>
+              <ul className="grid gap-1 text-xs">
+                {kpi.split(", ").map((x) => <li key={x} className="flex justify-between gap-2 border-b border-dashed border-[var(--brand-line)] pb-1"><span className="text-[var(--ink-2)]">{x[0].toUpperCase() + x.slice(1)}</span><b className="text-[var(--ink-3)]">–</b></li>)}
+                <li className="pt-0.5 text-[11px] text-[var(--ink-3)]">Terisi otomatis setelah akun terhubung.</li>
+              </ul>
             </div>
           ))}
         </div>
@@ -255,25 +264,31 @@ export default async function Kantor({ params }: { params: Promise<{ slug: strin
         <div className="card">
           <h2 className="text-lg font-semibold">Campuran konten bulan ini</h2>
           <p className="text-sm text-[var(--ink-3)]">Arif menjaga keseimbangan agar akun tidak terasa seperti iklan terus-menerus.</p>
-          <div className="mt-4 grid gap-2.5">
+          <div className="mt-4 grid gap-3">
             {PILLARS.map(([p, pct]) => {
               const c = pillarCount(p);
+              const share = mixTotal ? Math.round((c / mixTotal) * 100) : 0;
               return (
-                <div key={p} className="grid grid-cols-[110px_minmax(0,1fr)_90px] items-center gap-3 text-sm">
+                <div key={p} className="grid grid-cols-[100px_minmax(0,1fr)_96px] items-center gap-3 text-sm">
                   <span>{p}</span>
-                  <span className="h-3 overflow-hidden rounded-full bg-[var(--brand-soft)]"><i className="block h-full rounded-full bg-[var(--brand)]" style={{ width: `${pct / 30 * 100}%`, opacity: p === "Penjualan" ? 0.6 : 1 }} /></span>
-                  <span className="text-right text-xs text-[var(--ink-3)]">target {pct}% · {c} konten</span>
+                  <span className="relative h-3 rounded-full bg-[var(--brand-soft)]">
+                    <i className={`block h-full rounded-full ${p === "Penjualan" ? "bg-[var(--accent)]" : "bg-[var(--brand)]"}`} style={{ width: `${share}%` }} />
+                    <i aria-hidden title={`Target ${pct}%`} className="absolute -top-1 h-5 w-0.5 rounded bg-[var(--ink-2)]" style={{ left: `${pct}%` }} />
+                  </span>
+                  <span className="text-right text-xs text-[var(--ink-3)]"><b className="text-[var(--ink)]">{share}%</b> / target {pct}%</span>
                 </div>
               );
             })}
           </div>
+          <p className="mt-3 text-xs text-[var(--ink-3)]">{mixTotal ? `${mixTotal} konten direncanakan bulan ini. Garis tegak = target.` : "Belum ada konten bulan ini. Garis tegak menunjukkan target tiap jenis konten."}</p>
         </div>
         <div className="card">
           <h2 className="text-lg font-semibold">Kanal dan tugasnya</h2>
           <p className="text-sm text-[var(--ink-3)]">Tidak semua kanal mengerjakan hal yang sama.</p>
-          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="mt-2 flex flex-wrap gap-3 text-xs text-[var(--ink-3)]"><span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm border border-[var(--brand)] bg-[var(--brand-soft)]" />Kanal utama</span><span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm border border-[var(--accent)] bg-[#fff8e6]" />Tempat membeli</span></div>
+          <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
             {CHANNELS.map(([c, d, k]) => (
-              <div key={c} className={`rounded-xl border p-3 ${k === "main" ? "border-[var(--brand)] bg-[var(--brand-soft)]" : k === "sale" ? "border-[var(--accent)] bg-[#fff8e6]" : "border-[var(--brand-line)]"}`}>
+              <div key={c} className={`rounded-2xl border p-3 ${k === "main" ? "border-[var(--brand)] bg-[var(--brand-soft)]" : k === "sale" ? "border-[var(--accent)] bg-[#fff8e6]" : "border-[var(--brand-line)] bg-[var(--ground)]"}`}>
                 <b className="block text-sm">{c}</b><span className="text-xs text-[var(--ink-3)]">{d}</span>
               </div>
             ))}
