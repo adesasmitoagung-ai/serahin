@@ -46,6 +46,10 @@ export async function runBookResearch(slug: string) {
   await enqueue(slug, "book_research", { chunks: 6 });
   revalidatePath(`/t/${slug}/riset`);
 }
+export async function runAutoResearch(slug: string) {
+  await enqueue(slug, "research_harvest", {});
+  revalidatePath(`/t/${slug}/riset`);
+}
 export async function submitViral(slug: string, formData: FormData) {
   await enqueue(slug, "viral_scout", { notes: String(formData.get("notes") ?? "").slice(0, 20000) });
   revalidatePath(`/t/${slug}/riset`);
@@ -125,7 +129,7 @@ export async function saveConfig(slug: string, formData: FormData) {
   const { supabase, tenant, role } = await requireTenant(slug);
   if (!["owner", "admin"].includes(role)) throw new Error("Hanya owner/admin.");
   const patch: Record<string, unknown> = {};
-  for (const key of ["voice", "offer", "approval_policy", "quotas", "slots", "avatar", "ai"]) {
+  for (const key of ["voice", "offer", "approval_policy", "quotas", "slots", "avatar", "ai", "research"]) {
     const raw = String(formData.get(key) ?? "");
     try {
       patch[key] = JSON.parse(raw);

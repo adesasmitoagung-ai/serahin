@@ -38,6 +38,16 @@ Next.js (App Router) ── Supabase Auth (magic link) ── RLS on every table
 QC is deterministic first (forbidden phrases, every quote must exist verbatim in the tenant's KB, length), then an LLM check.
 Blocked scripts are rewritten automatically up to 2 times. Planning pauses when pending approvals exceed `approval_policy.max_pending`.
 
+### Automated research (Apify + YouTube Data API)
+
+Job `research_harvest` (button on Riset, or schedule it): for the tenant's `research.hashtags` / `keywords`
+it pulls TikTok (Apify `clockworks~tiktok-scraper`), Instagram Reels (`apify~instagram-hashtag-scraper`) and
+YouTube Shorts (official Data API), ranks outliers (views vs the author's own followers and vs the batch median),
+has Viral Scout extract the *format* only, then scrapes comments of the top posts and mines audience language.
+Guards: per-tenant monthly budget in IDR (`research.monthly_budget_idr`), max $2 per actor run (`maxTotalChargeUsd`),
+`maxItems` caps, 24h cache per query, every run logged in `agent_runs` as `research:<source>`. Actor ids and price
+estimates are env-overridable. No video is downloaded or reposted.
+
 ### Tenant isolation
 
 - Every business table has `tenant_id` and RLS. Humans: `app.is_member(tenant_id)`; approvals need role owner/admin/approver.

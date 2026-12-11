@@ -34,6 +34,17 @@ async function main() {
     (${t.id}, 'viral_scout', ${admin.json({ notes: "video POV 2jt views" })}),
     (${t.id}, 'conversation_miner', ${admin.json({ transcript: "Budi 081234567890: saya takut gagal lagi" })})`;
   await drain("after research");
+  await admin`update public.tenant_config set research = research || ${admin.json({ enabled: true, hashtags: ["fightforit", "resiliensi"], keywords: ["bangkit dari gagal"], platforms: ["tiktok", "instagram"], monthly_budget_idr: 300000 })}`;
+  await admin`insert into public.jobs (tenant_id, kind, payload) values (${t.id}, 'research_harvest', ${admin.json({})})`;
+  await drain("after research_harvest");
+  const rh = await admin`select result from public.jobs where kind='research_harvest'`;
+  console.log("research_harvest", JSON.stringify(rh[0]?.result));
+  await admin`insert into public.jobs (tenant_id, kind, payload) values (${t.id}, 'research_harvest', ${admin.json({})})`;
+  await drain("research_harvest again (should hit cache)");
+  const spend = await admin`select agent, count(*)::int n, sum(cost_idr)::int idr from public.agent_runs where agent like 'research:%' group by 1`;
+  console.table(spend);
+  const leak = await admin`select count(*)::int c from public.signals where payload::text ~ '0812345678'`;
+  if (leak[0].c) throw new Error("phone leaked from comments");
   const sig = await admin`select source_type, title, payload->>'quote' as quote from public.signals order by created_at`;
   console.log("signals", sig.map((s) => `${s.source_type}:${s.title}:${s.quote ?? ""}`));
   const conv = await admin`select payload::text as p from public.signals where source_type='conversation'`;

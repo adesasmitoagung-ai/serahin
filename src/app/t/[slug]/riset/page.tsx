@@ -1,15 +1,32 @@
 import { requireTenant } from "@/lib/tenant";
-import { runBookResearch, submitConversation, submitViral } from "../actions";
+import { runAutoResearch, runBookResearch, submitConversation, submitViral } from "../actions";
 
 export default async function Riset({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const { supabase, tenant } = await requireTenant(slug);
   const { data: signals } = await supabase.from("signals").select("id, source_type, title, used_count, payload, created_at")
     .eq("tenant_id", tenant.id).order("created_at", { ascending: false }).limit(60);
+  const monthStart = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" }).slice(0, 8) + "01";
+  const [{ data: cfg }, { data: runs }] = await Promise.all([
+    supabase.from("tenant_config").select("research").eq("tenant_id", tenant.id).single(),
+    supabase.from("agent_runs").select("cost_idr").eq("tenant_id", tenant.id).like("agent", "research:%").gte("created_at", monthStart),
+  ]);
+  const research = (cfg?.research ?? {}) as { enabled?: boolean; monthly_budget_idr?: number; hashtags?: string[]; keywords?: string[] };
+  const spent = (runs ?? []).reduce((a, r) => a + Number(r.cost_idr ?? 0), 0);
   const by = (t: string) => (signals ?? []).filter((s) => s.source_type === t).length;
   return (
     <>
       <h1 className="text-xl font-semibold">Riset · 3 sumber konten</h1>
+      <form action={runAutoResearch.bind(null, slug)} className="card flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="h2">Riset otomatis (Apify + YouTube API)</h2>
+          <p className="text-sm text-neutral-600">
+            Tarik video TikTok/Reels/Shorts untuk {(research.hashtags ?? []).length} hashtag + {(research.keywords ?? []).length} keyword, cari yang performanya jauh di atas akunnya, ekstrak formatnya, lalu baca komentarnya.
+          </p>
+          <p className="text-xs text-neutral-500">Budget bulan ini: Rp{Math.round(spent).toLocaleString("id-ID")} / Rp{(research.monthly_budget_idr ?? 0).toLocaleString("id-ID")} · hasil di-cache 24 jam · {research.enabled ? "aktif" : "nonaktif (aktifkan di Pengaturan)"}</p>
+        </div>
+        <button className="btn" disabled={!research.enabled}>Jalankan riset otomatis</button>
+      </form>
       <div className="grid gap-4 md:grid-cols-3">
         <form action={runBookResearch.bind(null, slug)} className="card space-y-2">
           <h2 className="h2">1. Topik dari buku ({by("book")})</h2>

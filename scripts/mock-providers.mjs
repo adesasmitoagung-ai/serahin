@@ -38,6 +38,13 @@ http.createServer(async (req, res) => {
     const id = `v_${videos.size + 1}`; videos.set(id, 0);
     return json(res, 200, { data: { video_id: id, status: "waiting" } });
   }
+  const a = req.url.match(/^\/v2\/acts\/([^/]+)\/run-sync-get-dataset-items/);
+  if (a) {
+    const id = decodeURIComponent(a[1]);
+    if (id.includes("comment")) return json(res, 200, Array.from({ length: 12 }, (_, i) => ({ text: `Aku juga ngerasa gagal terus, harus mulai dari mana? hubungi 08123456789${i}`, diggCount: 50 - i, videoWebUrl: "https://tt/1" })));
+    if (id.includes("tiktok")) return json(res, 200, Array.from({ length: 10 }, (_, i) => ({ webVideoUrl: `https://www.tiktok.com/@a${i}/video/${i}`, text: `POV kamu resign ${i}`, playCount: i === 3 ? 2000000 : 20000 + i * 1000, diggCount: 900, commentCount: 40, shareCount: 10, authorMeta: { name: `a${i}`, fans: i === 3 ? 5000 : 200000 }, videoMeta: { duration: 28 } })));
+    return json(res, 200, Array.from({ length: 6 }, (_, i) => ({ url: `https://www.instagram.com/reel/${i}`, caption: `Reel ${i}`, videoPlayCount: 10000 * (i + 1), likesCount: 300, commentsCount: 12, ownerUsername: `ig${i}` })));
+  }
   const m = req.url.match(/^\/v3\/videos\/(.+)$/);
   if (m) return json(res, 200, { data: { video_id: m[1], status: "completed", video_url: `https://cdn.example/${m[1]}.mp4`, subtitle_url: "https://cdn.example/s.srt" } });
   json(res, 404, {});

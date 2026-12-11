@@ -9,6 +9,7 @@ const FIELDS: [string, string][] = [
   ["avatar", "AI Twin HeyGen (avatar_id, voice_id)"],
   ["approval_policy", "Kebijakan approval (max_pending)"],
   ["ai", "Routing AI per tenant (default, agents)"],
+  ["research", "Riset otomatis Apify/YouTube (enabled, hashtags, keywords, budget Rp/bulan)"],
 ];
 
 export default async function Pengaturan({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ e?: string; ok?: string }> }) {

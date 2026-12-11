@@ -7,6 +7,9 @@ import { chunkText, normalizeForQuote } from "@/lib/kb/chunk";
 import { createAvatarVideo, getVideo } from "@/lib/video/heygen";
 import { attributionCode, utmUrl, waLink, zonedToUtc } from "@/lib/publish/attribution";
 import { enqueue } from "./queue";
+import { harvestComments, harvestVideos } from "@/lib/research/harvest";
+import { rankOutliers } from "@/lib/research/score";
+import type { ResearchConfig } from "@/lib/research/types";
 
 type Job = { id: string; tenant_id: string; kind: string; payload: Record<string, unknown>; attempts: number };
 type Handler = (tx: Tx, job: Job) => Promise<unknown>;
@@ -287,7 +290,44 @@ const build_publications: Handler = async (tx, job) => {
   return { publications: made };
 };
 
+// ------------------------------------------------------------------ automated research (Apify + YouTube API)
+/**
+ * Pull short videos for the tenant's hashtags/keywords, rank outliers (views vs own account),
+ * let Viral Scout extract the FORMAT, then mine top posts' comments for audience language.
+ * Only formats are reused; no reupload of anyone's video.
+ */
+const research_harvest: Handler = async (tx, job) => {
+  const ctx = await loadTenantContext(tx);
+  const cfg = ctx.raw.research as ResearchConfig;
+  if (!cfg?.enabled) return { skipped: "riset otomatis belum diaktifkan di Pengaturan" };
+  if (!cfg.hashtags.length && !cfg.keywords.length) throw new Error("Isi hashtags/keywords riset di Pengaturan.");
+  const { items, skipped } = await harvestVideos(tx, job.id, cfg);
+  const top = rankOutliers(items, 15);
+  let viral = 0, conv = 0;
+  if (top.length) {
+    const notes = top.map((v, i) => `[${i}] ${v.platform} @${v.author} | ${v.views.toLocaleString("id-ID")} views (${v.vsMedian}x median, eng ${v.engagement}) | ${v.durationS ?? "?"} dtk | ${v.url}\n${v.caption.slice(0, 300)}`).join("\n\n");
+    const out = await runAgent(tx, "viral_scout", `Video outlier hasil riset otomatis (data publik, hanya untuk referensi FORMAT):\n\n${notes}`, job.id);
+    for (const p of out.patterns) {
+      await tx`insert into public.signals (tenant_id, source_type, title, payload, score)
+               values (app.current_tenant(), 'viral', ${p.title}, ${tx.json({ ...p, origin: "auto", refs: top.slice(0, 5).map((t) => t.url) })}, 2)`;
+      viral++;
+    }
+    const comments = await harvestComments(tx, job.id, cfg, top);
+    if (comments.length) {
+      const text = anonymize(comments.sort((a, b) => b.likes - a.likes).slice(0, 300).map((c) => `- (${c.likes} like) ${c.text}`).join("\n"));
+      const ins = await runAgent(tx, "conversation_miner", `Komentar publik di video viral niche ini (suara audiens, sudah dianonimkan):\n\n${text}`, job.id);
+      for (const i of ins.insights) {
+        await tx`insert into public.signals (tenant_id, source_type, title, payload, score)
+                 values (app.current_tenant(), 'conversation', ${i.title},
+                         ${tx.json({ ...i, verbatim_example: anonymize(i.verbatim_example), origin: "comments" })}, ${i.frequency_hint})`;
+        conv++;
+      }
+    }
+  }
+  return { fetched: items.length, outliers: top.length, viral_signals: viral, conversation_signals: conv, skipped };
+};
+
 export const handlers: Record<string, Handler> = {
   kb_embed, book_research, viral_scout, conversation_miner,
-  plan_day, write_script, qc, produce, video_poll, build_publications,
+  plan_day, write_script, qc, produce, video_poll, build_publications, research_harvest,
 };
