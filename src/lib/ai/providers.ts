@@ -62,6 +62,7 @@ export async function chat(
       messages,
       temperature: opts.temperature ?? 0.7,
       max_tokens: opts.maxTokens ?? 4000,
+      stream: false,
       ...(jsonMode ? { response_format: { type: "json_object" } } : {}),
     }),
     signal: AbortSignal.timeout(120_000),
@@ -70,7 +71,7 @@ export async function chat(
   // Some gateway models reject response_format; the contract is validated anyway, so retry without it.
   if (res.status === 400 && opts.json) res = await call(false);
   if (!res.ok) throw new Error(`${route} HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
-  const data = await res.json();
+  const data = parseCompletion(await res.text());
   const text: string = data?.choices?.[0]?.message?.content ?? "";
   const inputTokens = data?.usage?.prompt_tokens ?? 0;
   const outputTokens = data?.usage?.completion_tokens ?? 0;
@@ -82,6 +83,31 @@ export async function chat(
     text, route, inputTokens, outputTokens, costUsd,
     costIdr: costUsd == null ? null : Math.round(costUsd * env.usdIdr()),
   };
+}
+
+type Completion = { choices?: { message?: { content?: string } }[]; usage?: { prompt_tokens?: number; completion_tokens?: number; cost?: number } };
+
+/**
+ * Parse a chat completion body. Some gateways answer with an SSE stream even when stream=false,
+ * so accept both a plain JSON body and "data: {...}" chunks (concatenating the deltas).
+ */
+export function parseCompletion(body: string): Completion {
+  const t = body.trim();
+  if (!t.startsWith("data:")) return JSON.parse(t);
+  let content = "";
+  let usage: Completion["usage"];
+  for (const line of t.split(/\r?\n/)) {
+    const l = line.trim();
+    if (!l.startsWith("data:")) continue;
+    const payload = l.slice(5).trim();
+    if (!payload || payload === "[DONE]") continue;
+    try {
+      const c = JSON.parse(payload);
+      content += c?.choices?.[0]?.delta?.content ?? c?.choices?.[0]?.message?.content ?? "";
+      if (c?.usage) usage = c.usage;
+    } catch { /* ignore keep-alive / partial lines */ }
+  }
+  return { choices: [{ message: { content } }], usage };
 }
 
 /** Tries each route in order (primary, then fallbacks) until one succeeds. */
