@@ -71,8 +71,11 @@ export async function chat(
   // Some gateway models reject response_format; the contract is validated anyway, so retry without it.
   if (res.status === 400 && opts.json) res = await call(false);
   if (!res.ok) throw new Error(`${route} HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
-  const data = parseCompletion(await res.text());
-  const text: string = data?.choices?.[0]?.message?.content ?? "";
+  const raw = await res.text();
+  const data = parseCompletion(raw);
+  const text = String(data?.choices?.[0]?.message?.content ?? "");
+  // An empty answer is a gateway/format problem, not a model answer: surface a snippet so it can be fixed.
+  if (!text.trim()) throw new Error(`${route}: jawaban kosong (${raw.slice(0, 240).replace(/\s+/g, " ")})`);
   const inputTokens = data?.usage?.prompt_tokens ?? 0;
   const outputTokens = data?.usage?.completion_tokens ?? 0;
   const p = prices()[route];
@@ -85,15 +88,36 @@ export async function chat(
   };
 }
 
-type Completion = { choices?: { message?: { content?: string } }[]; usage?: { prompt_tokens?: number; completion_tokens?: number; cost?: number } };
+type Completion = { choices?: { message?: { content?: unknown } }[]; usage?: { prompt_tokens?: number; completion_tokens?: number; cost?: number } };
 
 /**
  * Parse a chat completion body. Some gateways answer with an SSE stream even when stream=false,
  * so accept both a plain JSON body and "data: {...}" chunks (concatenating the deltas).
  */
+/** Content can be a string, an array of blocks ({type:"text",text}) or Anthropic-style. */
+function textOf(v: unknown): string {
+  if (typeof v === "string") return v;
+  if (Array.isArray(v)) return v.map(textOf).join("");
+  if (v && typeof v === "object") {
+    const o = v as Record<string, unknown>;
+    if (typeof o.text === "string") return o.text;
+    if ("content" in o) return textOf(o.content);
+  }
+  return "";
+}
+
 export function parseCompletion(body: string): Completion {
   const t = body.trim();
-  if (!t.startsWith("data:")) return JSON.parse(t);
+  if (!t.startsWith("data:") && !t.startsWith("event:")) {
+    const j = JSON.parse(t);
+    const msg = j?.choices?.[0]?.message;
+    // Anthropic Messages shape: { content: [{type:"text",text}], usage: {input_tokens, output_tokens} }
+    const content = msg ? textOf(msg.content) : textOf(j?.content);
+    const usage = j?.usage
+      ? { prompt_tokens: j.usage.prompt_tokens ?? j.usage.input_tokens, completion_tokens: j.usage.completion_tokens ?? j.usage.output_tokens, cost: j.usage.cost }
+      : undefined;
+    return { choices: [{ message: { content } }], usage };
+  }
   let content = "";
   let usage: Completion["usage"];
   for (const line of t.split(/\r?\n/)) {
@@ -103,8 +127,9 @@ export function parseCompletion(body: string): Completion {
     if (!payload || payload === "[DONE]") continue;
     try {
       const c = JSON.parse(payload);
-      content += c?.choices?.[0]?.delta?.content ?? c?.choices?.[0]?.message?.content ?? "";
-      if (c?.usage) usage = c.usage;
+      const ch = c?.choices?.[0];
+      content += textOf(ch?.delta?.content ?? ch?.message?.content ?? (c?.type === "content_block_delta" ? c?.delta?.text : ""));
+      if (c?.usage) usage = { prompt_tokens: c.usage.prompt_tokens ?? c.usage.input_tokens ?? usage?.prompt_tokens, completion_tokens: c.usage.completion_tokens ?? c.usage.output_tokens, cost: c.usage.cost };
     } catch { /* ignore keep-alive / partial lines */ }
   }
   return { choices: [{ message: { content } }], usage };
