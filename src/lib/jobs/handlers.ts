@@ -327,7 +327,47 @@ const research_harvest: Handler = async (tx, job) => {
   return { fetched: items.length, outliers: top.length, viral_signals: viral, conversation_signals: conv, skipped };
 };
 
+// ------------------------------------------------------------------ distribution kits (Hazna, Aiza, Citra, Wulan)
+const KIT = {
+  wa_kit: { agent: "closer", employee: "rani", title: "Kit balasan WhatsApp & DM" },
+  follow_up_kit: { agent: "follow_up", employee: "fajar", title: "Urutan pesan follow-up" },
+  outreach_kit: { agent: "outreach", employee: "citra", title: "Pitch media, podcast & creator" },
+  community_kit: { agent: "community", employee: "wulan", title: "Program komunitas" },
+} as const;
+
+async function kitContext(tx: Tx, kind: keyof typeof KIT) {
+  const answers = await tx`select question_key, answer from public.intake_answers where answer <> ''`;
+  const a = Object.fromEntries(answers.map((r) => [r.question_key, r.answer]));
+  const lines = [`Data dari tim klien (jawaban pertanyaan):\n${Object.entries(a).map(([k, v]) => `- ${k}: ${String(v).slice(0, 600)}`).join("\n") || "- (belum ada jawaban)"}`];
+  if (kind === "wa_kit" || kind === "follow_up_kit") {
+    const ins = await tx`select title, payload from public.signals where source_type = 'conversation' order by score desc, created_at desc limit 15`;
+    if (ins.length) lines.push(`Pertanyaan & keberatan calon pembeli (dari riset percakapan):\n${ins.map((i) => `- ${i.title}: ${(i.payload as { verbatim_example?: string }).verbatim_example ?? ""}`).join("\n")}`);
+  }
+  if (kind === "outreach_kit") {
+    const cs = await tx`select segment, name, note from public.contacts where segment in ('media','podcast','creator') and status in ('new','contacted') order by created_at limit 15`;
+    lines.push(cs.length ? `Daftar kontak yang perlu di-pitch:\n${cs.map((c) => `- [${c.segment}] ${c.name}${c.note ? ` (${c.note})` : ""}`).join("\n")}` : "Belum ada daftar kontak: buat template per jenis (media, podcast, creator).");
+  }
+  if (kind === "community_kit" || kind === "outreach_kit") {
+    const topics = await tx`select title, payload from public.signals where source_type = 'book' order by score desc, created_at desc limit 12`;
+    if (topics.length) lines.push(`Tema dari isi buku:\n${topics.map((t) => `- ${t.title}: ${(t.payload as { angle?: string }).angle ?? ""}`).join("\n")}`);
+  }
+  return lines.join("\n\n");
+}
+
+const kitHandler = (kind: keyof typeof KIT): Handler => async (tx, job) => {
+  const k = KIT[kind];
+  let ctx = await kitContext(tx, kind);
+  const briefs = await tx`select body from public.briefs where agent = ${k.employee} and status = 'new' order by created_at desc limit 5`;
+  if (briefs.length) ctx += `\n\nArahan langsung dari klien untuk kamu (WAJIB diikuti):\n${briefs.map((b) => `- ${b.body}`).join("\n")}`;
+  const out = await runAgent(tx, k.agent, `${ctx}\n\nSusun ${k.title.toLowerCase()} untuk launch buku ini.`, job.id);
+  await tx`insert into public.agent_outputs (tenant_id, agent, kind, title, body, job_id)
+           values (app.current_tenant(), ${k.employee}, ${kind}, ${k.title}, ${tx.json(out as never)}, ${job.id})`;
+  return { sections: out.sections.length, needs: out.needs.length };
+};
+
 export const handlers: Record<string, Handler> = {
+  wa_kit: kitHandler("wa_kit"), follow_up_kit: kitHandler("follow_up_kit"),
+  outreach_kit: kitHandler("outreach_kit"), community_kit: kitHandler("community_kit"),
   kb_embed, book_research, viral_scout, conversation_miner,
   plan_day, write_script, qc, produce, video_poll, build_publications, research_harvest,
 };

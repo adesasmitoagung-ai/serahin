@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { requireTenant } from "@/lib/tenant";
 import { ActionForm } from "@/components/action-form";
-import { addContact, updateContact, deleteContact } from "../launch-actions";
+import { addContact, updateContact, deleteContact, runKit } from "../launch-actions";
+import { KitPanel, type KitRow } from "@/components/kit-panel";
+import { AutoRefresh } from "@/components/office";
 
 const TABS = [
   { id: "wa_list", label: "Daftar WhatsApp", who: "Hazna & Aiza", why: "Pembaca yang setuju menerima kabar. Aset milik Anda sendiri, tidak bergantung algoritma.",
@@ -19,11 +21,15 @@ export default async function Pembaca({ params, searchParams }: { params: Promis
   const sp = await searchParams;
   const tab = TABS.find((t) => t.id === sp.s) ?? TABS[0];
   const { supabase, tenant, role } = await requireTenant(slug);
-  const [rows, counts] = await Promise.all([
+  const [rows, counts, kits, busy] = await Promise.all([
     supabase.from("contacts").select("id, name, phone, email, status, note, rating, quote, review_url, source, created_at, queue_no")
       .eq("tenant_id", tenant.id).eq("segment", tab.id).order("created_at", { ascending: false }).limit(500),
     supabase.from("contacts").select("segment").eq("tenant_id", tenant.id).limit(10000),
+    supabase.from("agent_outputs").select("agent, kind, body, created_at").eq("tenant_id", tenant.id).in("agent", ["rani", "fajar"]).order("created_at", { ascending: false }).limit(10),
+    supabase.from("jobs").select("kind").eq("tenant_id", tenant.id).in("kind", ["wa_kit", "follow_up_kit"]).in("status", ["queued", "running"]),
   ]);
+  const kit = (a: string) => (kits.data ?? []).find((k) => k.agent === a) as KitRow;
+  const isBusy = (k: string) => (busy.data ?? []).some((j) => j.kind === k);
   const n: Record<string, number> = {};
   for (const r of counts.data ?? []) n[r.segment] = (n[r.segment] ?? 0) + 1;
   const list = rows.data ?? [];
@@ -35,6 +41,13 @@ export default async function Pembaca({ params, searchParams }: { params: Promis
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div><div className="eyebrow">Pembaca & penjualan</div><h1 className="text-2xl font-semibold">Orang-orang yang akan membeli dan merekomendasikan buku</h1></div>
         <a href={`/t/${slug}/pembaca/export?s=${tab.id}`} className="btn-ghost text-xs">Unduh CSV</a>
+      </div>
+      {(busy.data ?? []).length > 0 && <AutoRefresh every={8000} />}
+      <div className="grid gap-4 xl:grid-cols-2">
+        <KitPanel employee="rani" title="Balasan WhatsApp & DM siap pakai" row={kit("rani")} busy={isBusy("wa_kit")} run={runKit.bind(null, slug, "wa_kit")}
+          empty="FAQ, jawaban keberatan, pesan closing, dan broadcast untuk daftar WhatsApp. Disusun dari harga, link beli, dan bonus yang tim isi di Pertanyaan." />
+        <KitPanel employee="fajar" title="Urutan pesan follow-up" row={kit("fajar")} busy={isBusy("follow_up_kit")} run={runKit.bind(null, slug, "follow_up_kit")}
+          empty="Pengingat tamu acara, alur pembaca awal sampai memberi ulasan, dan permintaan review setelah buku diterima." />
       </div>
       <nav className="flex gap-2 overflow-x-auto" aria-label="Segmen">
         {TABS.map((t) => (

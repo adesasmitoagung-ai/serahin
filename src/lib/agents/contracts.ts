@@ -76,9 +76,25 @@ export const QcVerdict = z.object({
   suggested_fix: z.string().optional(),
 });
 
+/** Ready-to-use deliverable for the client team: message templates, pitches, session plans. */
+export const MessageKit = z.object({
+  summary: z.string().max(400).describe("1–2 kalimat: apa isi kit ini dan cara memakainya"),
+  sections: z.array(z.object({
+    title: z.string().max(80),
+    purpose: z.string().max(200),
+    items: z.array(z.object({
+      label: z.string().max(100),
+      when: z.string().max(100).describe("kapan dipakai / dikirim; kosongkan jika tidak relevan"),
+      text: z.string().min(10).max(1500).describe("teks siap salin; pakai {nama} untuk nama penerima"),
+    })).min(1).max(10),
+  })).min(1).max(8),
+  needs: z.array(z.string().max(160)).max(6).describe("data yang masih kurang dari tim klien agar kit lebih tajam"),
+});
+
 export type TBookTopics = z.infer<typeof BookTopics>;
 export type TViralPatterns = z.infer<typeof ViralPatterns>;
 export type TConversationInsights = z.infer<typeof ConversationInsights>;
 export type TDayPlan = z.infer<typeof DayPlan>;
 export type TScript = z.infer<typeof Script>;
+export type TMessageKit = z.infer<typeof MessageKit>;
 export type TQcVerdict = z.infer<typeof QcVerdict>;

@@ -25,7 +25,7 @@ export default async function TenantLayout({ children, params }: { children: Rea
     { path: "produksi", label: "Studio" },
     { path: "launch", label: "Launch & pre-order" },
     { path: "pembaca", label: "Pembaca & penjualan" },
-    { path: "media", label: "Media & komunitas" },
+    { path: "penulis", label: "Penulis & PR", also: ["media"] },
   ];
   const photo = branding.author_photo_url;
   return (

@@ -6,7 +6,7 @@ const esc = (v: unknown) => {
   // Neutralise spreadsheet formula injection from public RSVP input.
   return `"${(/^[=+\-@]/.test(s) ? "'" + s : s).replace(/"/g, '""')}"`;
 };
-const SEG = new Set(["wa_list", "arc", "rsvp", "corporate", "media"]);
+const SEG = new Set(["wa_list", "arc", "rsvp", "corporate", "media", "creator", "podcast", "community"]);
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;

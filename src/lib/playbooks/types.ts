@@ -42,4 +42,8 @@ export type Playbook = {
   questions: Question[];
   steps: Step[];
   moments: { date: string; label: string; idea: string }[];
+  /** Big-picture phases; `until` is days relative to the goal date (null = open-ended). */
+  phases: { title: string; when: string; until: number | null; items: string[] }[];
+  /** What the AI team replaces and how much client time it needs (shown to justify the value). */
+  value: { equals: string; equalsDetail: string; clientTime: string; clientTimeDetail: string };
 };

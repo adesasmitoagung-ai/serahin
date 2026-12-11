@@ -5,8 +5,8 @@ import { getPlaybook, normPhone } from "@/lib/playbooks";
 
 export type FormState = { ok: boolean; msg?: string; at?: number };
 
-const SEGMENTS = new Set(["wa_list", "rsvp", "arc", "media", "corporate"]);
-const STATUSES = new Set(["new", "confirmed", "invited", "sent", "read", "reviewed", "checked_in", "signed", "contacted", "deal", "lost"]);
+const SEGMENTS = new Set(["wa_list", "rsvp", "arc", "media", "creator", "podcast", "community", "corporate"]);
+const STATUSES = new Set(["new", "confirmed", "invited", "sent", "read", "reviewed", "checked_in", "signed", "contacted", "deal", "lost", "proposed", "scheduled", "done"]);
 
 /** Save one group of intake answers. Any member of the client's team may answer. */
 export async function saveAnswers(slug: string, _prev: FormState, fd: FormData): Promise<FormState> {
@@ -65,7 +65,7 @@ export async function addContact(slug: string, _prev: FormState, fd: FormData): 
   const phone = rawPhone ? normPhone(rawPhone) : null;
   if (!SEGMENTS.has(segment) || !name) return { ok: false, msg: "Nama wajib diisi." };
   if (rawPhone && !phone) return { ok: false, msg: "Nomor WhatsApp belum valid." };
-  const status = segment === "arc" ? "invited" : segment === "rsvp" ? "confirmed" : "new";
+  const status = segment === "arc" ? "invited" : segment === "rsvp" ? "confirmed" : segment === "community" ? "proposed" : "new";
   const { error } = await supabase.from("contacts").insert({
     tenant_id: tenant.id, segment, status, name, phone,
     email: String(fd.get("email") ?? "").trim().slice(0, 200) || null,
@@ -145,4 +145,19 @@ export async function revokeInvite(slug: string, id: string) {
   const { supabase, tenant } = await requireTenant(slug);
   await supabase.from("tenant_invites").delete().eq("tenant_id", tenant.id).eq("id", id);
   revalidatePath(`/t/${slug}/pengaturan`);
+}
+
+const KITS = new Set(["wa_kit", "follow_up_kit", "outreach_kit", "community_kit"]);
+
+/** Ask Hazna / Aiza / Citra / Wulan to (re)write their deliverable. Runs in the background worker. */
+export async function runKit(slug: string, kind: string) {
+  const { supabase, tenant } = await requireTenant(slug);
+  if (!KITS.has(kind)) return;
+  const { count } = await supabase.from("jobs").select("id", { count: "exact", head: true })
+    .eq("tenant_id", tenant.id).eq("kind", kind).in("status", ["queued", "running"]);
+  if (!count) await supabase.from("jobs").insert({ tenant_id: tenant.id, kind, payload: {} });
+  const { after } = await import("next/server");
+  const { runWorker } = await import("@/lib/jobs/worker");
+  after(async () => { try { await runWorker(2, 240_000); } catch (e) { console.error("worker", e); } });
+  revalidatePath(`/t/${slug}`, "layout");
 }

@@ -93,4 +93,16 @@ export const BOOK_LAUNCH: Playbook = {
     { date: "2026-12-31", label: "Malam tahun baru", idea: "Refleksi: perjuangan apa yang kamu menangkan tahun ini?" },
     { date: "2027-01-01", label: "Tahun baru", idea: "Resolusi: mulai berjuang untuk hal yang penting" },
   ],
+  phases: [
+    { title: "Fondasi & pra-launch", when: "Sekarang sampai hari launch", until: -1,
+      items: ["Isi buku dipelajari tim (knowledge base)", "Rekaman master untuk AI Twin", "Profil sosial media & landing page", "Teaser dan kampanye awareness", "Outreach media & creator"] },
+    { title: "Launch & perkenalan", when: "Minggu launch", until: 7,
+      items: ["Trailer buku & pengumuman launch", "Interview & podcast penulis", "Review dari creator", "Diskusi buku & aktivasi komunitas", "Kampanye konversi"] },
+    { title: "Pertumbuhan berkelanjutan", when: "Bulan 3–6", until: null,
+      items: ["Distribusi konten konsisten", "Testimoni pembaca", "Iklan retargeting", "Book talk & kemitraan komunitas", "Evaluasi bulanan"] },
+  ],
+  value: {
+    equals: "5+ orang", equalsDetail: "riset, penulis naskah, editor video, admin sosial media, admin WhatsApp, PR, analis iklan",
+    clientTime: "±30 menit/minggu", clientTimeDetail: "menyetujui naskah, plus satu sesi rekaman master dan live atau interview bila ada",
+  },
 };

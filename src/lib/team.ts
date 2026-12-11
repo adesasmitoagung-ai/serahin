@@ -51,16 +51,16 @@ export const TEAM: Member[] = [
   { id: "yoga", name: "Nathan", role: "Multi-Platform Publisher", room: "distribusi", color: "#1098ad", stage: "tofu", kinds: ["build_publications"],
     job: "Menyiapkan dan menayangkan konten ke Instagram, Facebook, TikTok, dan YouTube di jam terbaik, dengan kode pelacak penjualan.",
     how: ["Menyesuaikan ukuran dan caption per platform", "Memilih jam tayang terbaik", "Menayangkan dan mencatat kode pelacak untuk tiap posting"] },
-  { id: "rani", name: "Hazna", role: "DM & WhatsApp Closer", room: "distribusi", color: "#2b8a3e", stage: "bofu", kinds: ["dm_reply"],
-    job: "Membalas DM Instagram dan WhatsApp 24 jam, menjawab pertanyaan tentang buku, dan mengarahkan ke link beli.",
-    how: ["Menjawab dari pengetahuan tentang buku", "Mengirim link beli atau penawaran launch", "Menyerahkan ke operator untuk kasus khusus"] },
-  { id: "fajar", name: "Aiza", role: "Follow-up & Review", room: "distribusi", color: "#e67700", stage: "bofu", kinds: ["follow_up"],
-    job: "Menindaklanjuti calon pembeli dan meminta review serta testimoni setelah buku sampai.",
-    how: ["Mengingatkan yang belum menyelesaikan pembelian", "Menanyakan kesan setelah buku sampai", "Mengumpulkan review dan testimoni"] },
-  { id: "citra", name: "Citra", role: "Media & Creator Outreach", room: "distribusi", color: "#ae3ec9", stage: "mofu", kinds: ["outreach"],
+  { id: "rani", name: "Hazna", role: "DM & WhatsApp Closer", room: "distribusi", color: "#2b8a3e", stage: "bofu", kinds: ["wa_kit"],
+    job: "Menyiapkan balasan WhatsApp & DM yang mengantar calon pembaca sampai membeli: FAQ, jawaban keberatan, closing, dan broadcast. Balas otomatis 24 jam menyusul setelah WhatsApp Business API terhubung.",
+    how: ["Membaca harga, link beli, dan bonus dari jawaban tim", "Menjawab keberatan yang ditemukan Nadia dari percakapan", "Mengelola daftar WhatsApp pembaca yang sudah setuju dihubungi"] },
+  { id: "fajar", name: "Aiza", role: "Follow-up & Review", room: "distribusi", color: "#e67700", stage: "bofu", kinds: ["follow_up_kit"],
+    job: "Menyusun pengingat tamu acara, alur pembaca awal sampai memberi ulasan, dan permintaan review setelah buku diterima.",
+    how: ["Pengingat RSVP H-3, H-1, dan pagi hari-H", "Mengantar pembaca awal dari kirim bab sampai ulasan", "Mencatat ulasan ke papan ulasan"] },
+  { id: "citra", name: "Citra", role: "Media & Creator Outreach", room: "distribusi", color: "#ae3ec9", stage: "mofu", kinds: ["outreach_kit"],
     job: "Menyiapkan pitch ke media, podcast, bookstagrammer, dan BookTok creator, lalu menindaklanjutinya.",
     how: ["Menyusun daftar media dan creator yang relevan", "Menulis pitch dan press kit", "Menindaklanjuti dan mencatat jadwal interview"] },
-  { id: "wulan", name: "Wulan", role: "Community Host", room: "distribusi", color: "#f76707", stage: "mofu", kinds: ["community"],
+  { id: "wulan", name: "Wulan", role: "Community Host", room: "distribusi", color: "#f76707", stage: "mofu", kinds: ["community_kit"],
     job: "Merancang reading circle, live Q&A, dan Meet the Author agar pembaca merasa jadi bagian dari percakapan.",
     how: ["Merancang topik diskusi dari isi buku", "Mengundang komunitas yang relevan", "Merangkum diskusi menjadi konten"] },
   { id: "reza", name: "Brham", role: "Ads & Insight Analyst", room: "distribusi", color: "#495057", stage: "bofu", kinds: ["ads_report"],
@@ -87,6 +87,10 @@ export type Facts = {
   channels: number;
   avatarReady: boolean;
   researchEnabled: boolean;
+  /** latest deliverable count per employee id (agent_outputs) */
+  outputs?: Record<string, number>;
+  /** contacts per segment */
+  contacts?: Record<string, number>;
 };
 
 export type Live = { status: Status; text: string; progress: number; metrics: [string, string][] };
@@ -142,16 +146,27 @@ export function liveState(m: Member | typeof TWIN, f: Facts): Live {
       if (!f.channels) return { status: "wait", text: "Menunggu akun Instagram, TikTok, Facebook & YouTube dihubungkan", progress: 0, metrics: [[n(p.scheduled), "terjadwal"], [n(p.published), "sudah tayang"], ["0", "akun terhubung"]] };
       return { status: "done", text: `${n(p.scheduled)} terjadwal, ${n(p.published)} sudah tayang`, progress: 100, metrics: [[n(p.scheduled), "terjadwal"], [n(p.published), "sudah tayang"], [n(f.channels), "akun terhubung"]] };
     }
+    case "rani": case "fajar": case "citra": case "wulan": {
+      const c = f.contacts ?? {};
+      const out = f.outputs?.[m.id] ?? 0;
+      const kind = { rani: "wa_kit", fajar: "follow_up_kit", citra: "outreach_kit", wulan: "community_kit" }[m.id]!;
+      const metrics: Record<string, [string, string][]> = {
+        rani: [[n(c.wa_list ?? 0), "di daftar WhatsApp"], [n(c.corporate ?? 0), "prospek corporate"], [n(out), "kit balasan"]],
+        fajar: [[n(c.rsvp ?? 0), "tamu diingatkan"], [n(c.arc ?? 0), "pembaca awal"], [n(f.contacts?.arc_reviewed ?? 0), "ulasan masuk"]],
+        citra: [[n((c.media ?? 0) + (c.podcast ?? 0) + (c.creator ?? 0)), "media & creator"], [n(f.contacts?.pr_contacted ?? 0), "sudah dihubungi"], [n(out), "set pitch"]],
+        wulan: [[n(c.community ?? 0), "sesi komunitas"], [n(c.rsvp ?? 0), "tamu launch"], [n(out), "program disusun"]],
+      };
+      const label = { rani: "kit balasan WhatsApp & DM", fajar: "urutan pesan follow-up", citra: "pitch media & creator", wulan: "program komunitas" }[m.id]!;
+      if (running([kind])) return { status: "work", text: `Sedang menyusun ${label}`, progress: 55, metrics: metrics[m.id] };
+      if (!out) return { status: "wait", text: `Siap menyusun ${label}`, progress: 5, metrics: metrics[m.id] };
+      return { status: "done", text: `${label[0].toUpperCase()}${label.slice(1)} siap dipakai`, progress: 100, metrics: metrics[m.id] };
+    }
     case "twin":
       return f.avatarReady
         ? { status: "done", text: "Siap dipakai untuk video harian", progress: 100, metrics: [["1", "sesi rekaman"], ["0", "syuting harian"], ["100%", "disetujui penulis"]] }
         : { status: "wait", text: "Menunggu satu sesi rekaman master", progress: 0, metrics: [["1", "sesi rekaman"], ["0", "syuting harian"], ["100%", "disetujui penulis"]] };
     default: {
       const need: Record<string, string> = {
-        rani: "Aktif setelah WhatsApp Business & Instagram terhubung",
-        fajar: "Aktif setelah link beli & WhatsApp terhubung",
-        citra: "Aktif minggu ini: daftar media & creator sedang disiapkan",
-        wulan: "Aktif setelah jadwal acara komunitas ditentukan",
         reza: "Aktif setelah akun iklan Meta & TikTok terhubung",
       };
       return { status: "soon", text: need[m.id] ?? "Segera aktif", progress: 0, metrics: [["–", "hari ini"], ["–", "minggu ini"], ["–", "bulan ini"]] };
@@ -175,6 +190,10 @@ export function jobSentence(kind: string, status: string): string | null {
     produce: ["mulai membuat video", "mengirim video ke studio render", "belum berhasil membuat video"],
     video_poll: ["memantau proses render video", "video selesai dirender", "render video gagal; operator sedang mengecek"],
     build_publications: ["menyiapkan jadwal tayang", "menyiapkan caption & jadwal tayang", "belum berhasil menyiapkan jadwal"],
+    wa_kit: ["menyusun kit balasan WhatsApp & DM", "menyelesaikan kit balasan WhatsApp & DM", "belum berhasil menyusun kit balasan"],
+    follow_up_kit: ["menyusun urutan pesan follow-up", "menyelesaikan urutan pesan follow-up", "belum berhasil menyusun follow-up"],
+    outreach_kit: ["menulis pitch media & creator", "menyelesaikan pitch media & creator", "belum berhasil menulis pitch"],
+    community_kit: ["merancang program komunitas", "menyelesaikan program komunitas", "belum berhasil merancang program"],
   };
   const row = t[kind];
   if (!row) return null;
