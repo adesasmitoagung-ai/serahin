@@ -2,7 +2,7 @@
 
 Urutan ini membawa PR #1 ke production. Semua rahasia diisi di dashboard, tidak pernah di repo.
 
-## 1. Supabase (project `tim-konten-ai`, ref `zbbvxwpcyyycwnimwago`)
+## 1. Supabase (project `serahin`, ref `zbbvxwpcyyycwnimwago`)
 
 1. SQL Editor → jalankan dengan password acak buatan sendiri:
    `alter role agent_runtime with login password '<PASSWORD_ACAK>';`
@@ -14,12 +14,13 @@ Urutan ini membawa PR #1 ke production. Semua rahasia diisi di dashboard, tidak 
 
 ## 2. Vercel
 
-1. New Project → Import `adesasmitoagung-ai/tim-konten-ai` (framework Next.js, default build).
+1. New Project → Import `adesasmitoagung-ai/serahin` (framework Next.js, default build).
 2. Environment Variables (Production + Preview), dari `.env.example`:
    - `NEXT_PUBLIC_BRAND_NAME=serahin.ai`
    - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - `AGENT_DATABASE_URL` (langkah 1.2)
-   - `CRON_SECRET`, `HEYGEN_WEBHOOK_TOKEN` (string acak 32+ karakter, masing-masing beda)
+   - `HEYGEN_WEBHOOK_TOKEN` (string acak 32+ karakter)
+   - `CRON_SECRET` tidak perlu: token worker diverifikasi ke Supabase Vault (`cron_secret`) lewat `app.verify_cron_token`
    - `APP_URL=https://<domain>`
    - `APIMART_API_KEY`, `SUMOPOD_API_KEY`, `AI_ROUTE_WRITER`, `AI_ROUTE_FAST`, `AI_ROUTE_EMBEDDING`, `AI_FALLBACK_ROUTES`
      (ID model persis seperti di katalog gateway), `MODEL_PRICES_JSON`, `USD_IDR`
@@ -32,7 +33,8 @@ Urutan ini membawa PR #1 ke production. Semua rahasia diisi di dashboard, tidak 
 Database → Extensions: aktifkan `pg_cron` dan `pg_net`, lalu di SQL Editor:
 
 ```sql
-select vault.create_secret('<CRON_SECRET>', 'cron_secret');
+-- secret dibuat di dalam Postgres, tidak pernah keluar dari database
+select vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'cron_secret');
 select cron.schedule('serahin-worker', '* * * * *', $$
   select net.http_post(
     url := 'https://<domain>/api/worker',

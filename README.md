@@ -1,4 +1,4 @@
-# serahin.ai (repo: tim-konten-ai)
+# serahin.ai
 
 Brand is configurable via `NEXT_PUBLIC_BRAND_NAME`.
 
@@ -68,7 +68,7 @@ estimates are env-overridable. No video is downloaded or reposted.
 5. **Cron** (every minute) via Supabase `pg_cron` + `pg_net`:
    ```sql
    select vault.create_secret('<CRON_SECRET>', 'cron_secret');
-   select cron.schedule('tim-konten-worker', '* * * * *', $$
+   select cron.schedule('serahin-worker', '* * * * *', $$
      select net.http_post(
        url := 'https://<domain>/api/worker',
        headers := jsonb_build_object('Authorization', 'Bearer ' ||
