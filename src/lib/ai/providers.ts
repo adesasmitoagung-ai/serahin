@@ -54,7 +54,7 @@ export async function chat(
 ): Promise<ChatResult> {
   const { provider, model } = parseRoute(route);
   const { baseUrl, key } = providerAuth(provider);
-  const res = await fetch(`${baseUrl}/chat/completions`, {
+  const call = (jsonMode: boolean) => fetch(`${baseUrl}/chat/completions`, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
     body: JSON.stringify({
@@ -62,10 +62,13 @@ export async function chat(
       messages,
       temperature: opts.temperature ?? 0.7,
       max_tokens: opts.maxTokens ?? 4000,
-      ...(opts.json ? { response_format: { type: "json_object" } } : {}),
+      ...(jsonMode ? { response_format: { type: "json_object" } } : {}),
     }),
     signal: AbortSignal.timeout(120_000),
   });
+  let res = await call(!!opts.json);
+  // Some gateway models reject response_format; the contract is validated anyway, so retry without it.
+  if (res.status === 400 && opts.json) res = await call(false);
   if (!res.ok) throw new Error(`${route} HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
   const data = await res.json();
   const text: string = data?.choices?.[0]?.message?.content ?? "";
@@ -87,15 +90,18 @@ export async function chatWithFallback(
   messages: Parameters<typeof chat>[1],
   opts?: Parameters<typeof chat>[2],
 ): Promise<ChatResult> {
-  let lastErr: unknown;
+  const errors: string[] = [];
   for (const r of routes) {
+    // Skip fallbacks whose provider has no key instead of masking the real error.
+    const { provider } = parseRoute(r);
+    if (!process.env[PROVIDERS[provider].keyEnv]) { errors.push(`${r}: belum dikonfigurasi`); continue; }
     try {
       return await chat(r, messages, opts);
     } catch (e) {
-      lastErr = e;
+      errors.push((e as Error).message);
     }
   }
-  throw lastErr instanceof Error ? lastErr : new Error(String(lastErr));
+  throw new Error(errors.join(" | ").slice(0, 1500) || "no AI route available");
 }
 
 export async function embed(texts: string[]): Promise<number[][]> {

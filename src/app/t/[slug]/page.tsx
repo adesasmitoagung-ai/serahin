@@ -24,7 +24,7 @@ export default async function Kantor({ params }: { params: Promise<{ slug: strin
   const monthStart = today.slice(0, 8) + "01";
   const T = tenant.id;
 
-  const [jobs, items, signals, kb, pubs, channels, cfg, approvals, briefs, runs, pending, intake, outputs, contacts] = await Promise.all([
+  const [jobs, items, signals, kb, pubs, channels, cfg, approvals, briefs, runs, pending, intake, outputs, contacts, doneToday, ideasToday] = await Promise.all([
     supabase.from("jobs").select("kind, status, created_at, last_error").eq("tenant_id", T).order("created_at", { ascending: false }).limit(40),
     supabase.from("content_items").select("status, pillar, plan_date").eq("tenant_id", T),
     supabase.from("signals").select("source_type").eq("tenant_id", T).limit(5000),
@@ -39,7 +39,10 @@ export default async function Kantor({ params }: { params: Promise<{ slug: strin
     supabase.from("intake_answers").select("question_key, answer").eq("tenant_id", T),
     supabase.from("agent_outputs").select("agent").eq("tenant_id", T).limit(500),
     supabase.from("contacts").select("segment, status").eq("tenant_id", T).limit(10000),
+    supabase.from("jobs").select("id", { count: "exact", head: true }).eq("tenant_id", T).eq("status", "done").gte("created_at", `${today}T00:00:00+07:00`),
+    supabase.from("signals").select("id", { count: "exact", head: true }).eq("tenant_id", T).gte("created_at", `${today}T00:00:00+07:00`),
   ]);
+  const bookTitle = (intake.data ?? []).find((r) => r.question_key === "book_title")?.answer;
   const ask = intakeStats(getPlaybook(), Object.fromEntries((intake.data ?? []).map((r) => [r.question_key, r.answer])));
 
   const itemRows = items.data ?? [];
@@ -108,7 +111,7 @@ export default async function Kantor({ params }: { params: Promise<{ slug: strin
     ["Persetujuan", byStatus.pending_approval ?? 0, "menunggu Ibu", "tari"],
     ["Video", (byStatus.approved ?? 0) + (byStatus.producing ?? 0) + (byStatus.ready ?? 0), "diproduksi / siap", "dimas"],
     ["Tayang", facts.publications.scheduled + facts.publications.published, "terjadwal / tayang", "yoga"],
-    ["Closing", 0, "segera aktif", "rani"],
+    ["Closing", facts.contacts?.wa_list ?? 0, "di daftar WhatsApp", "rani"],
   ] as const;
 
   const month = itemRows.filter((i) => String(i.plan_date) >= monthStart);
@@ -123,11 +126,15 @@ export default async function Kantor({ params }: { params: Promise<{ slug: strin
       <section className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-end">
         <div>
           <div className="flex items-center gap-3">
-            <Avatar color="#c2186f" photo={branding.author_photo_url} size={56} />
+            <span className="rounded-full border-[3px] border-[var(--accent)]"><Avatar color="#c2186f" photo={branding.author_photo_url} size={60} /></span>
+            {bookTitle && (
+              <div aria-label={`Sampul buku ${bookTitle}`} className="relative flex h-[88px] w-16 -rotate-3 flex-col justify-end rounded-[3px_6px_6px_3px] bg-[linear-gradient(160deg,#ff3ea5,#e0007a)] p-1.5 text-white shadow-[4px_6px_0_#0003]">
+                <b className="text-[13px] font-bold uppercase leading-[0.95]">{bookTitle}</b>
+              </div>)}
             <span className="eyebrow">Kantor tim pemasaran {tenant.name}</span>
           </div>
           <h1 className="mt-3 text-3xl font-semibold leading-tight text-[var(--ink)] md:text-4xl">
-            {greet}, {name}. {working > 0 ? `${working} karyawan sedang bekerja` : `${active} karyawan siap bekerja`} untuk Ibu.
+            {greet}, {name}. {working > 0 ? `${working} karyawan Ibu sedang bekerja.` : `${active} karyawan Ibu sudah siap bekerja.`}
           </h1>
           <p className="mt-2 max-w-2xl text-[var(--ink-2)]">Setiap kartu adalah satu karyawan AI dengan tugasnya sendiri. Klik siapa saja untuk melihat apa yang sedang dikerjakan, cara kerjanya, dan memberi arahan langsung.</p>
           <details className="mt-2 max-w-2xl text-sm">
@@ -136,10 +143,10 @@ export default async function Kantor({ params }: { params: Promise<{ slug: strin
           </details>
         </div>
         <div className="grid grid-cols-2 gap-3 rounded-3xl bg-[var(--brand)] p-5 text-white">
-          <Kpi v={`${readyToday}/${target || "–"}`} l="konten siap hari ini" />
-          <Kpi v={byStatus.pending_approval ?? 0} l="menunggu persetujuan" href={`/t/${slug}/approval`} />
-          <Kpi v={sig.book + sig.viral + sig.conversation} l="topik riset terkumpul" />
-          <Kpi v={facts.publications.published} l="posting sudah tayang" />
+          <Kpi v={readyToday} l={`konten selesai hari ini (target ${target || "–"})`} />
+          <Kpi v={byStatus.pending_approval ?? 0} l="menunggu persetujuan Ibu" href={`/t/${slug}/approval`} />
+          <Kpi v={ideasToday.count ?? 0} l="ide konten baru dari riset" />
+          <Kpi v={doneToday.count ?? 0} l="tugas diselesaikan hari ini" />
           {launchDays !== null && (
             <div className="col-span-2 flex items-center justify-between border-t border-white/25 pt-3">
               <span className="text-sm text-white/85">{branding.launch_label || "Menuju launch"}</span>
