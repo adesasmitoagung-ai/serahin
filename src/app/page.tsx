@@ -7,7 +7,12 @@ export default async function Home() {
   const { data: claimsData } = await supabase.auth.getClaims();
   const user = claimsData?.claims?.sub ? { id: claimsData.claims.sub } : null;
   if (!user) redirect("/login");
-  const { data: tenants } = await supabase.from("tenants").select("slug, name").order("name");
+  let { data: tenants } = await supabase.from("tenants").select("slug, name").order("name");
+  if (!tenants?.length) {
+    // Invited before their first login via another path: join now.
+    const { data: joined } = await supabase.rpc("accept_invites");
+    if (joined) ({ data: tenants } = await supabase.from("tenants").select("slug, name").order("name"));
+  }
   return (
     <main className="mx-auto mt-16 max-w-lg space-y-4 p-4">
       <h1 className="text-xl font-semibold">Workspace Anda</h1>

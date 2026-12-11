@@ -113,3 +113,74 @@ do $$ declare a uuid; begin
   exception when insufficient_privilege then raise notice 'PASS: briefs isolated per tenant'; end;
 end $$;
 reset role;
+
+-- intake, contacts, playbook, invites: tenant-scoped; public RSVP RPC resolves tenant from slug only
+set role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111', false);
+insert into public.intake_answers(tenant_id, question_key, answer) values (:'ta','wa_number','628111'), (:'ta','event_capacity','2');
+insert into public.contacts(tenant_id, segment, name, phone) values (:'ta','wa_list','Pembaca A','628123456789');
+insert into public.playbook_progress(tenant_id, step_key) values (:'ta','h14_teaser');
+select set_config('request.jwt.claim.sub','22222222-2222-2222-2222-222222222222', false);
+do $$ declare a uuid; begin
+  if exists (select 1 from public.intake_answers) or exists (select 1 from public.contacts)
+     or exists (select 1 from public.playbook_progress) then raise exception 'FAIL: B sees A intake/contacts/playbook'; end if;
+  reset role; select id into a from public.tenants where slug='tenant-a'; set role authenticated;
+  perform set_config('request.jwt.claim.sub','22222222-2222-2222-2222-222222222222', false);
+  begin
+    insert into public.contacts(tenant_id, segment, name) values (a,'wa_list','cross');
+    raise exception 'FAIL: B inserted contact into A';
+  exception when insufficient_privilege then null; end;
+  begin
+    insert into public.tenant_invites(tenant_id, email) values (a,'evil@x.com');
+    raise exception 'FAIL: B invited into A';
+  exception when insufficient_privilege then null; end;
+  raise notice 'PASS: intake/contacts/playbook/invites isolated per tenant';
+end $$;
+reset role;
+
+-- invites: A (owner) invites c@x; c accepts and becomes editor of A only
+insert into auth.users values ('33333333-3333-3333-3333-333333333333','c@x.co');
+set role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111', false);
+insert into public.tenant_invites(tenant_id, email, role) values (:'ta','C@x.co','editor');
+select set_config('request.jwt.claim.sub','33333333-3333-3333-3333-333333333333', false);
+select set_config('request.jwt.claims','{"email":"c@x.co"}', false);
+do $$ begin
+  if public.accept_invites() <> 1 then raise exception 'FAIL: invite not accepted'; end if;
+  if (select count(*) from public.tenants) <> 1 or (select slug from public.tenants) <> 'tenant-a' then raise exception 'FAIL: invitee sees wrong tenants'; end if;
+  if not exists (select 1 from public.intake_answers where question_key='wa_number') then raise exception 'FAIL: invitee cannot read intake'; end if;
+  raise notice 'PASS: invite accepted, invitee scoped to tenant A';
+end $$;
+select set_config('request.jwt.claims','', false);
+reset role;
+
+-- anon: no table access, RSVP only through RPC, capacity + dedupe enforced
+set role anon;
+do $$ declare r jsonb; begin
+  begin perform 1 from public.contacts; raise exception 'FAIL: anon reads contacts';
+  exception when insufficient_privilege then null; end;
+  r := public.event_rsvp('tenant-a','Tamu Satu','0812-3456-7890', true);
+  if not (r->>'ok')::boolean then raise exception 'FAIL: rsvp rejected %', r; end if;
+  r := public.event_rsvp('tenant-a','Tamu Satu','6281234567890', false);
+  if not (r->>'already')::boolean then raise exception 'FAIL: duplicate rsvp not detected %', r; end if;
+  r := public.event_rsvp('tenant-a','Tamu Dua','081299998888', false);
+  r := public.event_rsvp('tenant-a','Tamu Tiga','081277776666', false);
+  if (r->>'ok')::boolean then raise exception 'FAIL: capacity not enforced'; end if;
+  r := public.event_rsvp('tenant-a','X','08123', false);
+  if (r->>'ok')::boolean then raise exception 'FAIL: invalid input accepted'; end if;
+  r := public.event_public('tenant-a');
+  if r ? 'wa_number' or (r->>'seats_left')::int <> 0 then raise exception 'FAIL: event_public leaks or miscounts %', r; end if;
+  raise notice 'PASS: public RSVP validated, capped, deduplicated, no leaks';
+end $$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111', false);
+do $$ declare c uuid; q1 int; q2 int; begin
+  if (select count(*) from public.contacts where segment='wa_list') <> 2 then raise exception 'FAIL: opt-in not added to WA list'; end if;
+  select id into c from public.contacts where segment='rsvp' order by created_at limit 1;
+  q1 := public.event_checkin(c); q2 := public.event_checkin(c);
+  if q1 <> 1 or q2 <> 1 then raise exception 'FAIL: queue numbering % %', q1, q2; end if;
+  raise notice 'PASS: check-in queue idempotent';
+end $$;
+reset role;
+select 'LAUNCH HUB TESTS PASSED' as result;

@@ -10,7 +10,7 @@ export default async function Produksi({ params }: { params: Promise<{ slug: str
     .eq("tenant_id", tenant.id).order("created_at", { ascending: false }).limit(80);
   return (
     <>
-      <h1 className="text-xl font-semibold">Produksi</h1>
+      <div><div className="eyebrow">Studio</div><h1 className="text-xl font-semibold">Produksi video & visual</h1></div>
       <p className="text-sm text-neutral-600">Video AI Twin dirender otomatis oleh HeyGen (9:16, subtitle). Format lain (quote, carousel, gambar, story) dibuat operator dari brief, lalu link file final ditempel di sini.</p>
       <div className="space-y-3">
         {(assets ?? []).map((a) => {

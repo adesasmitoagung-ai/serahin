@@ -1,3 +1,4 @@
+import { CalendarTabs } from "@/components/calendar-tabs";
 import { requireTenant } from "@/lib/tenant";
 import { markPublished, markScheduled } from "../actions";
 
@@ -11,7 +12,7 @@ export default async function Jadwal({ params }: { params: Promise<{ slug: strin
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold">Jadwal publikasi</h1>
+        <CalendarTabs slug={slug} active="jadwal" />
         <div className="flex gap-2">
           <a href={`/t/${slug}/export`} className="btn-ghost">Export CSV untuk scheduler</a>
           {drafts.length > 0 && <form action={markScheduled.bind(null, slug, drafts)}><button className="btn">Tandai {drafts.length} sudah dijadwalkan</button></form>}
