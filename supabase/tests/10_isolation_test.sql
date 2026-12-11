@@ -96,3 +96,20 @@ do $$ begin
 end $$;
 reset role;
 select 'ALL ISOLATION TESTS PASSED' as result;
+
+-- briefs: tenant-scoped like everything else
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111', false);
+insert into public.briefs(tenant_id, agent, body) values (:'ta','scriptwriter','brief rahasia A');
+select set_config('request.jwt.claim.sub','22222222-2222-2222-2222-222222222222', false);
+do $$ declare a uuid; begin
+  if exists (select 1 from public.briefs) then raise exception 'FAIL: B sees A briefs'; end if;
+  reset role; select id into a from public.tenants where slug='tenant-a'; set role authenticated;
+  perform set_config('request.jwt.claim.sub','22222222-2222-2222-2222-222222222222', false);
+  begin
+    insert into public.briefs(tenant_id, agent, body) values (a,'qc','cross');
+    raise exception 'FAIL: B inserted brief into A';
+  exception when insufficient_privilege then raise notice 'PASS: briefs isolated per tenant'; end;
+end $$;
+reset role;

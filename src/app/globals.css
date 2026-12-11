@@ -1,14 +1,28 @@
 @import "tailwindcss";
 
-@layer components {
-  .btn { @apply rounded-lg bg-neutral-900 px-3 py-2 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50; }
-  .btn-ghost { @apply rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm hover:bg-neutral-50; }
-  .btn-danger { @apply rounded-lg border border-red-300 bg-white px-3 py-2 text-sm text-red-700 hover:bg-red-50; }
-  .input { @apply mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm; }
-  .label { @apply block text-sm font-medium text-neutral-700; }
-  .card { @apply rounded-xl border border-neutral-200 bg-white p-4; }
-  .badge { @apply inline-block rounded-full bg-neutral-100 px-2 py-0.5 text-xs text-neutral-700; }
-  .h2 { @apply text-base font-semibold; }
+:root {
+  --brand: #c2186f; --brand-ink: #7e1048; --brand-soft: #fbe8f1; --brand-line: #f0c6da;
+  --accent: #d99a00; --ground: #fbf7f2; --ground-2: #f8f1ee;
+  --ink: #2a1520; --ink-2: #5b4450; --ink-3: #8a7380;
 }
 
-body { @apply bg-neutral-50 text-neutral-900; }
+@layer components {
+  .btn { @apply rounded-lg bg-[var(--brand)] px-4 py-2 text-sm font-medium text-white transition hover:bg-[var(--brand-ink)] disabled:opacity-50; }
+  .btn-ghost { @apply rounded-lg border border-[var(--brand-line)] bg-white px-4 py-2 text-sm text-[var(--ink)] transition hover:bg-[var(--brand-soft)]; }
+  .btn-danger { @apply rounded-lg border border-red-300 bg-white px-3 py-2 text-sm text-red-700 hover:bg-red-50; }
+  .input { @apply mt-1 w-full rounded-lg border border-[var(--brand-line)] bg-white px-3 py-2 text-sm text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none; }
+  .label { @apply block text-sm font-medium text-[var(--ink-2)]; }
+  .card { @apply rounded-2xl border border-[var(--brand-line)] bg-white p-5 shadow-[0_1px_2px_rgba(80,20,50,.04)]; }
+  .badge { @apply inline-block rounded-full bg-[var(--brand-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--brand-ink)]; }
+  .h2 { @apply text-base font-semibold text-[var(--ink)]; }
+  .eyebrow { @apply text-xs font-semibold text-[var(--brand)]; }
+}
+
+body { @apply bg-[var(--ground)] text-[var(--ink)] antialiased; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+@keyframes blink { 50% { opacity: .35 } }
+@keyframes rise { from { opacity: 0; transform: translateY(-4px) } }
+.dot-work { animation: blink 1.6s infinite; }
+.feed-in { animation: rise .4s ease; }
+@media (prefers-reduced-motion: reduce) { .dot-work, .feed-in { animation: none } }
