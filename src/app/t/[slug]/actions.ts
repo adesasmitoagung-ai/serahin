@@ -148,3 +148,51 @@ export async function runWorkerNow(slug: string) {
   kick();
   revalidatePath(`/t/${slug}`);
 }
+
+const AGENT_IDS = new Set(["laras", "bima", "nadia", "arif", "sekar", "tari", "dimas", "yoga", "rani", "fajar", "citra", "wulan", "reza", "twin"]);
+
+/** A client instruction to one AI employee. The strategist reads open briefs when planning. */
+export async function sendBrief(slug: string, formData: FormData): Promise<{ ok: boolean; error?: string }> {
+  const { supabase, tenant, user } = await requireTenant(slug);
+  const agent = String(formData.get("agent") ?? "");
+  const body = String(formData.get("body") ?? "").trim().slice(0, 2000);
+  if (!AGENT_IDS.has(agent) || !body) return { ok: false, error: "Arahan kosong." };
+  const { error } = await supabase.from("briefs").insert({ tenant_id: tenant.id, agent, body, created_by: user.id });
+  if (error) return { ok: false, error: "Arahan belum tersimpan. Coba lagi." };
+  revalidatePath(`/t/${slug}`);
+  return { ok: true };
+}
+
+/** Workspace look: preset, colours, display name, launch date, author photo. */
+export async function saveBranding(slug: string, formData: FormData) {
+  const { supabase, tenant, role } = await requireTenant(slug);
+  if (!["owner", "admin"].includes(role)) redirect(`/t/${slug}/pengaturan?e=${encodeURIComponent("Hanya pemilik/admin yang bisa mengubah tampilan.")}`);
+  const { isHex, PRESETS } = await import("@/lib/theme");
+  const { data: cur } = await supabase.from("tenant_config").select("branding").eq("tenant_id", tenant.id).single();
+  const b: Record<string, unknown> = { ...((cur?.branding as Record<string, unknown>) ?? {}) };
+  const preset = String(formData.get("preset") ?? "");
+  if (PRESETS.some((p) => p.id === preset)) b.preset = preset;
+  for (const k of ["primary", "accent", "ground"]) {
+    const v = String(formData.get(k) ?? "");
+    if (isHex(v)) b[k] = v.toLowerCase();
+  }
+  b.display_name = String(formData.get("display_name") ?? "").trim().slice(0, 60);
+  const launch = String(formData.get("launch_date") ?? "");
+  b.launch_date = /^\d{4}-\d{2}-\d{2}$/.test(launch) ? launch : null;
+  b.launch_label = String(formData.get("launch_label") ?? "").trim().slice(0, 60);
+
+  const photo = formData.get("author_photo") as File | null;
+  if (photo && photo.size) {
+    if (!["image/jpeg", "image/png", "image/webp"].includes(photo.type) || photo.size > 3_000_000)
+      redirect(`/t/${slug}/pengaturan?e=${encodeURIComponent("Foto harus JPG/PNG/WebP dan maksimal 3 MB.")}`);
+    const path = `${tenant.id}/branding/author-${Date.now()}.${photo.type.split("/")[1]}`;
+    const up = await supabase.storage.from("tenant-files").upload(path, photo, { contentType: photo.type, upsert: false });
+    if (up.error) redirect(`/t/${slug}/pengaturan?e=${encodeURIComponent("Foto belum terunggah: " + up.error.message)}`);
+    // Long-lived signed URL stored with the config: no per-request signing on the hot path.
+    const signed = await supabase.storage.from("tenant-files").createSignedUrl(path, 60 * 60 * 24 * 365);
+    if (signed.data?.signedUrl) { b.author_photo_path = path; b.author_photo_url = signed.data.signedUrl; }
+  }
+  const { error } = await supabase.from("tenant_config").update({ branding: b }).eq("tenant_id", tenant.id);
+  revalidatePath(`/t/${slug}`, "layout");
+  redirect(`/t/${slug}/pengaturan?${error ? `e=${encodeURIComponent(error.message)}` : "ok=1"}`);
+}

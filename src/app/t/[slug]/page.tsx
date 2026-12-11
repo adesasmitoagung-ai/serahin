@@ -1,73 +1,274 @@
 import Link from "next/link";
 import { requireTenant } from "@/lib/tenant";
 import { dailySlots } from "@/lib/agents/slots";
-import { runWorkerNow } from "./actions";
+import { ROOMS, TEAM, TWIN, liveState, jobSentence, memberByKind, memberById, type Facts } from "@/lib/team";
+import { Office, AutoRefresh, Avatar, type DeskVM } from "@/components/office";
+import { runWorkerNow, sendBrief } from "./actions";
 
-const STATUSES = ["idea", "scripting", "qc", "pending_approval", "approved", "producing", "ready", "scheduled", "published", "failed"];
+const TZ = "Asia/Jakarta";
+const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString("id-ID", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
+const fmtDay = (iso: string) => new Date(iso).toLocaleString("id-ID", { timeZone: TZ, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
-export default async function Dashboard({ params }: { params: Promise<{ slug: string }> }) {
+const PILLARS = [["Inspirasi", 30], ["Edukasi", 25], ["Cerita", 20], ["Bukti sosial", 15], ["Penjualan", 10]] as const;
+const CHANNELS = [
+  ["Instagram", "Awareness, cerita, komunitas", "main"], ["TikTok", "Ditemukan lewat video pendek", "main"],
+  ["Facebook", "Komunitas, audiens 30+", ""], ["LinkedIn", "Kredibilitas penulis", ""], ["YouTube", "Interview & diskusi buku", ""],
+  ["Landing page", "Info buku & pembelian", "sale"], ["WhatsApp", "Pertanyaan & tindak lanjut", "sale"], ["Marketplace", "Transaksi", "sale"],
+] as const;
+
+export default async function Kantor({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const { supabase, tenant } = await requireTenant(slug);
-  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+  const { supabase, tenant, role, branding } = await requireTenant(slug);
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: TZ });
   const monthStart = today.slice(0, 8) + "01";
-  const [items, todayItems, cfg, runs, jobs, pubs] = await Promise.all([
-    supabase.from("content_items").select("status").eq("tenant_id", tenant.id),
-    supabase.from("content_items").select("format, status").eq("tenant_id", tenant.id).eq("plan_date", today),
-    supabase.from("tenant_config").select("quotas").eq("tenant_id", tenant.id).single(),
-    supabase.from("agent_runs").select("cost_idr, ok").eq("tenant_id", tenant.id).gte("created_at", monthStart),
-    supabase.from("jobs").select("id, kind, status, last_error, created_at").eq("tenant_id", tenant.id).order("created_at", { ascending: false }).limit(12),
-    supabase.from("publications").select("status").eq("tenant_id", tenant.id),
+  const T = tenant.id;
+
+  const [jobs, items, signals, kb, pubs, channels, cfg, approvals, briefs, runs, pending] = await Promise.all([
+    supabase.from("jobs").select("kind, status, created_at, last_error").eq("tenant_id", T).order("created_at", { ascending: false }).limit(40),
+    supabase.from("content_items").select("status, pillar, plan_date").eq("tenant_id", T),
+    supabase.from("signals").select("source_type").eq("tenant_id", T).limit(5000),
+    supabase.from("kb_documents").select("status, chunk_count").eq("tenant_id", T),
+    supabase.from("publications").select("status").eq("tenant_id", T),
+    supabase.from("channels").select("id", { count: "exact", head: true }).eq("tenant_id", T),
+    supabase.from("tenant_config").select("avatar, research, quotas").eq("tenant_id", T).single(),
+    supabase.from("approvals").select("decision, created_at").eq("tenant_id", T).order("created_at", { ascending: false }).limit(10),
+    supabase.from("briefs").select("agent, body, created_at").eq("tenant_id", T).order("created_at", { ascending: false }).limit(30),
+    supabase.from("agent_runs").select("cost_idr").eq("tenant_id", T).gte("created_at", monthStart),
+    supabase.from("content_items").select("id, hook, format, platforms, pillar").eq("tenant_id", T).eq("status", "pending_approval").order("created_at").limit(3),
   ]);
-  const count = (s: string) => (items.data ?? []).filter((i) => i.status === s).length;
+
+  const itemRows = items.data ?? [];
+  const byStatus: Record<string, number> = {};
+  for (const i of itemRows) byStatus[i.status] = (byStatus[i.status] ?? 0) + 1;
+  const sig = { book: 0, viral: 0, conversation: 0 } as Facts["signals"];
+  for (const s of signals.data ?? []) sig[s.source_type as keyof typeof sig]++;
+  const pubRows = pubs.data ?? [];
+  const avatar = (cfg.data?.avatar ?? {}) as { avatar_id?: string | null };
+  const facts: Facts = {
+    jobs: jobs.data ?? [],
+    kbDocs: kb.data?.length ?? 0,
+    kbChunks: (kb.data ?? []).reduce((a, d) => a + (d.chunk_count ?? 0), 0),
+    signals: sig,
+    items: byStatus,
+    publications: {
+      scheduled: pubRows.filter((p) => p.status === "scheduled").length,
+      published: pubRows.filter((p) => p.status === "published").length,
+      exported: pubRows.filter((p) => p.status === "exported").length,
+    },
+    channels: channels.count ?? 0,
+    avatarReady: !!avatar.avatar_id,
+    researchEnabled: !!(cfg.data?.research as { enabled?: boolean } | null)?.enabled,
+  };
+
+  const briefRows = briefs.data ?? [];
+  const vm = (m: (typeof TEAM)[number] | typeof TWIN, room: string): DeskVM => ({
+    id: m.id, name: m.name, role: m.role, room, color: m.color, job: m.job, how: m.how, ...liveState(m, facts),
+    briefs: briefRows.filter((b) => b.agent === m.id).slice(0, 3).map((b) => ({ body: b.body, at: fmtDay(b.created_at) })),
+  });
+  const desks = TEAM.map((m) => vm(m, m.room));
+  const twin = vm(TWIN, "studio");
+  const working = desks.filter((d) => d.status === "work").length;
+  const active = desks.filter((d) => d.status !== "soon").length;
+
+  // Activity feed from real rows.
+  type F = { at: string; who: string; text: string };
+  const feed: F[] = [];
+  for (const j of facts.jobs) {
+    const m = memberByKind(j.kind); const s = jobSentence(j.kind, j.status);
+    if (m && s) feed.push({ at: j.created_at, who: m.id, text: s });
+  }
+  for (const a of approvals.data ?? []) feed.push({ at: a.created_at, who: a.decision === "approved" ? "yoga" : "sekar", text: a.decision === "approved" ? "menerima naskah yang disetujui Ibu" : "menerima catatan revisi dari Ibu" });
+  for (const b of briefRows.slice(0, 10)) feed.push({ at: b.created_at, who: b.agent, text: "menerima arahan baru dari Ibu" });
+  feed.sort((a, b) => b.at.localeCompare(a.at));
+
   const target = dailySlots((cfg.data?.quotas ?? {}) as Record<string, unknown>).length;
+  const readyToday = itemRows.filter((i) => i.plan_date === today && ["ready", "scheduled", "published"].includes(i.status)).length;
+  const hour = Number(new Date().toLocaleString("en-US", { timeZone: TZ, hour: "numeric", hourCycle: "h23" }));
+  const greet = hour < 11 ? "Selamat pagi" : hour < 15 ? "Selamat siang" : hour < 19 ? "Selamat sore" : "Selamat malam";
+  const name = branding.display_name || "Ibu";
+  const launchDays = branding.launch_date ? Math.ceil((Date.parse(branding.launch_date + "T00:00:00+07:00") - Date.parse(today + "T00:00:00+07:00")) / 864e5) : null;
+
+  const line = [
+    ["Riset", sig.book + sig.viral + sig.conversation, "topik terkumpul", "laras"],
+    ["Naskah", (byStatus.idea ?? 0) + (byStatus.scripting ?? 0) + (byStatus.qc ?? 0), "sedang disiapkan", "sekar"],
+    ["Persetujuan", byStatus.pending_approval ?? 0, "menunggu Ibu", "tari"],
+    ["Video", (byStatus.approved ?? 0) + (byStatus.producing ?? 0) + (byStatus.ready ?? 0), "diproduksi / siap", "dimas"],
+    ["Tayang", facts.publications.scheduled + facts.publications.published, "terjadwal / tayang", "yoga"],
+    ["Closing", 0, "segera aktif", "rani"],
+  ] as const;
+
+  const month = itemRows.filter((i) => String(i.plan_date) >= monthStart);
+  const pillarCount = (p: string) => month.filter((i) => (i.pillar ?? "").toLowerCase().includes(p.toLowerCase().split(" ")[0])).length;
   const cost = (runs.data ?? []).reduce((a, r) => a + Number(r.cost_idr ?? 0), 0);
-  const published = (pubs.data ?? []).filter((p) => p.status === "published").length;
-  const videosDone = (items.data ?? []).filter((i) => ["ready", "scheduled", "published"].includes(i.status)).length;
+  const isOps = ["owner", "admin"].includes(role);
 
   return (
     <>
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Dashboard · {today}</h1>
-        <form action={runWorkerNow.bind(null, slug)}><button className="btn-ghost">Jalankan antrian</button></form>
-      </div>
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Rencana hari ini" value={`${todayItems.data?.length ?? 0} / ${target}`} />
-        <Stat label="Menunggu approval" value={count("pending_approval")} href={`/t/${slug}/approval`} />
-        <Stat label="Biaya AI bulan ini" value={`Rp${Math.round(cost).toLocaleString("id-ID")}`} sub={videosDone ? `±Rp${Math.round(cost / videosDone).toLocaleString("id-ID")}/konten` : undefined} />
-        <Stat label="Posting terbit" value={published} href={`/t/${slug}/jadwal`} />
-      </section>
-      <section className="card">
-        <h2 className="h2">Pipeline</h2>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {STATUSES.map((s) => <span key={s} className="badge">{s}: {count(s)}</span>)}
+      <AutoRefresh />
+      {/* Hero */}
+      <section className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-end">
+        <div>
+          <div className="flex items-center gap-3">
+            <Avatar color="#c2186f" photo={branding.author_photo_url} size={56} />
+            <span className="eyebrow">Kantor tim pemasaran {tenant.name}</span>
+          </div>
+          <h1 className="mt-3 text-3xl font-semibold leading-tight text-[var(--ink)] md:text-4xl">
+            {greet}, {name}. {working > 0 ? `${working} karyawan sedang bekerja` : `${active} karyawan siap bekerja`} untuk Ibu.
+          </h1>
+          <p className="mt-2 max-w-2xl text-[var(--ink-2)]">Setiap kartu adalah satu karyawan AI dengan tugasnya sendiri. Klik siapa saja untuk melihat apa yang sedang dikerjakan, cara kerjanya, dan memberi arahan langsung.</p>
+          <details className="mt-2 max-w-2xl text-sm">
+            <summary className="cursor-pointer font-medium text-[var(--brand)]">Bagaimana tim ini bekerja?</summary>
+            <p className="mt-2 rounded-xl border-l-4 border-[var(--brand)] bg-white p-3 text-[var(--ink-2)]">Tim dibagi tiga ruangan seperti agensi: <b>Riset &amp; Strategi</b> menentukan apa yang perlu dibicarakan, <b>Studio Produksi</b> membuat naskah dan video dengan wajah serta suara penulis, dan <b>Distribusi &amp; Penjualan</b> menayangkan, membalas DM/WhatsApp, dan mengarahkan pembaca ke link beli. Semua yang tayang atas nama Ibu menunggu persetujuan Ibu dulu, dan operator manusia dari tim kami mengawasi semuanya.</p>
+          </details>
+        </div>
+        <div className="grid grid-cols-2 gap-3 rounded-3xl bg-[var(--brand)] p-5 text-white">
+          <Kpi v={`${readyToday}/${target || "–"}`} l="konten siap hari ini" />
+          <Kpi v={byStatus.pending_approval ?? 0} l="menunggu persetujuan" href={`/t/${slug}/approval`} />
+          <Kpi v={sig.book + sig.viral + sig.conversation} l="topik riset terkumpul" />
+          <Kpi v={facts.publications.published} l="posting sudah tayang" />
+          {launchDays !== null && (
+            <div className="col-span-2 flex items-center justify-between border-t border-white/25 pt-3">
+              <span className="text-sm text-white/85">{branding.launch_label || "Menuju launch"}</span>
+              <b className="text-2xl">{launchDays > 0 ? `${launchDays} hari lagi` : launchDays === 0 ? "Hari ini" : "Sudah launch"}</b>
+            </div>
+          )}
         </div>
       </section>
-      <section className="card">
-        <h2 className="h2">Antrian kerja terbaru</h2>
-        <table className="mt-3 w-full text-sm">
-          <tbody>
-            {(jobs.data ?? []).map((j) => (
-              <tr key={j.id} className="border-t border-neutral-100">
-                <td className="py-1.5">{j.kind}</td>
-                <td><span className={`badge ${j.status === "failed" ? "bg-red-100 text-red-700" : ""}`}>{j.status}</span></td>
-                <td className="max-w-md truncate text-xs text-red-600">{j.last_error}</td>
-                <td className="text-right text-xs text-neutral-500">{new Date(j.created_at).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}</td>
-              </tr>
+
+      <Office rooms={ROOMS} desks={desks} twin={twin} photo={branding.author_photo_url}
+        canBrief={["owner", "admin", "approver", "editor"].includes(role)} sendBrief={sendBrief.bind(null, slug)} />
+
+      {/* Production line + feed */}
+      <section className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <div className="card">
+          <h2 className="text-lg font-semibold">Jalur produksi</h2>
+          <p className="text-sm text-[var(--ink-3)]">Satu ide berjalan melewati 6 meja sampai menjadi penjualan.</p>
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+            {line.map(([t, v, w, who]) => (
+              <div key={t} className="rounded-2xl bg-[var(--brand-soft)] p-3">
+                <div className="text-sm font-semibold">{t}</div>
+                <b className="block text-2xl">{v}</b>
+                <div className="text-xs text-[var(--ink-3)]">{w} · {memberById(who)?.name}</div>
+              </div>
             ))}
-          </tbody>
-        </table>
+          </div>
+          {pending.data && pending.data.length > 0 && (
+            <div className="mt-5">
+              <div className="flex items-center justify-between"><h3 className="font-semibold">Menunggu persetujuan Ibu</h3><Link href={`/t/${slug}/approval`} className="text-sm font-medium text-[var(--brand)]">Lihat semua →</Link></div>
+              <div className="mt-2 grid gap-2 md:grid-cols-3">
+                {pending.data.map((p) => (
+                  <Link key={p.id} href={`/t/${slug}/approval`} className="rounded-2xl border border-[var(--brand-line)] bg-[var(--ground)] p-3 hover:border-[var(--brand)]">
+                    <div className="text-xs text-[var(--ink-3)]">{p.format} · {(p.platforms as string[]).join(", ")}</div>
+                    <div className="mt-1 line-clamp-3 font-medium">{p.hook}</div>
+                    <span className="badge mt-2">{p.pillar}</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+        <div className="card">
+          <div className="flex items-baseline justify-between"><h2 className="text-lg font-semibold">Aktivitas tim</h2><span className="text-xs text-[var(--ink-3)]">diperbarui otomatis</span></div>
+          {feed.length === 0
+            ? <p className="mt-4 text-sm text-[var(--ink-3)]">Belum ada aktivitas. Begitu isi buku diunggah, Laras mulai mempelajarinya dan aktivitas tim muncul di sini.</p>
+            : <ul className="mt-3 max-h-96 divide-y divide-[var(--brand-line)] overflow-y-auto">
+                {feed.slice(0, 15).map((f, i) => {
+                  const m = memberById(f.who);
+                  return (
+                    <li key={i} className="feed-in grid grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-2.5 py-2.5 text-sm">
+                      <span className="grid h-7 w-7 place-items-center rounded-full text-xs font-semibold text-white" style={{ background: m?.color ?? "#888" }}>{(m?.name ?? "?")[0]}</span>
+                      <span><b>{m?.name ?? f.who}</b> {f.text}</span>
+                      <time className="text-xs text-[var(--ink-3)]">{fmtTime(f.at)}</time>
+                    </li>
+                  );
+                })}
+              </ul>}
+        </div>
       </section>
+
+      {/* Reader journey */}
+      <section className="card">
+        <h2 className="text-lg font-semibold">Perjalanan pembaca: dari kenal sampai membeli</h2>
+        <details className="mt-1 text-sm"><summary className="cursor-pointer font-medium text-[var(--brand)]">Kenapa dibagi tiga tahap?</summary>
+          <p className="mt-2 max-w-3xl text-[var(--ink-2)]">Orang jarang membeli buku saat pertama kali melihatnya. Mereka perlu <b>kenal</b> (kutipan dan cerita penulis), lalu <b>merasa terhubung</b> (cuplikan bab, review, live Q&amp;A), baru <b>membeli</b> (penawaran launch, WhatsApp, marketplace). Setiap tahap punya karyawan dan ukuran keberhasilannya sendiri.</p></details>
+        <div className="mt-4 grid gap-3 lg:grid-cols-3">
+          {([
+            ["tofu", "Kenal", "Ditemukan", "Reels, kutipan buku, perkenalan penulis, cerita di balik buku, liputan media.", "Jangkauan, penonton video, kunjungan profil"],
+            ["mofu", "Terhubung", "Membangun kedekatan", "Cuplikan bab, carousel insight, interview & podcast, review pembaca, live Q&A, landing page.", "Disimpan & dibagikan, klik link, pertanyaan masuk"],
+            ["bofu", "Membeli", "Mendorong pembelian", "Penawaran launch, edisi tanda tangan, testimoni, retargeting, link marketplace, ajakan WhatsApp.", "Klik beli, pembelian, biaya per pembelian"],
+          ] as const).map(([k, s, t, a, kpi]) => (
+            <div key={k} className="rounded-2xl border border-[var(--brand-line)] bg-[var(--ground)] p-4">
+              <div className="eyebrow">{s}</div>
+              <h3 className="text-lg font-semibold">{t}</h3>
+              <p className="mt-1 text-sm text-[var(--ink-2)]">{a}</p>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {TEAM.filter((m) => m.stage === k).map((m) => <span key={m.id} className="inline-flex items-center gap-1.5 rounded-full bg-white px-2 py-0.5 text-xs"><i className="h-2.5 w-2.5 rounded-full" style={{ background: m.color }} />{m.name}</span>)}
+              </div>
+              <div className="mt-3 text-xs text-[var(--ink-3)]">Diukur dari: {kpi}. Angka muncul otomatis setelah akun terhubung.</div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Pillars + channels */}
+      <section className="grid gap-4 lg:grid-cols-2">
+        <div className="card">
+          <h2 className="text-lg font-semibold">Campuran konten bulan ini</h2>
+          <p className="text-sm text-[var(--ink-3)]">Arif menjaga keseimbangan agar akun tidak terasa seperti iklan terus-menerus.</p>
+          <div className="mt-4 grid gap-2.5">
+            {PILLARS.map(([p, pct]) => {
+              const c = pillarCount(p);
+              return (
+                <div key={p} className="grid grid-cols-[110px_minmax(0,1fr)_90px] items-center gap-3 text-sm">
+                  <span>{p}</span>
+                  <span className="h-3 overflow-hidden rounded-full bg-[var(--brand-soft)]"><i className="block h-full rounded-full bg-[var(--brand)]" style={{ width: `${pct / 30 * 100}%`, opacity: p === "Penjualan" ? 0.6 : 1 }} /></span>
+                  <span className="text-right text-xs text-[var(--ink-3)]">target {pct}% · {c} konten</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        <div className="card">
+          <h2 className="text-lg font-semibold">Kanal dan tugasnya</h2>
+          <p className="text-sm text-[var(--ink-3)]">Tidak semua kanal mengerjakan hal yang sama.</p>
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {CHANNELS.map(([c, d, k]) => (
+              <div key={c} className={`rounded-xl border p-3 ${k === "main" ? "border-[var(--brand)] bg-[var(--brand-soft)]" : k === "sale" ? "border-[var(--accent)] bg-[#fff8e6]" : "border-[var(--brand-line)]"}`}>
+                <b className="block text-sm">{c}</b><span className="text-xs text-[var(--ink-3)]">{d}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {isOps && (
+        <details className="card">
+          <summary className="cursor-pointer font-semibold">Detail operasional (hanya terlihat oleh pemilik/admin)</summary>
+          <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
+            <span className="badge">Biaya AI bulan ini: Rp{Math.round(cost).toLocaleString("id-ID")}</span>
+            <form action={runWorkerNow.bind(null, slug)}><button className="btn-ghost">Jalankan antrian sekarang</button></form>
+          </div>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-sm">
+              <tbody>
+                {facts.jobs.slice(0, 12).map((j, i) => (
+                  <tr key={i} className="border-t border-[var(--brand-line)]">
+                    <td className="py-1.5">{j.kind}</td>
+                    <td><span className={`badge ${j.status === "failed" ? "!bg-red-100 !text-red-700" : ""}`}>{j.status}</span></td>
+                    <td className="max-w-md truncate text-xs text-red-600">{j.last_error}</td>
+                    <td className="text-right text-xs text-[var(--ink-3)]">{fmtDay(j.created_at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
     </>
   );
 }
 
-function Stat({ label, value, sub, href }: { label: string; value: string | number; sub?: string; href?: string }) {
-  const body = (
-    <div className="card">
-      <div className="text-xs text-neutral-500">{label}</div>
-      <div className="mt-1 text-2xl font-semibold">{value}</div>
-      {sub && <div className="text-xs text-neutral-500">{sub}</div>}
-    </div>
-  );
-  return href ? <Link href={href}>{body}</Link> : body;
+function Kpi({ v, l, href }: { v: string | number; l: string; href?: string }) {
+  const body = <div><b className="block text-3xl font-semibold">{v}</b><span className="text-sm text-white/85">{l}</span></div>;
+  return href ? <Link href={href} className="rounded-xl hover:bg-white/10">{body}</Link> : body;
 }
