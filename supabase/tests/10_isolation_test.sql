@@ -207,3 +207,37 @@ do $$ begin
   raise notice 'PASS: agent_outputs isolated, written only by agents';
 end $$;
 reset role;
+
+-- Leads & Closing: lead chats are tenant-private; agent reads its tenant only and can set the stage
+set role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111', false);
+insert into public.contacts(tenant_id, segment, name, phone) values (:'ta','lead','Lead A','6281200000001');
+insert into public.lead_messages(tenant_id, contact_id, direction, body)
+  select tenant_id, id, 'in', 'harga berapa kak?' from public.contacts where segment = 'lead';
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','22222222-2222-2222-2222-222222222222', false);
+do $$ begin
+  if exists (select 1 from public.lead_messages) then raise exception 'FAIL: B sees A lead chats'; end if;
+  begin
+    insert into public.lead_messages(tenant_id, contact_id, direction, body)
+      select c.tenant_id, c.id, 'in', 'x' from public.contacts c limit 1;
+  exception when others then null; end;
+end $$;
+reset role;
+begin;
+set role agent_runtime;
+select set_config('app.tenant_id', :'tb', true);
+do $$ begin
+  if exists (select 1 from public.lead_messages) then raise exception 'FAIL: agent of B reads A lead chats'; end if;
+end $$;
+select set_config('app.tenant_id', :'ta', true);
+do $$ begin
+  if (select count(*) from public.lead_messages) <> 1 then raise exception 'FAIL: agent cannot read own lead chats'; end if;
+  update public.contacts set stage = 'warm', score = 55, stage_by = 'ai' where segment = 'lead';
+  if (select stage from public.contacts where segment = 'lead') <> 'warm' then raise exception 'FAIL: agent cannot set stage'; end if;
+  raise notice 'PASS: lead chats isolated, agent sets stage in own tenant';
+end $$;
+commit;
+reset role;
+select 'LEADS TESTS PASSED' as result;
