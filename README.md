@@ -79,6 +79,8 @@ estimates are env-overridable. No video is downloaded or reposted.
 6. **First tenant**: sign in → "Tenant baru" (slug `fight-for-it`, prefix `FFI`) → Pengaturan (voice, offer, avatar ids) →
    Knowledge base (upload the book) → Riset → Rencana → Approval → Produksi → Jadwal.
 
+Production deploy step-by-step: [docs/DEPLOY.md](docs/DEPLOY.md).
+
 ## Local checks
 
 ```bash
