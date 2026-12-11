@@ -86,6 +86,26 @@ export default async function Launch({ params }: { params: Promise<{ slug: strin
         </div>
       </section>
 
+      <section className="card">
+        <h2 className="h2">Rencana 3 tahap</h2>
+        <div className="mt-4 grid gap-4 md:grid-cols-3">
+          {pb.phases.map((p, i) => {
+            const prevUntil = i === 0 ? null : pb.phases[i - 1].until;
+            const now = -left <= (p.until ?? Infinity) && (prevUntil === null || -left > prevUntil);
+            return (
+              <div key={p.title} className={`rounded-2xl border p-4 ${now ? "border-[var(--brand)] bg-[var(--brand-soft)]/50" : "border-[var(--brand-line)]"}`}>
+                <div className="text-xs text-[var(--ink-3)]">{now ? "Sekarang · " : ""}{p.when}</div>
+                <div className="font-semibold">{p.title}</div>
+                <ul className="mt-2 space-y-1 text-sm text-[var(--ink-2)]">{p.items.map((x) => <li key={x}>• {x}</li>)}</ul>
+              </div>);
+          })}
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div className="rounded-xl bg-[var(--ground-2)] p-3"><div className="text-xs text-[var(--ink-3)]">Tim ini setara dengan</div><b className="text-lg">{pb.value.equals}</b><div className="text-xs text-[var(--ink-2)]">{pb.value.equalsDetail}</div></div>
+          <div className="rounded-xl bg-[var(--ground-2)] p-3"><div className="text-xs text-[var(--ink-3)]">Waktu yang Ibu perlukan</div><b className="text-lg">{pb.value.clientTime}</b><div className="text-xs text-[var(--ink-2)]">{pb.value.clientTimeDetail}</div></div>
+        </div>
+      </section>
+
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="card">
           <div className="flex items-center justify-between"><h2 className="h2">Penawaran launch</h2><Link href={`/t/${slug}/pertanyaan#jual`} className="text-xs text-[var(--brand)]">Ubah</Link></div>
