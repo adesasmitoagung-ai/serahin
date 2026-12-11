@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { supabaseServer } from "@/lib/supabase/server";
+import { brand } from "@/lib/brand";
 
 async function sendLink(formData: FormData) {
   "use server";
@@ -15,7 +16,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   const sp = await searchParams;
   return (
     <main className="mx-auto mt-24 max-w-sm rounded-xl border border-neutral-200 bg-white p-6">
-      <h1 className="text-lg font-semibold">Masuk ke Tim Konten AI</h1>
+      <h1 className="text-lg font-semibold">Masuk ke {brand.name}</h1>
       {sp.sent ? (
         <p className="mt-4 text-sm text-neutral-600">Link masuk sudah dikirim. Cek email Anda.</p>
       ) : (

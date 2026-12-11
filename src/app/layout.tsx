@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { brand } from "@/lib/brand";
 
-export const metadata: Metadata = { title: "Tim Konten AI", description: "Pipeline konten multi-platform berbasis AI" };
+export const metadata: Metadata = { title: brand.name, description: brand.tagline };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

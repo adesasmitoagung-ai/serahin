@@ -1,4 +1,6 @@
-# Tim Konten AI
+# serahin.ai (repo: tim-konten-ai)
+
+Brand is configurable via `NEXT_PUBLIC_BRAND_NAME`.
 
 Multi-tenant SaaS that runs an AI content team: research from 3 sources (book KB, viral formats, DM/WA),
 daily plan, scripts, QC, one approval gate, AI Twin video (HeyGen), and scheduler hand-off with attribution codes.
