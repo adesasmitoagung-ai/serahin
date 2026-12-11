@@ -1,36 +1,96 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# serahin.ai (repo: tim-konten-ai)
 
-## Getting Started
+Brand is configurable via `NEXT_PUBLIC_BRAND_NAME`.
 
-First, run the development server:
+Multi-tenant SaaS that runs an AI content team: research from 3 sources (book KB, viral formats, DM/WA),
+daily plan, scripts, QC, one approval gate, AI Twin video (HeyGen), and scheduler hand-off with attribution codes.
+Tenant #1 is Fight For It; every other client is a new tenant with its own config, not new code.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Architecture
+
+```
+Next.js (App Router) ── Supabase Auth (magic link) ── RLS on every table
+        │
+        ├─ Server actions (as the signed-in user, RLS)      → enqueue jobs
+        └─ Worker (/api/worker, cron every minute)
+              └─ claims jobs (any tenant) → runs each in a tx scoped by
+                 `set local app.tenant_id` as role agent_runtime (no service_role, no DELETE)
+                    └─ agents = configs on one runtime (src/lib/agents/registry.ts)
+                       strict JSON contracts (zod) → gateway layer (APIMart / SumoPod / OpenRouter)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Layer | Where |
+| --- | --- |
+| Schema, RLS, agent role, RPCs | `supabase/migrations/` |
+| Tenant isolation tests | `supabase/tests/` (`npm run test:db`) |
+| AI gateway (pluggable, fallback, cost in IDR) | `src/lib/ai/providers.ts` |
+| Agents + contracts | `src/lib/agents/` |
+| Job handlers (pipeline) | `src/lib/jobs/handlers.ts` |
+| HeyGen v3 | `src/lib/video/heygen.ts` |
+| Attribution (UTM + WA code like `FFI-TT-012`) | `src/lib/publish/attribution.ts` |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Pipeline (job kinds)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+`kb_embed` → `book_research` / `viral_scout` / `conversation_miner` → `plan_day` → `write_script` → `qc`
+→ **human approval** → `produce` (HeyGen for `video_avatar`, operator brief for other formats) → `video_poll`
+→ `build_publications` → CSV export for the scheduler → mark scheduled / published.
 
-## Learn More
+QC is deterministic first (forbidden phrases, every quote must exist verbatim in the tenant's KB, length), then an LLM check.
+Blocked scripts are rewritten automatically up to 2 times. Planning pauses when pending approvals exceed `approval_policy.max_pending`.
 
-To learn more about Next.js, take a look at the following resources:
+### Automated research (Apify + YouTube Data API)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Job `research_harvest` (button on Riset, or schedule it): for the tenant's `research.hashtags` / `keywords`
+it pulls TikTok (Apify `clockworks~tiktok-scraper`), Instagram Reels (`apify~instagram-hashtag-scraper`) and
+YouTube Shorts (official Data API), ranks outliers (views vs the author's own followers and vs the batch median),
+has Viral Scout extract the *format* only, then scrapes comments of the top posts and mines audience language.
+Guards: per-tenant monthly budget in IDR (`research.monthly_budget_idr`), max $2 per actor run (`maxTotalChargeUsd`),
+`maxItems` caps, 24h cache per query, every run logged in `agent_runs` as `research:<source>`. Actor ids and price
+estimates are env-overridable. No video is downloaded or reposted.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Tenant isolation
 
-## Deploy on Vercel
+- Every business table has `tenant_id` and RLS. Humans: `app.is_member(tenant_id)`; approvals need role owner/admin/approver.
+- Agents/workers log in as `agent_runtime`: SELECT/INSERT/UPDATE only, and policies expose only rows of `app.current_tenant()`,
+  which is set per transaction. Without a scope it sees nothing.
+- Storage: private bucket `tenant-files`, objects under `<tenant_id>/…`, policies check membership of that folder.
+- Vector search `app.match_kb_chunks` filters by the scoped tenant (and RLS applies).
+- The tenant id for writes always comes from the server (URL slug → RLS-visible tenant), never from form input.
+- `npm run test:db` proves: user B cannot read/insert/update tenant A; agent scoped to A cannot see or write B; no scope = no rows; no DELETE for agents; anon blocked.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Setup
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. **Supabase**: apply `supabase/migrations/*.sql` in order (SQL editor or `supabase db push`).
+2. **Agent role password** (keep it out of git): `alter role agent_runtime with login password '<secret>';`
+   then set `AGENT_DATABASE_URL` with user `agent_runtime.<project-ref>` on the pooler.
+3. **Auth**: enable Email (magic link); set Site URL and redirect `https://<domain>/auth/callback`.
+4. **Env**: copy `.env.example` to `.env.local` (and to Vercel). Model ids must match the gateway's catalogue exactly.
+5. **Cron** (every minute) via Supabase `pg_cron` + `pg_net`:
+   ```sql
+   select vault.create_secret('<CRON_SECRET>', 'cron_secret');
+   select cron.schedule('tim-konten-worker', '* * * * *', $$
+     select net.http_post(
+       url := 'https://<domain>/api/worker',
+       headers := jsonb_build_object('Authorization', 'Bearer ' ||
+         (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret'))
+     ) $$);
+   ```
+   Actions also kick the worker right after each request, so cron is the safety net.
+6. **First tenant**: sign in → "Tenant baru" (slug `fight-for-it`, prefix `FFI`) → Pengaturan (voice, offer, avatar ids) →
+   Knowledge base (upload the book) → Riset → Rencana → Approval → Produksi → Jadwal.
+
+Production deploy step-by-step: [docs/DEPLOY.md](docs/DEPLOY.md).
+
+## Local checks
+
+```bash
+npm run typecheck && npm run lint && npm run build
+npm run test:db                     # needs Postgres 16 + pgvector; run as a non-root user
+# end-to-end pipeline with mocked AI + HeyGen: see scripts/e2e-local.ts and scripts/mock-providers.mjs
+```
+
+## Not in this slice (next)
+
+- Direct YouTube upload (OAuth per channel) and Instagram/TikTok APIs after App Review / audit; today: scheduler CSV.
+- WhatsApp/IG DM closer, metrics ingestion, self-serve billing, per-tenant API keys in Vault.
+- Persisting HeyGen outputs into tenant storage (HeyGen URLs expire).

@@ -1,0 +1,126 @@
+import "server-only";
+import { env } from "@/lib/env";
+
+/**
+ * Pluggable AI gateway layer. Every provider here speaks the OpenAI wire format,
+ * so adding one is a base URL + key. A "route" is "provider:model", e.g.
+ * "apimart:claude-sonnet-5-5". Agents pick a route; tenants may override it.
+ */
+export type ProviderId = "apimart" | "sumopod" | "openrouter";
+
+const PROVIDERS: Record<ProviderId, { baseUrl: string; keyEnv: string }> = {
+  apimart: { baseUrl: process.env.APIMART_BASE_URL ?? "https://api.apimart.ai/v1", keyEnv: "APIMART_API_KEY" },
+  sumopod: { baseUrl: process.env.SUMOPOD_BASE_URL ?? "https://ai.sumopod.com/v1", keyEnv: "SUMOPOD_API_KEY" },
+  openrouter: { baseUrl: process.env.OPENROUTER_BASE_URL ?? "https://openrouter.ai/api/v1", keyEnv: "OPENROUTER_API_KEY" },
+};
+
+export function parseRoute(route: string): { provider: ProviderId; model: string } {
+  const i = route.indexOf(":");
+  const provider = route.slice(0, i) as ProviderId;
+  const model = route.slice(i + 1);
+  if (i < 1 || !PROVIDERS[provider] || !model) throw new Error(`Bad AI route "${route}"`);
+  return { provider, model };
+}
+
+function providerAuth(provider: ProviderId) {
+  const p = PROVIDERS[provider];
+  const key = process.env[p.keyEnv];
+  if (!key) throw new Error(`Provider ${provider} not configured (${p.keyEnv})`);
+  return { baseUrl: p.baseUrl, key };
+}
+
+/** USD per 1M tokens, from env MODEL_PRICES_JSON: {"apimart:claude-sonnet-5-5":[in,out], ...} */
+function prices(): Record<string, [number, number]> {
+  try {
+    return JSON.parse(process.env.MODEL_PRICES_JSON ?? "{}");
+  } catch {
+    return {};
+  }
+}
+
+export type ChatResult = {
+  text: string;
+  route: string;
+  inputTokens: number;
+  outputTokens: number;
+  costUsd: number | null;
+  costIdr: number | null;
+};
+
+export async function chat(
+  route: string,
+  messages: { role: "system" | "user" | "assistant"; content: string }[],
+  opts: { json?: boolean; temperature?: number; maxTokens?: number } = {},
+): Promise<ChatResult> {
+  const { provider, model } = parseRoute(route);
+  const { baseUrl, key } = providerAuth(provider);
+  const res = await fetch(`${baseUrl}/chat/completions`, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
+    body: JSON.stringify({
+      model,
+      messages,
+      temperature: opts.temperature ?? 0.7,
+      max_tokens: opts.maxTokens ?? 4000,
+      ...(opts.json ? { response_format: { type: "json_object" } } : {}),
+    }),
+    signal: AbortSignal.timeout(120_000),
+  });
+  if (!res.ok) throw new Error(`${route} HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  const data = await res.json();
+  const text: string = data?.choices?.[0]?.message?.content ?? "";
+  const inputTokens = data?.usage?.prompt_tokens ?? 0;
+  const outputTokens = data?.usage?.completion_tokens ?? 0;
+  const p = prices()[route];
+  const costUsd = typeof data?.usage?.cost === "number"
+    ? data.usage.cost
+    : p ? (inputTokens * p[0] + outputTokens * p[1]) / 1e6 : null;
+  return {
+    text, route, inputTokens, outputTokens, costUsd,
+    costIdr: costUsd == null ? null : Math.round(costUsd * env.usdIdr()),
+  };
+}
+
+/** Tries each route in order (primary, then fallbacks) until one succeeds. */
+export async function chatWithFallback(
+  routes: string[],
+  messages: Parameters<typeof chat>[1],
+  opts?: Parameters<typeof chat>[2],
+): Promise<ChatResult> {
+  let lastErr: unknown;
+  for (const r of routes) {
+    try {
+      return await chat(r, messages, opts);
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error(String(lastErr));
+}
+
+export async function embed(texts: string[]): Promise<number[][]> {
+  const route = process.env.AI_ROUTE_EMBEDDING ?? "apimart:text-embedding-3-small";
+  const { provider, model } = parseRoute(route);
+  const { baseUrl, key } = providerAuth(provider);
+  const res = await fetch(`${baseUrl}/embeddings`, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
+    body: JSON.stringify({ model, input: texts }),
+    signal: AbortSignal.timeout(60_000),
+  });
+  if (!res.ok) throw new Error(`embed ${route} HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  const data = await res.json();
+  return (data.data as { index: number; embedding: number[] }[])
+    .sort((a, b) => a.index - b.index)
+    .map((d) => d.embedding);
+}
+
+/** Resolve the route chain for an agent: tenant override > agent default > global default, then fallbacks. */
+export function routesFor(agent: string, tier: "writer" | "fast", tenantAi: { default?: string; agents?: Record<string, string> } = {}): string[] {
+  const global = tier === "writer"
+    ? process.env.AI_ROUTE_WRITER ?? "apimart:claude-sonnet-5-5"
+    : process.env.AI_ROUTE_FAST ?? "apimart:gemini-3.8-flash";
+  const primary = tenantAi.agents?.[agent] ?? tenantAi.default ?? global;
+  const fallbacks = (process.env.AI_FALLBACK_ROUTES ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  return [primary, ...fallbacks.filter((f) => f !== primary)];
+}

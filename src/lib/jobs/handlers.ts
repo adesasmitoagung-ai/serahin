@@ -1,0 +1,333 @@
+import "server-only";
+import type { Tx } from "@/lib/db/agent";
+import { embed } from "@/lib/ai/providers";
+import { runAgent, loadTenantContext } from "@/lib/agents/run";
+import { dailySlots } from "@/lib/agents/slots";
+import { chunkText, normalizeForQuote } from "@/lib/kb/chunk";
+import { createAvatarVideo, getVideo } from "@/lib/video/heygen";
+import { attributionCode, utmUrl, waLink, zonedToUtc } from "@/lib/publish/attribution";
+import { enqueue } from "./queue";
+import { harvestComments, harvestVideos } from "@/lib/research/harvest";
+import { rankOutliers } from "@/lib/research/score";
+import type { ResearchConfig } from "@/lib/research/types";
+
+type Job = { id: string; tenant_id: string; kind: string; payload: Record<string, unknown>; attempts: number };
+type Handler = (tx: Tx, job: Job) => Promise<unknown>;
+
+const anonymize = (s: string) =>
+  s.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "[email]").replace(/(\+?\d[\d\s-]{7,}\d)/g, "[nomor]");
+
+// ------------------------------------------------------------------ knowledge base
+const kb_embed: Handler = async (tx, job) => {
+  const docId = String(job.payload.document_id);
+  const [doc] = await tx`select id, content_text from public.kb_documents where id = ${docId}`;
+  if (!doc) throw new Error("document not found in tenant");
+  await tx`update public.kb_documents set status = 'embedding' where id = ${docId}`;
+  const chunks = chunkText(doc.content_text);
+  for (let i = 0; i < chunks.length; i += 64) {
+    const batch = chunks.slice(i, i + 64);
+    const vectors = await embed(batch.map((c) => c.content));
+    for (let j = 0; j < batch.length; j++) {
+      await tx`
+        insert into public.kb_chunks (tenant_id, document_id, idx, content, source_ref, embedding)
+        values (app.current_tenant(), ${docId}, ${i + j}, ${batch[j].content}, ${batch[j].source_ref},
+                ${JSON.stringify(vectors[j])}::extensions.vector)
+        on conflict (document_id, idx) do update set content = excluded.content, embedding = excluded.embedding`;
+    }
+  }
+  await tx`update public.kb_documents set status = 'ready', chunk_count = ${chunks.length} where id = ${docId}`;
+  return { chunks: chunks.length };
+};
+
+// ------------------------------------------------------------------ research (3 sources)
+const book_research: Handler = async (tx, job) => {
+  const chunks = await tx`
+    select id, content, source_ref from public.kb_chunks
+    order by used_count, random() limit ${Number(job.payload.chunks ?? 6)}`;
+  if (!chunks.length) throw new Error("Knowledge base kosong. Upload naskah dulu.");
+  const prompt = chunks.map((c, i) => `[${i}] (${c.source_ref ?? "naskah"})\n${c.content}`).join("\n\n---\n\n");
+  const out = await runAgent(tx, "book_researcher", `Potongan naskah:\n\n${prompt}\n\nBuat 6–10 topik.`, job.id);
+  let saved = 0;
+  for (const t of out.topics) {
+    const chunk = chunks[t.chunk_ref];
+    // Quotes must be verbatim: drop any quote not found in its source chunk.
+    const quoteOk = !!t.quote && !!chunk && normalizeForQuote(chunk.content).includes(normalizeForQuote(t.quote));
+    await tx`
+      insert into public.signals (tenant_id, source_type, title, payload, score)
+      values (app.current_tenant(), 'book', ${t.title},
+        ${tx.json({ ...t, quote: quoteOk ? t.quote : "", chunk_id: chunk?.id ?? null, source_ref: chunk?.source_ref ?? null })}, 1)`;
+    saved++;
+  }
+  await tx`update public.kb_chunks set used_count = used_count + 1 where id = any(${chunks.map((c) => c.id)}::uuid[])`;
+  return { signals: saved };
+};
+
+const viral_scout: Handler = async (tx, job) => {
+  const notes = String(job.payload.notes ?? "");
+  const out = await runAgent(tx, "viral_scout", `Referensi video viral (catatan operator: link, hook, transkrip, angka views vs rata-rata akun):\n\n${notes}`, job.id);
+  for (const p of out.patterns) {
+    await tx`insert into public.signals (tenant_id, source_type, title, payload, score)
+             values (app.current_tenant(), 'viral', ${p.title}, ${tx.json(p)}, 1)`;
+  }
+  return { signals: out.patterns.length };
+};
+
+const conversation_miner: Handler = async (tx, job) => {
+  const transcript = anonymize(String(job.payload.transcript ?? ""));
+  const out = await runAgent(tx, "conversation_miner", `Transkrip DM/WA (sudah dianonimkan sebagian):\n\n${transcript}`, job.id);
+  for (const ins of out.insights) {
+    await tx`insert into public.signals (tenant_id, source_type, title, payload, score)
+             values (app.current_tenant(), 'conversation', ${ins.title},
+                     ${tx.json({ ...ins, verbatim_example: anonymize(ins.verbatim_example) })}, ${ins.frequency_hint})`;
+  }
+  return { signals: out.insights.length };
+};
+
+// ------------------------------------------------------------------ planning & writing
+const plan_day: Handler = async (tx, job) => {
+  const date = String(job.payload.date);
+  const ctx = await loadTenantContext(tx);
+  const cfg = ctx.raw as { quotas: Record<string, unknown>; approval_policy: { max_pending?: number } };
+  const [{ pending }] = await tx`select count(*)::int as pending from public.content_items where status = 'pending_approval'`;
+  const max = cfg.approval_policy?.max_pending ?? 30;
+  if (pending > max) throw new Error(`Produksi dijeda: ${pending} item menunggu approval (batas ${max}).`);
+  const [{ existing }] = await tx`select count(*)::int as existing from public.content_items where plan_date = ${date}`;
+  if (existing > 0) return { skipped: `rencana ${date} sudah ada (${existing} item)` };
+
+  const slots = dailySlots(cfg.quotas);
+  const signals = await tx`
+    (select id, source_type, title, payload from public.signals where source_type='book' order by used_count, score desc, created_at desc limit 20)
+    union all
+    (select id, source_type, title, payload from public.signals where source_type='viral' order by used_count, created_at desc limit 10)
+    union all
+    (select id, source_type, title, payload from public.signals where source_type='conversation' order by used_count, score desc limit 10)`;
+  if (!signals.length) throw new Error("Belum ada sinyal. Jalankan riset buku/viral/percakapan dulu.");
+  const recent = await tx`select hook from public.content_items where hook is not null order by created_at desc limit 60`;
+
+  const prompt = [
+    `Tanggal: ${date}`,
+    `SLOT (isi semuanya):\n${slots.map((s, i) => `[${i}] ${s.format} → ${s.platforms.join(", ")}`).join("\n")}`,
+    `SINYAL:\n${signals.map((s, i) => `[${i}] (${s.source_type}) ${s.title} :: ${JSON.stringify(s.payload).slice(0, 300)}`).join("\n")}`,
+    `HOOK YANG SUDAH DIPAKAI (jangan diulang):\n${recent.map((r) => `- ${r.hook}`).join("\n") || "-"}`,
+    `Porsi sumber kira-kira: 40% buku, 30% viral, 30% percakapan (sesuaikan bila sinyal kurang).`,
+  ].join("\n\n");
+  const plan = await runAgent(tx, "strategist", prompt, job.id);
+
+  const used = new Set<number>();
+  let created = 0;
+  for (const it of plan.items) {
+    const slot = slots[it.slot_index];
+    const sig = signals[it.signal_index];
+    if (!slot || used.has(it.slot_index)) continue;
+    used.add(it.slot_index);
+    const [row] = await tx`
+      insert into public.content_items (tenant_id, signal_id, plan_date, format, platforms, pillar, hook, angle, status)
+      values (app.current_tenant(), ${sig?.id ?? null}, ${date}, ${slot.format}, ${slot.platforms}, ${it.pillar}, ${it.hook}, ${it.angle}, 'scripting')
+      returning id`;
+    if (sig) await tx`update public.signals set used_count = used_count + 1 where id = ${sig.id}`;
+    await enqueue(tx, "write_script", { item_id: row.id });
+    created++;
+  }
+  return { slots: slots.length, created };
+};
+
+async function contextChunks(tx: Tx, item: { hook: string; angle: string }, signal: { source_type: string; payload: Record<string, unknown> } | undefined) {
+  if (signal?.source_type === "book" && signal.payload.chunk_id) {
+    return tx`select content, source_ref from public.kb_chunks where id = ${String(signal.payload.chunk_id)}`;
+  }
+  try {
+    const [v] = await embed([`${item.hook}\n${item.angle}`]);
+    return tx`select content, source_ref from app.match_kb_chunks(${JSON.stringify(v)}::extensions.vector, 3)`;
+  } catch {
+    return [];
+  }
+}
+
+const write_script: Handler = async (tx, job) => {
+  const id = String(job.payload.item_id);
+  const [item] = await tx`select * from public.content_items where id = ${id}`;
+  if (!item) throw new Error("item not found in tenant");
+  const [signal] = item.signal_id
+    ? await tx`select source_type, title, payload from public.signals where id = ${item.signal_id}` : [];
+  const kb = await contextChunks(tx, item as unknown as { hook: string; angle: string }, signal as never);
+  const prompt = [
+    `Format: ${item.format}. Platform: ${item.platforms.join(", ")}. Pilar: ${item.pillar}.`,
+    `Hook awal: ${item.hook}\nSudut: ${item.angle}`,
+    signal ? `Sinyal sumber (${signal.source_type}): ${signal.title}\n${JSON.stringify(signal.payload).slice(0, 1200)}` : "",
+    kb.length ? `Potongan naskah buku (satu-satunya sumber kutipan yang sah):\n${kb.map((c) => c.content).join("\n---\n")}` : "",
+    item.reject_note ? `REVISI. Catatan dari reviewer/QC yang WAJIB diperbaiki:\n${item.reject_note}` : "",
+  ].filter(Boolean).join("\n\n");
+  const script = await runAgent(tx, "scriptwriter", prompt, job.id);
+  await tx`update public.content_items set script = ${tx.json(script as never)}, hook = ${script.hook}, status = 'qc' where id = ${id}`;
+  await enqueue(tx, "qc", { item_id: id });
+  return { ok: true };
+};
+
+const qc: Handler = async (tx, job) => {
+  const id = String(job.payload.item_id);
+  const [item] = await tx`select * from public.content_items where id = ${id}`;
+  const ctx = await loadTenantContext(tx);
+  const s = item.script as { spoken_script: string; quotes_used: string[]; captions: Record<string, string> } & Record<string, unknown>;
+  const issues: { severity: "block" | "warn"; rule: string; detail: string }[] = [];
+
+  // Deterministic checks first (cheap, cannot hallucinate).
+  const all = normalizeForQuote(JSON.stringify(s));
+  for (const f of ctx.voice.forbidden ?? []) {
+    if (f && all.includes(normalizeForQuote(f))) issues.push({ severity: "block", rule: "forbidden", detail: `Mengandung "${f}"` });
+  }
+  for (const q of s.quotes_used ?? []) {
+    const probe = normalizeForQuote(q).slice(0, 60);
+    const [hit] = await tx`select 1 from public.kb_chunks where lower(regexp_replace(content, '\\s+', ' ', 'g')) like ${"%" + probe + "%"} limit 1`;
+    if (!hit) issues.push({ severity: "block", rule: "quote_not_in_book", detail: `Kutipan tidak ditemukan di naskah: "${q.slice(0, 80)}"` });
+  }
+  if (item.format === "video_avatar") {
+    const words = s.spoken_script.split(/\s+/).length;
+    if (words < 60 || words > 170) issues.push({ severity: "warn", rule: "length", detail: `${words} kata (target 90–130)` });
+  }
+  const llm = await runAgent(tx, "qc", `Naskah untuk diperiksa:\n${JSON.stringify(s)}`, job.id);
+  issues.push(...llm.issues);
+
+  const blocked = issues.some((i) => i.severity === "block");
+  const verdict = { pass: !blocked, issues, suggested_fix: llm.suggested_fix ?? null };
+  if (blocked && item.revision < 2) {
+    await tx`update public.content_items set qc = ${tx.json(verdict as never)}, status = 'scripting', revision = revision + 1,
+             reject_note = ${issues.filter((i) => i.severity === "block").map((i) => i.detail).join("\n")} where id = ${id}`;
+    await enqueue(tx, "write_script", { item_id: id });
+    return { revised: true };
+  }
+  await tx`update public.content_items set qc = ${tx.json(verdict as never)}, status = 'pending_approval' where id = ${id}`;
+  return verdict;
+};
+
+// ------------------------------------------------------------------ production & publishing
+const produce: Handler = async (tx, job) => {
+  const id = String(job.payload.item_id);
+  const [item] = await tx`select * from public.content_items where id = ${id} and status = 'approved'`;
+  if (!item) return { skipped: "not approved" };
+  const ctx = await loadTenantContext(tx);
+  const avatar = (ctx.raw.avatar ?? {}) as { avatar_id?: string; voice_id?: string };
+  const tenant = app_tenant(ctx);
+  if (item.format === "video_avatar") {
+    if (!avatar.avatar_id) throw new Error("Avatar HeyGen belum diisi di Pengaturan tenant.");
+    const [asset] = await tx`insert into public.assets (tenant_id, content_item_id, kind, provider, status)
+                             values (app.current_tenant(), ${id}, 'video', 'heygen', 'rendering') returning id`;
+    const { videoId } = await createAvatarVideo({
+      avatarId: avatar.avatar_id, voiceId: avatar.voice_id, script: item.script.spoken_script,
+      title: `${tenant} · ${item.hook}`, callbackId: `${job.tenant_id}:${asset.id}`,
+    });
+    await tx`update public.assets set provider_job_id = ${videoId} where id = ${asset.id}`;
+    await tx`update public.content_items set status = 'producing' where id = ${id}`;
+    await enqueue(tx, "video_poll", { asset_id: asset.id, n: 0 }, 300);
+    return { videoId };
+  }
+  // Non-avatar formats: operator produces from the brief (Canva/CapCut) and uploads.
+  await tx`insert into public.assets (tenant_id, content_item_id, kind, provider, status)
+           values (app.current_tenant(), ${id}, ${item.format === "carousel" ? "carousel" : item.format === "image" || item.format === "story" ? "image" : "video"}, 'manual', 'queued')`;
+  await tx`update public.content_items set status = 'producing' where id = ${id}`;
+  return { manual: true };
+};
+const app_tenant = (ctx: { name: string }) => ctx.name;
+
+const video_poll: Handler = async (tx, job) => {
+  const assetId = String(job.payload.asset_id);
+  const n = Number(job.payload.n ?? 0);
+  const [asset] = await tx`select * from public.assets where id = ${assetId}`;
+  if (!asset || asset.status === "ready") return { skipped: true };
+  const st = await getVideo(asset.provider_job_id);
+  if (st.status === "ready") {
+    await tx`update public.assets set status='ready', url=${st.videoUrl ?? null}, subtitle_url=${st.subtitleUrl ?? null} where id=${assetId}`;
+    await tx`update public.content_items set status='ready' where id=${asset.content_item_id}`;
+    await enqueue(tx, "build_publications", { item_id: asset.content_item_id });
+    return { ready: true };
+  }
+  if (st.status === "failed") {
+    await tx`update public.assets set status='failed', meta = meta || ${tx.json({ error: st.error ?? "" })} where id=${assetId}`;
+    await tx`update public.content_items set status='failed' where id=${asset.content_item_id}`;
+    return { failed: st.error };
+  }
+  if (n < 36) await enqueue(tx, "video_poll", { asset_id: assetId, n: n + 1 }, 300);
+  return { pending: true, n };
+};
+
+const build_publications: Handler = async (tx, job) => {
+  const id = String(job.payload.item_id);
+  const [item] = await tx`select * from public.content_items where id = ${id}`;
+  const [tenant] = await tx`select slug, code_prefix from public.tenants where id = app.current_tenant()`;
+  const ctx = await loadTenantContext(tx);
+  const cfg = ctx.raw as { slots: Record<string, string[]>; timezone: string; ai_label_text: string };
+  const offer = ctx.offer as { buy_url?: string; wa_number?: string };
+  const s = item.script as { captions: Record<string, string>; hashtags: string[]; cta: string };
+  const made: string[] = [];
+  for (const platform of item.platforms as string[]) {
+    const [exists] = await tx`select 1 from public.publications where content_item_id=${id} and platform=${platform}`;
+    if (exists) continue;
+    const seq = (await tx`select app.next_counter(${"pub:" + platform}) as v`)[0].v as number;
+    const code = attributionCode(tenant.code_prefix, platform, seq);
+    const url = utmUrl(offer.buy_url, platform, tenant.slug, code);
+    const wa = waLink(offer.wa_number, code);
+    const base = platform === "youtube"
+      ? `${s.captions.youtube_title}\n\n${s.captions.youtube_description}` : s.captions[platform] ?? s.captions.instagram;
+    const label = item.ai_generated && item.format === "video_avatar" ? `\n\n${cfg.ai_label_text}` : "";
+    const caption = [base, url ? `Beli: ${url}` : "", wa ? `Tanya via WA: ${wa}` : "", (s.hashtags ?? []).map((h) => (h.startsWith("#") ? h : `#${h}`)).join(" ")]
+      .filter(Boolean).join("\n\n") + label;
+    // Next free slot for this platform on/after the plan date.
+    const daySlots = cfg.slots?.[platform] ?? ["12:00"];
+    const taken = await tx`select scheduled_at from public.publications where platform=${platform} and scheduled_at >= ${zonedToUtc(item.plan_date instanceof Date ? item.plan_date.toISOString().slice(0, 10) : String(item.plan_date), "00:00", cfg.timezone)}`;
+    const takenSet = new Set(taken.map((t) => new Date(t.scheduled_at).getTime()));
+    let when: Date | null = null;
+    const startDate = item.plan_date instanceof Date ? item.plan_date.toISOString().slice(0, 10) : String(item.plan_date);
+    for (let d = 0; d < 14 && !when; d++) {
+      const day = new Date(Date.parse(startDate) + d * 86400000).toISOString().slice(0, 10);
+      for (const hhmm of daySlots) {
+        const t = zonedToUtc(day, hhmm, cfg.timezone);
+        if (t.getTime() > Date.now() && !takenSet.has(t.getTime())) { when = t; break; }
+      }
+    }
+    await tx`insert into public.publications (tenant_id, content_item_id, platform, scheduled_at, caption, attribution_code, utm_url)
+             values (app.current_tenant(), ${id}, ${platform}, ${when}, ${caption}, ${code}, ${url})`;
+    made.push(code);
+  }
+  return { publications: made };
+};
+
+// ------------------------------------------------------------------ automated research (Apify + YouTube API)
+/**
+ * Pull short videos for the tenant's hashtags/keywords, rank outliers (views vs own account),
+ * let Viral Scout extract the FORMAT, then mine top posts' comments for audience language.
+ * Only formats are reused; no reupload of anyone's video.
+ */
+const research_harvest: Handler = async (tx, job) => {
+  const ctx = await loadTenantContext(tx);
+  const cfg = ctx.raw.research as ResearchConfig;
+  if (!cfg?.enabled) return { skipped: "riset otomatis belum diaktifkan di Pengaturan" };
+  if (!cfg.hashtags.length && !cfg.keywords.length) throw new Error("Isi hashtags/keywords riset di Pengaturan.");
+  const { items, skipped } = await harvestVideos(tx, job.id, cfg);
+  const top = rankOutliers(items, 15);
+  let viral = 0, conv = 0;
+  if (top.length) {
+    const notes = top.map((v, i) => `[${i}] ${v.platform} @${v.author} | ${v.views.toLocaleString("id-ID")} views (${v.vsMedian}x median, eng ${v.engagement}) | ${v.durationS ?? "?"} dtk | ${v.url}\n${v.caption.slice(0, 300)}`).join("\n\n");
+    const out = await runAgent(tx, "viral_scout", `Video outlier hasil riset otomatis (data publik, hanya untuk referensi FORMAT):\n\n${notes}`, job.id);
+    for (const p of out.patterns) {
+      await tx`insert into public.signals (tenant_id, source_type, title, payload, score)
+               values (app.current_tenant(), 'viral', ${p.title}, ${tx.json({ ...p, origin: "auto", refs: top.slice(0, 5).map((t) => t.url) })}, 2)`;
+      viral++;
+    }
+    const comments = await harvestComments(tx, job.id, cfg, top);
+    if (comments.length) {
+      const text = anonymize(comments.sort((a, b) => b.likes - a.likes).slice(0, 300).map((c) => `- (${c.likes} like) ${c.text}`).join("\n"));
+      const ins = await runAgent(tx, "conversation_miner", `Komentar publik di video viral niche ini (suara audiens, sudah dianonimkan):\n\n${text}`, job.id);
+      for (const i of ins.insights) {
+        await tx`insert into public.signals (tenant_id, source_type, title, payload, score)
+                 values (app.current_tenant(), 'conversation', ${i.title},
+                         ${tx.json({ ...i, verbatim_example: anonymize(i.verbatim_example), origin: "comments" })}, ${i.frequency_hint})`;
+        conv++;
+      }
+    }
+  }
+  return { fetched: items.length, outliers: top.length, viral_signals: viral, conversation_signals: conv, skipped };
+};
+
+export const handlers: Record<string, Handler> = {
+  kb_embed, book_research, viral_scout, conversation_miner,
+  plan_day, write_script, qc, produce, video_poll, build_publications, research_harvest,
+};

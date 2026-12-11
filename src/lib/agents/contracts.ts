@@ -1,0 +1,84 @@
+import { z } from "zod";
+
+/** Strict JSON contracts between agents. Each agent's output is validated before it touches the DB. */
+
+export const Platform = z.enum(["tiktok", "instagram", "facebook", "youtube"]);
+export const Format = z.enum(["video_avatar", "video_quote", "carousel", "image", "story"]);
+
+export const BookTopics = z.object({
+  topics: z.array(z.object({
+    title: z.string().min(3),
+    angle: z.string(),
+    pillar: z.string(),
+    audience_question: z.string().describe("pertanyaan nyata yang dicari audiens"),
+    quote: z.string().describe("kutipan PERSIS dari potongan naskah, kosongkan jika tidak ada"),
+    chunk_ref: z.number().int().describe("nomor potongan [n] sumber"),
+    hook_ideas: z.array(z.string()).min(1).max(5),
+  })).min(1).max(12),
+});
+
+export const ViralPatterns = z.object({
+  patterns: z.array(z.object({
+    title: z.string(),
+    hook_formula: z.string(),
+    structure: z.array(z.string()).min(2),
+    duration_s: z.number().int().min(5).max(180),
+    why_it_works: z.string(),
+    adapt_for_tenant: z.string(),
+  })).min(1).max(10),
+});
+
+export const ConversationInsights = z.object({
+  insights: z.array(z.object({
+    title: z.string(),
+    kind: z.enum(["question", "objection", "pain", "language"]),
+    verbatim_example: z.string().describe("kalimat asli calon pembeli, TANPA nama/nomor"),
+    content_idea: z.string(),
+    frequency_hint: z.number().int().min(1).max(10),
+  })).min(1).max(20),
+});
+
+export const DayPlan = z.object({
+  items: z.array(z.object({
+    slot_index: z.number().int().describe("indeks slot [n] yang diisi; setiap slot tepat satu item"),
+    signal_index: z.number().int().describe("indeks sinyal [n] yang dipakai"),
+    pillar: z.string(),
+    hook: z.string(),
+    angle: z.string(),
+  })).min(1),
+});
+
+export const Script = z.object({
+  hook: z.string().max(160),
+  spoken_script: z.string().describe("naskah yang diucapkan AI Twin, 90–130 kata untuk video"),
+  on_screen_text: z.array(z.string()).max(8),
+  slides: z.array(z.string()).max(10).describe("isi per slide untuk carousel/story; kosong untuk video"),
+  visual_brief: z.string(),
+  captions: z.object({
+    tiktok: z.string(),
+    instagram: z.string(),
+    facebook: z.string(),
+    youtube_title: z.string().max(100),
+    youtube_description: z.string(),
+  }),
+  hashtags: z.array(z.string()).max(8),
+  cta: z.string(),
+  quotes_used: z.array(z.string()).describe("setiap kutipan buku yang dipakai, persis"),
+});
+
+export const QcVerdict = z.object({
+  pass: z.boolean(),
+  issues: z.array(z.object({
+    severity: z.enum(["block", "warn"]),
+    rule: z.string(),
+    detail: z.string(),
+  })),
+  suggested_fix: z.string().optional(),
+});
+
+export type TBookTopics = z.infer<typeof BookTopics>;
+export type TViralPatterns = z.infer<typeof ViralPatterns>;
+export type TConversationInsights = z.infer<typeof ConversationInsights>;
+export type TDayPlan = z.infer<typeof DayPlan>;
+export type TScript = z.infer<typeof Script>;
+export type TQcVerdict = z.infer<typeof QcVerdict>;
