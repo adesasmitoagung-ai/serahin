@@ -75,7 +75,10 @@ export async function chat(
   const data = parseCompletion(raw);
   const text = String(data?.choices?.[0]?.message?.content ?? "");
   // An empty answer is a gateway/format problem, not a model answer: surface a snippet so it can be fixed.
-  if (!text.trim()) throw new Error(`${route}: jawaban kosong (${raw.slice(0, 240).replace(/\s+/g, " ")})`);
+  if (!text.trim()) {
+    const fin = raw.match(/"finish_reason"\s*:\s*"([^"]+)"/)?.[1] ?? "?";
+    throw new Error(`${route}: jawaban kosong (finish=${fin}, ${raw.length} byte, akhir: ${raw.slice(-200).replace(/\s+/g, " ")})`);
+  }
   const inputTokens = data?.usage?.prompt_tokens ?? 0;
   const outputTokens = data?.usage?.completion_tokens ?? 0;
   const p = prices()[route];
@@ -112,13 +115,19 @@ export function parseCompletion(body: string): Completion {
     const j = JSON.parse(t);
     const msg = j?.choices?.[0]?.message;
     // Anthropic Messages shape: { content: [{type:"text",text}], usage: {input_tokens, output_tokens} }
-    const content = msg ? textOf(msg.content) : textOf(j?.content);
+    let content = msg ? textOf(msg.content) : textOf(j?.content);
+    // Gateways with "thinking" on sometimes leave content empty and put the answer in reasoning_content.
+    if (!content.trim() && typeof msg?.reasoning_content === "string" && msg.reasoning_content.includes("{")) {
+      const r: string = msg.reasoning_content;
+      content = r.slice(r.indexOf("{"));
+    }
     const usage = j?.usage
       ? { prompt_tokens: j.usage.prompt_tokens ?? j.usage.input_tokens, completion_tokens: j.usage.completion_tokens ?? j.usage.output_tokens, cost: j.usage.cost }
       : undefined;
     return { choices: [{ message: { content } }], usage };
   }
   let content = "";
+  let reasoning = "";
   let usage: Completion["usage"];
   for (const line of t.split(/\r?\n/)) {
     const l = line.trim();
@@ -128,10 +137,12 @@ export function parseCompletion(body: string): Completion {
     try {
       const c = JSON.parse(payload);
       const ch = c?.choices?.[0];
+      if (typeof ch?.delta?.reasoning_content === "string") reasoning += ch.delta.reasoning_content;
       content += textOf(ch?.delta?.content ?? ch?.message?.content ?? (c?.type === "content_block_delta" ? c?.delta?.text : ""));
       if (c?.usage) usage = { prompt_tokens: c.usage.prompt_tokens ?? c.usage.input_tokens ?? usage?.prompt_tokens, completion_tokens: c.usage.completion_tokens ?? c.usage.output_tokens, cost: c.usage.cost };
     } catch { /* ignore keep-alive / partial lines */ }
   }
+  if (!content.trim() && reasoning.includes("{")) content = reasoning.slice(reasoning.indexOf("{"));
   return { choices: [{ message: { content } }], usage };
 }
 
