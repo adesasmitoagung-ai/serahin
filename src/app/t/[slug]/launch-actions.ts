@@ -146,3 +146,18 @@ export async function revokeInvite(slug: string, id: string) {
   await supabase.from("tenant_invites").delete().eq("tenant_id", tenant.id).eq("id", id);
   revalidatePath(`/t/${slug}/pengaturan`);
 }
+
+const KITS = new Set(["wa_kit", "follow_up_kit", "outreach_kit", "community_kit"]);
+
+/** Ask Hazna / Aiza / Citra / Wulan to (re)write their deliverable. Runs in the background worker. */
+export async function runKit(slug: string, kind: string) {
+  const { supabase, tenant } = await requireTenant(slug);
+  if (!KITS.has(kind)) return;
+  const { count } = await supabase.from("jobs").select("id", { count: "exact", head: true })
+    .eq("tenant_id", tenant.id).eq("kind", kind).in("status", ["queued", "running"]);
+  if (!count) await supabase.from("jobs").insert({ tenant_id: tenant.id, kind, payload: {} });
+  const { after } = await import("next/server");
+  const { runWorker } = await import("@/lib/jobs/worker");
+  after(async () => { try { await runWorker(2, 240_000); } catch (e) { console.error("worker", e); } });
+  revalidatePath(`/t/${slug}`, "layout");
+}

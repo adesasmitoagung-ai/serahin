@@ -184,3 +184,26 @@ do $$ declare c uuid; q1 int; q2 int; begin
 end $$;
 reset role;
 select 'LAUNCH HUB TESTS PASSED' as result;
+
+-- agent_outputs: written by the agent within its tenant scope, read only by that tenant's members
+begin;
+set role agent_runtime;
+select set_config('app.tenant_id', :'ta', true);
+insert into public.agent_outputs(tenant_id, agent, kind, title, body) values (:'ta','rani','wa_kit','Kit A','{}');
+commit;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','22222222-2222-2222-2222-222222222222', false);
+do $$ begin
+  if exists (select 1 from public.agent_outputs) then raise exception 'FAIL: B sees A agent outputs'; end if;
+end $$;
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111', false);
+do $$ begin
+  if (select count(*) from public.agent_outputs) <> 1 then raise exception 'FAIL: A cannot read own agent outputs'; end if;
+  begin
+    insert into public.agent_outputs(tenant_id, agent, kind, title) select tenant_id, 'x_x', 'k_k', 'forged' from public.agent_outputs limit 1;
+    raise exception 'FAIL: humans can forge agent outputs';
+  exception when insufficient_privilege then null; end;
+  raise notice 'PASS: agent_outputs isolated, written only by agents';
+end $$;
+reset role;

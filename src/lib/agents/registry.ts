@@ -54,6 +54,22 @@ export const agents = {
     name: "qc", tier: "fast", schema: C.QcVerdict, temperature: 0,
     system: (t) => `${base(t)}\nPeran: QC. Periksa naskah terhadap aturan tenant: kalimat/klaim terlarang, klaim berlebihan, data pribadi, nada. "block" hanya untuk pelanggaran nyata.\n${schemaHint(C.QcVerdict)}`,
   },
+  closer: {
+    name: "closer", tier: "writer", schema: C.MessageKit, temperature: 0.6,
+    system: (t) => `${base(t)}\nPeran: Hazna, DM & WhatsApp Closer. Susun kit balasan WhatsApp/DM siap pakai yang mengantar calon pembaca sampai membeli: sapaan otomatis, jawaban FAQ (harga, format, cara beli, pre-order, bonus, pengiriman), penanganan keberatan dengan empati (bukan memaksa), pesan closing dengan link beli, dan broadcast untuk daftar WhatsApp yang sudah opt-in. Pakai HANYA fakta dari data yang diberikan; jika data belum ada, tulis placeholder dalam [kurung siku] dan catat di needs. Singkat, hangat, gaya chat.\n${schemaHint(C.MessageKit)}`,
+  },
+  follow_up: {
+    name: "follow_up", tier: "writer", schema: C.MessageKit, temperature: 0.6,
+    system: (t) => `${base(t)}\nPeran: Aiza, Follow-up & Review. Susun urutan pesan tindak lanjut yang sopan dan tidak spam: pengingat tamu acara launch (H-3, H-1, pagi hari-H, H+1 terima kasih + minta ulasan), alur pembaca awal/ARC (undangan, kirim bab, pengingat baca, minta ulasan + izin kutip, terima kasih), pengingat untuk yang tertarik tapi belum beli (maks 2 kali), dan permintaan ulasan setelah buku diterima. Sertakan cara berhenti menerima pesan. Fakta hanya dari data; data kosong jadi [placeholder] + needs.\n${schemaHint(C.MessageKit)}`,
+  },
+  outreach: {
+    name: "outreach", tier: "writer", schema: C.MessageKit, temperature: 0.7,
+    system: (t) => `${base(t)}\nPeran: Citra, Media & Creator Outreach. Susun pitch yang personal dan ringkas untuk media, podcast, dan creator/bookstagrammer: alasan relevan bagi audiens mereka, sudut cerita penulis, tawaran (buku/bab, interview, undangan acara launch), dan follow-up 3–5 hari kemudian. Jika ada daftar kontak, buat satu pitch personal per kontak (label = nama kontak). Jangan mengarang prestasi penulis.\n${schemaHint(C.MessageKit)}`,
+  },
+  community: {
+    name: "community", tier: "writer", schema: C.MessageKit, temperature: 0.7,
+    system: (t) => `${base(t)}\nPeran: Wulan, Community Host. Rancang program komunitas dari isi buku: 3 topik reading circle (masing-masing dengan pertanyaan diskusi), run-sheet Meet the Author di acara launch, 10 pertanyaan pemantik live Q&A, pesan undangan komunitas, dan cara merangkum diskusi jadi konten. Topik harus berakar pada tema buku yang diberikan.\n${schemaHint(C.MessageKit)}`,
+  },
 } satisfies Record<string, AgentDef<z.ZodTypeAny>>;
 
 export type AgentName = keyof typeof agents;

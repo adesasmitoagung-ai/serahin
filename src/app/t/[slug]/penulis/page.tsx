@@ -6,7 +6,9 @@ import { PrintButton } from "@/components/print-button";
 import { ActionForm } from "@/components/action-form";
 import { Avatar } from "@/components/office";
 import { memberById } from "@/lib/team";
-import { addContact, updateContact } from "../launch-actions";
+import { addContact, updateContact, runKit } from "../launch-actions";
+import { KitPanel, type KitRow } from "@/components/kit-panel";
+import { AutoRefresh } from "@/components/office";
 
 const PR_STATUS = [["new", "Daftar"], ["contacted", "Dihubungi"], ["sent", "Buku/bab dikirim"], ["scheduled", "Dijadwalkan"], ["done", "Tayang"], ["lost", "Tidak lanjut"]] as const;
 const CM_STATUS = [["proposed", "Usulan"], ["invited", "Diundang"], ["scheduled", "Terjadwal"], ["done", "Selesai"]] as const;
@@ -38,14 +40,18 @@ export default async function Media({ params }: { params: Promise<{ slug: string
   const { slug } = await params;
   const { supabase, tenant, branding } = await requireTenant(slug);
   const pb = getPlaybook();
-  const [ans, reviews, outreach, stories] = await Promise.all([
+  const [ans, reviews, outreach, stories, kits, busy] = await Promise.all([
     supabase.from("intake_answers").select("question_key, answer").eq("tenant_id", tenant.id),
     supabase.from("contacts").select("id, name, note, rating, quote, review_url").eq("tenant_id", tenant.id).eq("segment", "arc")
       .not("quote", "is", null).order("rating", { ascending: false }).limit(60),
     supabase.from("contacts").select("id, segment, name, status, note, phone").eq("tenant_id", tenant.id)
       .in("segment", ["media", "podcast", "creator", "community"]).order("created_at", { ascending: false }).limit(500),
     supabase.from("content_items").select("status, pillar").eq("tenant_id", tenant.id).ilike("pillar", "%cerita%").limit(500),
+    supabase.from("agent_outputs").select("agent, kind, body, created_at").eq("tenant_id", tenant.id).in("agent", ["citra", "wulan"]).order("created_at", { ascending: false }).limit(10),
+    supabase.from("jobs").select("kind").eq("tenant_id", tenant.id).in("kind", ["outreach_kit", "community_kit"]).in("status", ["queued", "running"]),
   ]);
+  const kit = (x: string) => (kits.data ?? []).find((k) => k.agent === x) as KitRow;
+  const isBusy = (k: string) => (busy.data ?? []).some((j) => j.kind === k);
   const out = (outreach.data ?? []) as Row[];
   const pr = out.filter((r) => r.segment !== "community");
   const cm = out.filter((r) => r.segment === "community");
@@ -155,6 +161,14 @@ export default async function Media({ params }: { params: Promise<{ slug: string
           </details>
         </div>
       </section>
+
+      {(busy.data ?? []).length > 0 && <AutoRefresh every={8000} />}
+      <div className="grid gap-4 print:hidden xl:grid-cols-2">
+        <KitPanel employee="citra" title="Pitch media, podcast & creator" row={kit("citra")} busy={isBusy("outreach_kit")} run={runKit.bind(null, slug, "outreach_kit")}
+          empty="Pitch personal untuk tiap kontak di daftar, plus template per jenis dan pesan follow-up. Tambahkan kontak dulu agar pitch-nya personal." />
+        <KitPanel employee="wulan" title="Program komunitas" row={kit("wulan")} busy={isBusy("community_kit")} run={runKit.bind(null, slug, "community_kit")}
+          empty="Topik reading circle dari isi buku, run-sheet Meet the Author di acara launch, pertanyaan live Q&A, dan undangan komunitas." />
+      </div>
 
       <article className="card space-y-6 print:border-0 print:shadow-none">
         <header className="flex flex-col gap-5 md:flex-row md:items-center">

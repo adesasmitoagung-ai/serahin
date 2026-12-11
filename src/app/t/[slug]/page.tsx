@@ -24,7 +24,7 @@ export default async function Kantor({ params }: { params: Promise<{ slug: strin
   const monthStart = today.slice(0, 8) + "01";
   const T = tenant.id;
 
-  const [jobs, items, signals, kb, pubs, channels, cfg, approvals, briefs, runs, pending, intake] = await Promise.all([
+  const [jobs, items, signals, kb, pubs, channels, cfg, approvals, briefs, runs, pending, intake, outputs, contacts] = await Promise.all([
     supabase.from("jobs").select("kind, status, created_at, last_error").eq("tenant_id", T).order("created_at", { ascending: false }).limit(40),
     supabase.from("content_items").select("status, pillar, plan_date").eq("tenant_id", T),
     supabase.from("signals").select("source_type").eq("tenant_id", T).limit(5000),
@@ -37,6 +37,8 @@ export default async function Kantor({ params }: { params: Promise<{ slug: strin
     supabase.from("agent_runs").select("cost_idr").eq("tenant_id", T).gte("created_at", monthStart),
     supabase.from("content_items").select("id, hook, format, platforms, pillar").eq("tenant_id", T).eq("status", "pending_approval").order("created_at").limit(3),
     supabase.from("intake_answers").select("question_key, answer").eq("tenant_id", T),
+    supabase.from("agent_outputs").select("agent").eq("tenant_id", T).limit(500),
+    supabase.from("contacts").select("segment, status").eq("tenant_id", T).limit(10000),
   ]);
   const ask = intakeStats(getPlaybook(), Object.fromEntries((intake.data ?? []).map((r) => [r.question_key, r.answer])));
 
@@ -61,7 +63,16 @@ export default async function Kantor({ params }: { params: Promise<{ slug: strin
     channels: channels.count ?? 0,
     avatarReady: !!avatar.avatar_id,
     researchEnabled: !!(cfg.data?.research as { enabled?: boolean } | null)?.enabled,
+    outputs: {},
+    contacts: {},
   };
+  for (const o of outputs.data ?? []) facts.outputs![o.agent] = (facts.outputs![o.agent] ?? 0) + 1;
+  for (const c of contacts.data ?? []) {
+    const k = facts.contacts!;
+    k[c.segment] = (k[c.segment] ?? 0) + 1;
+    if (c.segment === "arc" && c.status === "reviewed") k.arc_reviewed = (k.arc_reviewed ?? 0) + 1;
+    if (["media", "podcast", "creator"].includes(c.segment) && c.status !== "new") k.pr_contacted = (k.pr_contacted ?? 0) + 1;
+  }
 
   const briefRows = briefs.data ?? [];
   const vm = (m: (typeof TEAM)[number] | typeof TWIN, room: string): DeskVM => ({
