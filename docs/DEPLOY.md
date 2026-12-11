@@ -2,7 +2,7 @@
 
 Urutan ini membawa PR #1 ke production. Semua rahasia diisi di dashboard, tidak pernah di repo.
 
-## 1. Supabase (project `tim-konten-ai`, ref `zbbvxwpcyyycwnimwago`)
+## 1. Supabase (project `serahin`, ref `zbbvxwpcyyycwnimwago`)
 
 1. SQL Editor → jalankan dengan password acak buatan sendiri:
    `alter role agent_runtime with login password '<PASSWORD_ACAK>';`
@@ -14,7 +14,7 @@ Urutan ini membawa PR #1 ke production. Semua rahasia diisi di dashboard, tidak 
 
 ## 2. Vercel
 
-1. New Project → Import `adesasmitoagung-ai/tim-konten-ai` (framework Next.js, default build).
+1. New Project → Import `adesasmitoagung-ai/serahin` (framework Next.js, default build).
 2. Environment Variables (Production + Preview), dari `.env.example`:
    - `NEXT_PUBLIC_BRAND_NAME=serahin.ai`
    - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
