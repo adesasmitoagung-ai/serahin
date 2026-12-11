@@ -4,7 +4,8 @@ import { supabaseServer } from "@/lib/supabase/server";
 
 export default async function Home() {
   const supabase = await supabaseServer();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const user = claimsData?.claims?.sub ? { id: claimsData.claims.sub } : null;
   if (!user) redirect("/login");
   const { data: tenants } = await supabase.from("tenants").select("slug, name").order("name");
   return (

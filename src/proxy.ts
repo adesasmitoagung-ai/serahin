@@ -17,7 +17,9 @@ export async function proxy(request: NextRequest) {
       },
     },
   );
-  const { data: { user } } = await supabase.auth.getUser();
+  // Refreshes the session cookie when needed; verifies the JWT locally (ES256 + JWKS), no Auth round trip.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims?.sub ?? null;
   const path = request.nextUrl.pathname;
   if (!user && (path === "/" || path.startsWith("/t/") || path.startsWith("/onboarding"))) {
     return NextResponse.redirect(new URL("/login", request.url));
