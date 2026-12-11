@@ -1,0 +1,13 @@
+import "server-only";
+import type { Tx } from "@/lib/db/agent";
+
+export type JobKind =
+  | "kb_embed" | "book_research" | "viral_scout" | "conversation_miner"
+  | "plan_day" | "write_script" | "qc" | "produce" | "video_poll" | "build_publications";
+
+/** Enqueue inside a tenant-scoped transaction (tenant comes from the scope, never from input). */
+export async function enqueue(tx: Tx, kind: JobKind, payload: Record<string, unknown>, delaySec = 0) {
+  await tx`
+    insert into public.jobs (tenant_id, kind, payload, run_after)
+    values (app.current_tenant(), ${kind}, ${tx.json(payload as never)}, now() + make_interval(secs => ${delaySec}))`;
+}
