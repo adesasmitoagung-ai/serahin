@@ -84,11 +84,12 @@ export const MessageKit = z.object({
     purpose: z.string().max(200),
     items: z.array(z.object({
       label: z.string().max(100),
-      when: z.string().max(100).describe("kapan dipakai / dikirim; kosongkan jika tidak relevan"),
+      when: z.string().max(100).default("").describe("kapan dipakai / dikirim; kosongkan jika tidak relevan"),
       text: z.string().min(10).max(1500).describe("teks siap salin; pakai {nama} untuk nama penerima"),
     })).min(1).max(10),
   })).min(1).max(8),
-  needs: z.array(z.string().max(160)).max(6).describe("data yang masih kurang dari tim klien agar kit lebih tajam"),
+  // Optional in practice: models sometimes omit it when nothing is missing.
+  needs: z.array(z.string().max(160)).max(6).default([]).describe("data yang masih kurang dari tim klien agar kit lebih tajam"),
 });
 
 export type TBookTopics = z.infer<typeof BookTopics>;
