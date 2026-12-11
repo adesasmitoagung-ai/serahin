@@ -75,7 +75,10 @@ export async function chat(
   const data = parseCompletion(raw);
   const text = String(data?.choices?.[0]?.message?.content ?? "");
   // An empty answer is a gateway/format problem, not a model answer: surface a snippet so it can be fixed.
-  if (!text.trim()) throw new Error(`${route}: jawaban kosong (${raw.slice(0, 240).replace(/\s+/g, " ")})`);
+  if (!text.trim()) {
+    const fin = raw.match(/"finish_reason"\s*:\s*"([^"]+)"/)?.[1] ?? "?";
+    throw new Error(`${route}: jawaban kosong (finish=${fin}, ${raw.length} byte, akhir: ${raw.slice(-200).replace(/\s+/g, " ")})`);
+  }
   const inputTokens = data?.usage?.prompt_tokens ?? 0;
   const outputTokens = data?.usage?.completion_tokens ?? 0;
   const p = prices()[route];
