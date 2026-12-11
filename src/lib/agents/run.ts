@@ -53,7 +53,8 @@ export async function runAgent<N extends AgentName>(
       values (app.current_tenant(), ${jobId}, ${name}, ${res.route}, ${res.inputTokens}, ${res.outputTokens},
               ${res.costUsd}, ${res.costIdr}, ${Date.now() - started}, ${ok}, ${ok ? null : lastErr})`;
     if (ok) return parsed!.data as z.infer<(typeof agents)[N]["schema"]>;
-    messages.push({ role: "assistant", content: res.text });
+    // Never send an empty assistant turn: Bedrock-backed models reject empty text blocks.
+    if (res.text.trim()) messages.push({ role: "assistant", content: res.text });
     messages.push({ role: "user", content: `Output tidak valid terhadap skema:\n${lastErr}\nKirim ulang JSON yang valid saja.` });
   }
   throw new Error(`${name}: contract violation: ${lastErr}`);
