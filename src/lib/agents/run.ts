@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { jsonrepair } from "jsonrepair";
 import type { Tx } from "@/lib/db/agent";
 import { chatWithFallback, routesFor } from "@/lib/ai/providers";
 import { agents, type AgentName, type TenantContext } from "./registry";
@@ -16,7 +17,13 @@ function extractJson(text: string): unknown {
   const t = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/```$/, "");
   const start = t.indexOf("{");
   const end = t.lastIndexOf("}");
-  return JSON.parse(start >= 0 ? t.slice(start, end + 1) : t);
+  const body = start >= 0 ? t.slice(start, end > start ? end + 1 : undefined) : t;
+  try {
+    return JSON.parse(body);
+  } catch {
+    // Long kits sometimes come back with a stray quote or a cut-off tail; repair before spending a retry.
+    return JSON.parse(jsonrepair(body));
+  }
 }
 
 /**
@@ -39,7 +46,7 @@ export async function runAgent<N extends AgentName>(
   const started = Date.now();
   let lastErr = "";
   for (let attempt = 0; attempt < 2; attempt++) {
-    const res = await chatWithFallback(routes, messages, { json: true, temperature: def.temperature });
+    const res = await chatWithFallback(routes, messages, { json: true, temperature: def.temperature, maxTokens: 8000 });
     let parsed: z.ZodSafeParseResult<unknown> | null = null;
     try {
       parsed = def.schema.safeParse(extractJson(res.text));
