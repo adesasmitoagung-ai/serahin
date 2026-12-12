@@ -138,7 +138,7 @@ export function Landing({ variant = "gabungan" }: { variant?: HeadlineVariant })
           <div className="grid">{WAITLIST.map((m) => <EmployeeCard key={m.id} m={m} />)}</div>
         </div></section>
 
-        {/* TODO(wajib sebelum merge ke main): testimoni di bawah ini contoh rekaan, ganti dengan testimoni klien asli. */}
+        {/* TODO(wajib sebelum ditampilkan di production): testimoni di bawah ini contoh rekaan, ganti dengan testimoni klien asli. Saat ini disembunyikan di production lewat SHOW_SAMPLE_TESTIMONIALS. */}
         {SHOW_SAMPLE_TESTIMONIALS && (
           <section className="band" id="testimoni" style={{ paddingTop: 0 }}><div className="wrap">
             <p className="sample-flag">Contoh testimoni, akan diganti dengan testimoni klien asli</p>

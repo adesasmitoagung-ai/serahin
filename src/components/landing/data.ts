@@ -159,7 +159,7 @@ export function waLink(text: string): string {
 }
 
 /**
- * TODO(wajib sebelum merge ke main): ganti dengan testimoni klien asli yang sudah memberi izin.
+ * TODO(wajib sebelum ditampilkan di production): ganti dengan testimoni klien asli yang sudah memberi izin, lalu hapus syarat VERCEL_ENV di SHOW_SAMPLE_TESTIMONIALS.
  * Semua di bawah ini CONTOH REKAAN untuk mockup. Nama dan bisnisnya tidak nyata.
  * Bagian ini juga disembunyikan otomatis di production (lihat SHOW_SAMPLE_TESTIMONIALS).
  */
