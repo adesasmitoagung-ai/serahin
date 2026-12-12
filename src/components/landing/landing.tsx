@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Inter, Space_Grotesk } from "next/font/google";
 import "./landing.css";
-import { CONSULTANT, CORE, FAQ, HEADLINES, PRICING, WAITLIST, waLink, type Employee, type HeadlineVariant } from "./data";
+import { CONSULTANT, CORE, FAQ, HEADLINES, PRICING, SAMPLE_TESTIMONIALS, SHOW_SAMPLE_TESTIMONIALS, WAITLIST, waLink, type Employee, type HeadlineVariant } from "./data";
 import { Avatar, Office } from "./office";
 import { Quiz } from "./quiz";
 import { Calculator } from "./calculator";
@@ -137,6 +137,22 @@ export function Landing({ variant = "gabungan" }: { variant?: HeadlineVariant })
           <h3 className="subhead">Segera hadir</h3>
           <div className="grid">{WAITLIST.map((m) => <EmployeeCard key={m.id} m={m} />)}</div>
         </div></section>
+
+        {/* TODO(wajib sebelum merge ke main): testimoni di bawah ini contoh rekaan, ganti dengan testimoni klien asli. */}
+        {SHOW_SAMPLE_TESTIMONIALS && (
+          <section className="band" id="testimoni" style={{ paddingTop: 0 }}><div className="wrap">
+            <p className="sample-flag">Contoh testimoni, akan diganti dengan testimoni klien asli</p>
+            <h2>Apa kata pemilik bisnis yang sudah menyerahkan kerjaannya</h2>
+            <div className="testi">
+              {SAMPLE_TESTIMONIALS.map((t) => (
+                <figure key={t.name}>
+                  <blockquote>&ldquo;{t.quote}&rdquo;</blockquote>
+                  <figcaption><Avatar name={t.name} color={t.color} /><span><b>{t.name}</b>{t.business}</span></figcaption>
+                </figure>
+              ))}
+            </div>
+          </div></section>
+        )}
 
         <section className="band" id="paket" style={{ background: "var(--card)", borderBlock: "1px solid var(--line)" }}><div className="wrap">
           <h2>Bayar per karyawan, bukan per kursi</h2>

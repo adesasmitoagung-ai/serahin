@@ -210,3 +210,13 @@
 .lp footer nav { display: flex; gap: 18px; flex-wrap: wrap; }
 .lp footer a { text-decoration: none; }
 @media (prefers-reduced-motion: reduce) { .lp *, .lp *::before, .lp *::after { animation: none !important; transition: none !important; } }
+
+/* testimonials (sample content in preview only) */
+.lp .sample-flag { display: inline-block; background: #fff3bf; color: #5c4400; border: 1px dashed #d99a00; border-radius: 10px; padding: 6px 12px; font-size: 13px; font-weight: 600; margin: 0 0 14px; }
+.lp .testi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 32px; }
+.lp .testi figure { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px; display: flex; flex-direction: column; gap: 16px; }
+.lp .testi blockquote { margin: 0; font-size: 15px; color: var(--ink); flex: 1; }
+.lp .testi figcaption { display: flex; gap: 10px; align-items: center; font-size: 13px; color: var(--ink2); }
+.lp .testi figcaption b { display: block; color: var(--ink); font-size: 14px; }
+@media (max-width: 1080px) { .lp .testi { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .lp .testi { grid-template-columns: minmax(0, 1fr); } }

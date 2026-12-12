@@ -146,3 +146,18 @@ export function waLink(text: string): string {
   const num = (process.env.NEXT_PUBLIC_WA_NUMBER ?? "").replace(/\D/g, "");
   return num ? `https://wa.me/${num}?text=${encodeURIComponent(text)}` : "#konsultasi";
 }
+
+/**
+ * TODO(wajib sebelum merge ke main): ganti dengan testimoni klien asli yang sudah memberi izin.
+ * Semua di bawah ini CONTOH REKAAN untuk mockup. Nama dan bisnisnya tidak nyata.
+ * Bagian ini juga disembunyikan otomatis di production (lihat SHOW_SAMPLE_TESTIMONIALS).
+ */
+export const SAMPLE_TESTIMONIALS: { quote: string; name: string; business: string; color: string }[] = [
+  { quote: "Dulu saya pakai beberapa aplikasi AI terpisah dan tetap harus menyambungkan semuanya sendiri. Sekarang tinggal cek kotak persetujuan tiap pagi.", name: "Rina (contoh)", business: "Toko skincare online", color: "#c2186f" },
+  { quote: "Chat yang masuk malam hari sudah ada draf balasannya waktu saya buka HP. Saya cukup setujui atau koreksi sedikit.", name: "Dodi (contoh)", business: "Kelas online desain", color: "#0f766e" },
+  { quote: "Yang paling membantu justru konsultan di awal. Saya jadi tahu harus rekrut karyawan AI yang mana dulu.", name: "Maya (contoh)", business: "Katering rumahan", color: "#e67700" },
+  { quote: "Saya belum punya produk waktu mulai. Tim AI membantu riset niche sampai halaman jualan pertama saya jadi.", name: "Fajar (contoh)", business: "Baru mulai jualan online", color: "#3a86c8" },
+];
+
+/** Sample testimonials never render on the production deployment. */
+export const SHOW_SAMPLE_TESTIMONIALS = process.env.VERCEL_ENV !== "production";
