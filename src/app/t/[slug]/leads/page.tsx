@@ -79,12 +79,6 @@ export default async function Pembaca({ params, searchParams }: { params: Promis
         <a href={`/t/${slug}/pembaca/export?s=${tab.id}`} className="btn-ghost text-xs">Unduh CSV</a>
       </div>
       {(busy.data ?? []).length > 0 && <AutoRefresh every={6000} />}
-      <div className="grid gap-4 xl:grid-cols-2">
-        <KitPanel employee="rani" title="Balasan WhatsApp & DM siap pakai" row={kit("rani")} busy={isBusy("wa_kit")} run={runKit.bind(null, slug, "wa_kit")}
-          empty="FAQ, jawaban keberatan, pesan closing, dan broadcast untuk daftar WhatsApp. Disusun dari harga, link beli, dan bonus yang tim isi di Pertanyaan." />
-        <KitPanel employee="fajar" title="Urutan pesan follow-up" row={kit("fajar")} busy={isBusy("follow_up_kit")} run={runKit.bind(null, slug, "follow_up_kit")}
-          empty="Pengingat tamu acara, alur pembaca awal sampai memberi ulasan, dan permintaan review setelah buku diterima." />
-      </div>
       <nav className="flex gap-2 overflow-x-auto" aria-label="Segmen">
         {TABS.map((t) => (
           <Link key={t.id} href={`?s=${t.id}`} aria-current={t.id === tab.id ? "page" : undefined}
@@ -183,6 +177,18 @@ export default async function Pembaca({ params, searchParams }: { params: Promis
           </div>
         </>
       )}
+
+      <details className="card" open={!isLead && tab.id === "wa_list"}>
+        <summary className="cursor-pointer font-semibold">Kit balasan & follow-up siap pakai <span className="text-sm font-normal text-[var(--ink-3)]">· disusun Hazna & Aiza</span></summary>
+        <div className="mt-4">
+          <div className="grid gap-4 xl:grid-cols-2">
+        <KitPanel employee="rani" title="Balasan WhatsApp & DM siap pakai" row={kit("rani")} busy={isBusy("wa_kit")} run={runKit.bind(null, slug, "wa_kit")}
+          empty="FAQ, jawaban keberatan, pesan closing, dan broadcast untuk daftar WhatsApp. Disusun dari harga, link beli, dan bonus yang tim isi di Pertanyaan." />
+        <KitPanel employee="fajar" title="Urutan pesan follow-up" row={kit("fajar")} busy={isBusy("follow_up_kit")} run={runKit.bind(null, slug, "follow_up_kit")}
+          empty="Pengingat tamu acara, alur pembaca awal sampai memberi ulasan, dan permintaan review setelah buku diterima." />
+      </div>
+        </div>
+      </details>
 
       {!isLead && <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <section className="card">
