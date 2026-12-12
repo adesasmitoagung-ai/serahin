@@ -21,7 +21,8 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const user = data?.claims?.sub ?? null;
   const path = request.nextUrl.pathname;
-  if (!user && (path === "/" || path.startsWith("/t/") || path.startsWith("/onboarding"))) {
+  // "/" is the public landing page for visitors who are not signed in.
+  if (!user && (path.startsWith("/t/") || path.startsWith("/onboarding"))) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
   return response;

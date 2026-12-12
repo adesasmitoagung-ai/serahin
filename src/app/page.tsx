@@ -1,12 +1,16 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
+import { Landing } from "@/components/landing/landing";
 
-export default async function Home() {
+export default async function Home({ searchParams }: { searchParams: Promise<{ v?: string }> }) {
   const supabase = await supabaseServer();
   const { data: claimsData } = await supabase.auth.getClaims();
   const user = claimsData?.claims?.sub ? { id: claimsData.claims.sub } : null;
-  if (!user) redirect("/login");
+  if (!user) {
+    // Public landing page. ?v=ai or ?v=sdm switches the hero headline for ad tests.
+    const { v } = await searchParams;
+    return <Landing variant={v === "ai" || v === "sdm" ? v : "gabungan"} />;
+  }
   let { data: tenants } = await supabase.from("tenants").select("slug, name").order("name");
   if (!tenants?.length) {
     // Invited before their first login via another path: join now.
