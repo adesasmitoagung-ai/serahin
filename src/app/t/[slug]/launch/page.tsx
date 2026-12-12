@@ -74,7 +74,7 @@ export default async function Launch({ params }: { params: Promise<{ slug: strin
             <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <Meter label="Pertanyaan penting" value={stats.criticalDone} max={stats.criticalTotal} href={`/t/${slug}/pertanyaan`} hint="Jawaban dari tim Anda" />
               <Meter label="Tamu RSVP" value={rsvp.length} max={cap} href={`/t/${slug}/launch/acara`} hint={cap ? `Kapasitas ${cap}` : "Isi kapasitas di Pertanyaan"} />
-              <Meter label="Ulasan pembaca awal" value={arc.filter((c) => c.status === "reviewed").length} max={arcTarget} href={`/t/${slug}/pembaca?s=arc`} hint={`${arc.length} pembaca diundang`} />
+              <Meter label="Ulasan pembaca awal" value={arc.filter((c) => c.status === "reviewed").length} max={arcTarget} href={`/t/${slug}/leads?s=arc`} hint={`${arc.length} pembaca diundang`} />
               <Meter label="Langkah launch" value={stepDone} max={steps.length} href="#rencana" hint="Rencana H-14 sampai H+7" />
             </div>
           </div>

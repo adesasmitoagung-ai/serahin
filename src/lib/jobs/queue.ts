@@ -4,7 +4,7 @@ import type { Tx } from "@/lib/db/agent";
 export type JobKind =
   | "kb_embed" | "book_research" | "viral_scout" | "conversation_miner"
   | "research_harvest" | "plan_day" | "write_script" | "qc" | "produce" | "video_poll" | "build_publications"
-  | "wa_kit" | "follow_up_kit" | "outreach_kit" | "community_kit";
+  | "wa_kit" | "follow_up_kit" | "outreach_kit" | "community_kit" | "lead_classify";
 
 /** Enqueue inside a tenant-scoped transaction (tenant comes from the scope, never from input). */
 export async function enqueue(tx: Tx, kind: JobKind, payload: Record<string, unknown>, delaySec = 0) {

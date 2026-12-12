@@ -76,6 +76,16 @@ export const QcVerdict = z.object({
   suggested_fix: z.string().optional(),
 });
 
+/** Lead qualification from a chat: where the prospect is and what to send next. */
+export const LeadVerdict = z.object({
+  stage: z.enum(["cold", "warm", "hot", "customer"]).describe("cold = baru kenal/tanya umum; warm = tertarik, tanya detail; hot = siap beli (tanya harga final, cara bayar, stok, kirim); customer = sudah bayar/konfirmasi beli"),
+  score: z.number().int().min(0).max(100).describe("peluang membeli 0–100"),
+  reason: z.string().max(300).describe("1 kalimat alasan, kutip sinyal dari chat"),
+  signals: z.array(z.string().max(120)).max(5).default([]),
+  next_action: z.string().max(240).describe("langkah berikutnya untuk tim, konkret"),
+  reply: z.string().max(1200).describe("draf balasan WhatsApp siap kirim, hangat, gaya chat; kosong jika tidak perlu dibalas").default(""),
+});
+
 /** Ready-to-use deliverable for the client team: message templates, pitches, session plans. */
 export const MessageKit = z.object({
   summary: z.string().max(400).describe("1–2 kalimat: apa isi kit ini dan cara memakainya"),

@@ -12,9 +12,10 @@ const SUPPORT: NavItem[] = [
 export default async function TenantLayout({ children, params }: { children: React.ReactNode; params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const { supabase, tenant, role, branding } = await requireTenant(slug);
-  const [{ data: ans }, { count: pending }] = await Promise.all([
+  const [{ data: ans }, { count: pending }, { count: hot }] = await Promise.all([
     supabase.from("intake_answers").select("question_key, answer").eq("tenant_id", tenant.id),
     supabase.from("content_items").select("id", { count: "exact", head: true }).eq("tenant_id", tenant.id).eq("status", "pending_approval"),
+    supabase.from("contacts").select("id", { count: "exact", head: true }).eq("tenant_id", tenant.id).eq("segment", "lead").eq("stage", "hot"),
   ]);
   const open = intakeStats(getPlaybook(), Object.fromEntries((ans ?? []).map((r) => [r.question_key, r.answer]))).openCritical.length;
   const NAV: NavItem[] = [
@@ -24,7 +25,7 @@ export default async function TenantLayout({ children, params }: { children: Rea
     { path: "rencana", label: "Kalender konten", also: ["jadwal"] },
     { path: "produksi", label: "Studio" },
     { path: "launch", label: "Launch & pre-order" },
-    { path: "pembaca", label: "Pembaca & penjualan" },
+    { path: "leads", label: "Leads & Closing", also: ["pembaca"], badge: hot ?? 0 },
     { path: "penulis", label: "Penulis & PR", also: ["media"] },
   ];
   const photo = branding.author_photo_url;

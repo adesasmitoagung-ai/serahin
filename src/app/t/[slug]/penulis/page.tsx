@@ -204,7 +204,7 @@ export default async function Media({ params }: { params: Promise<{ slug: string
       <section className="card">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div><h2 className="h2">Papan ulasan</h2><p className="text-sm text-[var(--ink-3)]">Kutipan dari pembaca awal. Aiza mengubahnya jadi konten bukti sosial setelah Anda setujui.</p></div>
-          <Link href={`/t/${slug}/pembaca?s=arc`} className="btn-ghost text-xs print:hidden">Kelola pembaca awal</Link>
+          <Link href={`/t/${slug}/leads?s=arc`} className="btn-ghost text-xs print:hidden">Kelola pembaca awal</Link>
         </div>
         <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {revs.map((r) => (
@@ -213,7 +213,7 @@ export default async function Media({ params }: { params: Promise<{ slug: string
               <blockquote className="mt-1 text-sm leading-relaxed">&ldquo;{r.quote}&rdquo;</blockquote>
               <figcaption className="mt-2 text-xs text-[var(--ink-3)]">— {r.name}{r.note ? `, ${r.note}` : ""}{r.review_url ? <> · <a href={r.review_url} target="_blank" rel="noreferrer" className="underline">sumber</a></> : null}</figcaption>
             </figure>))}
-          {!revs.length && <p className="text-sm text-[var(--ink-3)]">Belum ada ulasan. Undang pembaca awal di menu Pembaca & penjualan, lalu catat ulasan mereka di sana.</p>}
+          {!revs.length && <p className="text-sm text-[var(--ink-3)]">Belum ada ulasan. Undang pembaca awal di menu Leads & Closing, lalu catat ulasan mereka di sana.</p>}
         </div>
       </section>
     </>

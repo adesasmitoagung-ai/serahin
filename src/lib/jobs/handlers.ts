@@ -365,7 +365,33 @@ const kitHandler = (kind: keyof typeof KIT): Handler => async (tx, job) => {
   return { sections: out.sections.length, needs: out.needs.length };
 };
 
+// ------------------------------------------------------------------ Leads & Closing (Hazna reads a chat, sets the stage)
+const lead_classify: Handler = async (tx, job) => {
+  const id = String((job.payload as { contact_id?: string }).contact_id ?? "");
+  const [c] = await tx`select id, name, note, stage, stage_by from public.contacts where id = ${id} and segment = 'lead'`;
+  if (!c) return { skipped: "lead tidak ditemukan" };
+  const msgs = await tx`select direction, sender, body, sent_at from public.lead_messages where contact_id = ${id}
+                        order by coalesce(sent_at, created_at) desc, created_at desc limit 60`;
+  if (!msgs.length) return { skipped: "belum ada chat" };
+  const transcript = msgs.reverse().map((m) => `${m.direction === "in" ? "CALON PEMBELI" : "TIM"}${m.sender ? ` (${m.sender})` : ""}: ${String(m.body).slice(0, 800)}`).join("\n");
+  const answers = await tx`select question_key, answer from public.intake_answers
+                           where answer <> '' and question_key in ('book_title','book_price','book_preorder_price','book_formats','sales_links','preorder_open','preorder_bonus','event_date','event_branch','wa_number')`;
+  const facts = answers.map((r) => `- ${r.question_key}: ${String(r.answer).slice(0, 300)}`).join("\n") || "- (belum ada)";
+  const out = await runAgent(tx, "lead_scorer",
+    `Data produk dari tim klien:\n${facts}\n\nCalon pembeli: ${c.name}${c.note ? ` (${c.note})` : ""}. Tahap sebelumnya: ${c.stage ?? "belum ada"}.\n\nPercakapan (urut waktu):\n${transcript}`, job.id);
+  // A stage the team set by hand ("customer") is never downgraded by the AI.
+  const keep = c.stage_by === "team" && c.stage === "customer";
+  await tx`update public.contacts set
+             stage = ${keep ? c.stage : out.stage}, score = ${out.score}, stage_reason = ${out.reason.slice(0, 400)},
+             next_action = ${out.next_action.slice(0, 300)}, reply_draft = ${out.reply.slice(0, 1500) || null},
+             stage_by = ${keep ? "team" : "ai"}, stage_at = now(),
+             status = ${(keep ? c.stage : out.stage) === "customer" ? "deal" : "contacted"}
+           where id = ${id}`;
+  return { stage: out.stage, score: out.score };
+};
+
 export const handlers: Record<string, Handler> = {
+  lead_classify,
   wa_kit: kitHandler("wa_kit"), follow_up_kit: kitHandler("follow_up_kit"),
   outreach_kit: kitHandler("outreach_kit"), community_kit: kitHandler("community_kit"),
   kb_embed, book_research, viral_scout, conversation_miner,
