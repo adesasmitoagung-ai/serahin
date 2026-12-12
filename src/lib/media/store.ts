@@ -1,0 +1,31 @@
+import "server-only";
+import { env } from "@/lib/env";
+
+/**
+ * Copy a rendered file from the provider's temporary URL into the private `tenant-files` bucket,
+ * under `<tenant_id>/media/...`. The worker has no user session, so this uses SUPABASE_SECRET_KEY,
+ * and only ever writes inside the tenant folder given by the job's scope (never from input).
+ * Returns null while the key is not configured: the asset then keeps the provider URL until it expires.
+ */
+export function storageConfigured() {
+  return !!process.env.SUPABASE_SECRET_KEY;
+}
+
+export async function persistFromUrl(tenantId: string, name: string, url: string): Promise<string | null> {
+  const secret = process.env.SUPABASE_SECRET_KEY;
+  if (!secret) return null;
+  if (!/^[0-9a-f-]{36}$/.test(tenantId)) throw new Error("tenant id tidak valid");
+  const src = await fetch(url, { signal: AbortSignal.timeout(120_000) });
+  if (!src.ok) throw new Error(`Unduh hasil ${src.status}`);
+  const type = src.headers.get("content-type") ?? "application/octet-stream";
+  const ext = type.includes("png") ? "png" : type.includes("jpeg") || type.includes("jpg") ? "jpg" : type.includes("webp") ? "webp" : type.includes("mp4") ? "mp4" : "bin";
+  const path = `${tenantId}/media/${name.replace(/[^a-zA-Z0-9_-]/g, "")}.${ext}`;
+  const up = await fetch(`${env.supabaseUrl()}/storage/v1/object/tenant-files/${path}`, {
+    method: "POST",
+    headers: { apikey: secret, authorization: `Bearer ${secret}`, "content-type": type, "x-upsert": "true" },
+    body: Buffer.from(await src.arrayBuffer()),
+    signal: AbortSignal.timeout(120_000),
+  });
+  if (!up.ok) throw new Error(`Simpan file ${up.status}: ${(await up.text()).slice(0, 200)}`);
+  return path;
+}
