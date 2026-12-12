@@ -7,10 +7,13 @@ export default async function Riset({ params }: { params: Promise<{ slug: string
   const { data: signals } = await supabase.from("signals").select("id, source_type, title, used_count, payload, created_at")
     .eq("tenant_id", tenant.id).order("created_at", { ascending: false }).limit(60);
   const monthStart = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" }).slice(0, 8) + "01";
-  const [{ data: cfg }, { data: runs }] = await Promise.all([
+  const [{ data: cfg }, { data: runs }, { data: lastRun }] = await Promise.all([
     supabase.from("tenant_config").select("research").eq("tenant_id", tenant.id).single(),
     supabase.from("agent_runs").select("cost_idr").eq("tenant_id", tenant.id).like("agent", "research:%").gte("created_at", monthStart),
+    supabase.from("jobs").select("status, result, last_error, created_at").eq("tenant_id", tenant.id).eq("kind", "research_harvest")
+      .order("created_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
+  const last = lastRun?.result as { fetched?: number; outliers?: number; viral_signals?: number; conversation_signals?: number; skipped?: string[] } | null;
   const research = (cfg?.research ?? {}) as { enabled?: boolean; monthly_budget_idr?: number; hashtags?: string[]; keywords?: string[] };
   const spent = (runs ?? []).reduce((a, r) => a + Number(r.cost_idr ?? 0), 0);
   const by = (t: string) => (signals ?? []).filter((s) => s.source_type === t).length;
@@ -26,6 +29,15 @@ export default async function Riset({ params }: { params: Promise<{ slug: string
           <p className="text-xs text-neutral-500">Budget bulan ini: Rp{Math.round(spent).toLocaleString("id-ID")} / Rp{(research.monthly_budget_idr ?? 0).toLocaleString("id-ID")} · hasil di-cache 24 jam · {research.enabled ? "aktif" : "nonaktif (aktifkan di Pengaturan)"}</p>
         </div>
         <button className="btn" disabled={!research.enabled}>Jalankan riset otomatis</button>
+        {lastRun && (
+          <p className="basis-full text-xs text-neutral-600">
+            Terakhir: {new Date(lastRun.created_at).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })} ·{" "}
+            {lastRun.status === "failed" ? <span className="text-red-700">gagal: {lastRun.last_error}</span>
+              : lastRun.status !== "done" ? "sedang berjalan…"
+              : <>{last?.fetched ?? 0} video ditarik, {last?.viral_signals ?? 0} format viral, {last?.conversation_signals ?? 0} insight komentar</>}
+            {last?.skipped?.length ? <span className="text-amber-700"> · dilewati: {last.skipped.join(", ")}</span> : null}
+          </p>
+        )}
       </form>
       <div className="grid gap-4 md:grid-cols-3">
         <form action={runBookResearch.bind(null, slug)} className="card space-y-2">
