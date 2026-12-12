@@ -1,63 +1,122 @@
+import Link from "next/link";
 import { requireTenant } from "@/lib/tenant";
-import { approveAllPassing, approveOne, rejectOne } from "../actions";
-import type { TScript, TQcVerdict } from "@/lib/agents/contracts";
+import { approveAllPassing, approveOne, rejectOne, rerenderVisuals } from "../actions";
+import { ContentPreview, Captions, FORMAT_LABEL, type Script } from "@/components/content-card";
+import { MEDIA_COLS, byItem, resolveMedia, type MediaRow } from "@/lib/media/urls";
+import type { TQcVerdict } from "@/lib/agents/contracts";
 
-export default async function Approval({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
+const FILTERS = [
+  { id: "", label: "Semua", match: () => true },
+  { id: "video", label: "Video", match: (f: string) => f.startsWith("video") },
+  { id: "visual", label: "Gambar & carousel", match: (f: string) => f === "image" || f === "carousel" },
+  { id: "story", label: "Stories", match: (f: string) => f === "story" },
+];
+
+export default async function Approval({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ f?: string }> }) {
+  const [{ slug }, { f = "" }] = await Promise.all([params, searchParams]);
   const { supabase, tenant, role } = await requireTenant(slug);
   const canDecide = ["owner", "admin", "approver"].includes(role);
-  const { data: items } = await supabase.from("content_items").select("id, plan_date, format, platforms, pillar, hook, script, qc, revision")
+  const { data: all } = await supabase.from("content_items").select("id, plan_date, format, platforms, pillar, hook, script, qc, revision")
     .eq("tenant_id", tenant.id).eq("status", "pending_approval").order("plan_date").order("created_at");
-  const passing = (items ?? []).filter((i) => (i.qc as TQcVerdict | null)?.pass).length;
+  const items = all ?? [];
+  const { data: rows } = items.length
+    ? await supabase.from("assets").select(MEDIA_COLS).eq("tenant_id", tenant.id).in("content_item_id", items.map((i) => i.id))
+    : { data: [] };
+  const media = byItem(await resolveMedia(supabase, (rows ?? []) as MediaRow[]));
+  const filter = FILTERS.find((x) => x.id === f) ?? FILTERS[0];
+  const shown = items.filter((i) => filter.match(i.format));
+  const passing = items.filter((i) => (i.qc as TQcVerdict | null)?.pass).length;
+
   return (
     <>
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Approval ({items?.length ?? 0})</h1>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <div className="eyebrow">Kotak persetujuan</div>
+          <h1 className="text-2xl font-semibold">{items.length ? `${items.length} konten menunggu keputusan Anda` : "Semua sudah diputuskan"}</h1>
+          <p className="mt-1 text-sm text-[var(--ink-3)]">Sudah dicek Tari. Setujui untuk diproduksi dan dijadwalkan, atau tulis catatan supaya Sekar merevisi.</p>
+        </div>
         {canDecide && passing > 0 && (
-          <form action={approveAllPassing.bind(null, slug)}><button className="btn">Approve {passing} yang lolos QC</button></form>
+          <form action={approveAllPassing.bind(null, slug)}><button className="btn">Setujui {passing} yang lolos cek</button></form>
         )}
-      </div>
-      {!canDecide && <p className="text-sm text-neutral-500">Peran Anda tidak bisa approve. Minta owner/approver.</p>}
-      <div className="space-y-4">
-        {(items ?? []).map((i) => {
-          const s = i.script as TScript;
-          const qc = i.qc as TQcVerdict | null;
+      </header>
+
+      <nav className="flex flex-wrap gap-2" aria-label="Saring format">
+        {FILTERS.map((x) => {
+          const n = items.filter((i) => x.match(i.format)).length;
+          const on = x.id === filter.id;
           return (
-            <article key={i.id} className="card space-y-3">
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="badge">{String(i.plan_date)}</span><span className="badge">{i.format}</span>
-                <span className="badge">{(i.platforms as string[]).join(", ")}</span><span className="badge">{i.pillar}</span>
-                <span className={`badge ${qc?.pass ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"}`}>QC {qc?.pass ? "lolos" : "perlu cek"}</span>
-                {i.revision > 0 && <span className="badge">rev {i.revision}</span>}
+            <Link key={x.id} href={x.id ? `?f=${x.id}` : "?"} scroll={false}
+              className={`rounded-full border px-4 py-2 text-sm ${on ? "border-[var(--brand)] bg-[var(--brand)] text-white" : "border-[var(--brand-line)] bg-white text-[var(--ink-2)] hover:bg-[var(--brand-soft)]"}`}>
+              {x.label} <span className={on ? "opacity-80" : "text-[var(--ink-3)]"}>{n}</span>
+            </Link>
+          );
+        })}
+      </nav>
+      {!canDecide && <p className="text-sm text-[var(--ink-3)]">Peran Anda hanya bisa melihat. Keputusan diambil pemilik atau approver.</p>}
+
+      <div className="grid gap-5 2xl:grid-cols-2">
+        {shown.map((i) => {
+          const s = i.script as Script | null;
+          const qc = i.qc as TQcVerdict | null;
+          const m = media.get(i.id) ?? [];
+          const visual = ["image", "carousel", "story"].includes(i.format);
+          return (
+            <article key={i.id} className="card grid gap-5 md:grid-cols-[minmax(0,240px)_minmax(0,1fr)]">
+              <div className="space-y-2">
+                <ContentPreview format={i.format} script={s} media={m} />
+                {visual && canDecide && m.some((x) => x.status !== "rendering") && (
+                  <form action={rerenderVisuals.bind(null, slug, i.id)}><button className="btn-ghost w-full !py-1.5 text-xs">Buat ulang gambar</button></form>
+                )}
               </div>
-              <h3 className="font-semibold">{s?.hook}</h3>
-              <p className="whitespace-pre-wrap text-sm">{s?.spoken_script}</p>
-              {s?.slides?.length > 0 && <ol className="list-decimal pl-5 text-sm">{s.slides.map((x, k) => <li key={k}>{x}</li>)}</ol>}
-              <details className="text-sm">
-                <summary className="cursor-pointer text-neutral-600">Caption, visual & QC</summary>
-                <div className="mt-2 space-y-1 text-neutral-700">
-                  <p><b>Visual:</b> {s?.visual_brief}</p>
-                  <p><b>TikTok:</b> {s?.captions?.tiktok}</p>
-                  <p><b>Instagram:</b> {s?.captions?.instagram}</p>
-                  <p><b>YouTube:</b> {s?.captions?.youtube_title}</p>
-                  <p><b>Kutipan:</b> {(s?.quotes_used ?? []).join(" | ") || "-"}</p>
-                  {qc?.issues?.map((x, k) => <p key={k} className={x.severity === "block" ? "text-red-700" : "text-amber-700"}>• [{x.rule}] {x.detail}</p>)}
+              <div className="min-w-0 space-y-3">
+                <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                  <span className="badge">{FORMAT_LABEL[i.format] ?? i.format}</span>
+                  <span className="badge">{new Date(String(i.plan_date)).toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short" })}</span>
+                  <span className="badge">{i.pillar}</span>
+                  <span className={`badge ${qc?.pass ? "!bg-green-100 !text-green-800" : "!bg-amber-100 !text-amber-800"}`}>{qc?.pass ? "Lolos cek Tari" : "Perlu dicek"}</span>
+                  {i.revision > 0 && <span className="badge">Revisi {i.revision}</span>}
                 </div>
-              </details>
-              {canDecide && (
-                <div className="flex flex-wrap items-end gap-2">
-                  <form action={approveOne.bind(null, slug, i.id)}><button className="btn">Approve</button></form>
-                  <form action={rejectOne.bind(null, slug, i.id)} className="flex flex-1 items-end gap-2">
-                    <input name="note" placeholder="Catatan revisi (kosong = tolak permanen)" className="input" />
-                    <button className="btn-danger">Revisi / tolak</button>
-                  </form>
-                </div>
-              )}
+                <h2 className="text-lg font-semibold leading-snug">{s?.hook}</h2>
+                {i.format.startsWith("video") ? (
+                  <details open className="group">
+                    <summary className="cursor-pointer text-sm font-medium text-[var(--ink-2)]">Naskah yang diucapkan</summary>
+                    <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{s?.spoken_script}</p>
+                  </details>
+                ) : (
+                  <ol className="list-decimal space-y-1 pl-5 text-sm">{(s?.slides ?? []).map((x, k) => <li key={k}>{x}</li>)}</ol>
+                )}
+                <details>
+                  <summary className="cursor-pointer text-sm font-medium text-[var(--ink-2)]">Caption per platform</summary>
+                  <div className="mt-2"><Captions script={s} platforms={i.platforms as string[]} /></div>
+                </details>
+                {(qc?.issues?.length || s?.quotes_used?.length) ? (
+                  <details>
+                    <summary className="cursor-pointer text-sm font-medium text-[var(--ink-2)]">Catatan Tari & kutipan buku</summary>
+                    <div className="mt-2 space-y-1 text-sm">
+                      {qc?.issues?.map((x, k) => <p key={k} className={x.severity === "block" ? "text-red-700" : "text-amber-700"}>• {x.detail}</p>)}
+                      {(s?.quotes_used ?? []).map((q, k) => <p key={k} className="text-[var(--ink-2)]">“{q}”</p>)}
+                    </div>
+                  </details>
+                ) : null}
+                {canDecide && (
+                  <div className="flex flex-wrap items-center gap-2 border-t border-[var(--brand-line)] pt-3">
+                    <form action={approveOne.bind(null, slug, i.id)}><button className="btn">Setujui</button></form>
+                    <form action={rejectOne.bind(null, slug, i.id)} className="flex min-w-[240px] flex-1 items-center gap-2">
+                      <input name="note" required placeholder="Catatan revisi untuk Sekar" className="input !mt-0" />
+                      <button className="btn-danger whitespace-nowrap">Revisi</button>
+                    </form>
+                  </div>
+                )}
+              </div>
             </article>
           );
         })}
-        {!items?.length && <p className="text-sm text-neutral-500">Tidak ada yang menunggu approval.</p>}
       </div>
+      {!shown.length && (
+        <div className="card text-center text-sm text-[var(--ink-3)]">
+          {items.length ? "Tidak ada konten di format ini." : <>Belum ada yang menunggu. Buat rencana di <Link className="text-[var(--brand)] underline" href={`/t/${slug}/rencana`}>Kalender konten</Link>.</>}
+        </div>
+      )}
     </>
   );
 }

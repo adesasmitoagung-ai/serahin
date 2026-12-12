@@ -5,6 +5,9 @@ import { runAgent, loadTenantContext } from "@/lib/agents/run";
 import { dailySlots } from "@/lib/agents/slots";
 import { chunkText, normalizeForQuote } from "@/lib/kb/chunk";
 import { createAvatarVideo, getVideo } from "@/lib/video/heygen";
+import { IMAGE_MODEL, IMAGE_USD, getTask, submitImage, usdToIdr } from "@/lib/media/gateway";
+import { persistFromUrl } from "@/lib/media/store";
+import { VISUAL_FORMATS, aspectFor, visualPrompts } from "@/lib/media/prompts";
 import { attributionCode, utmUrl, waLink, zonedToUtc } from "@/lib/publish/attribution";
 import { enqueue } from "./queue";
 import { harvestComments, harvestVideos } from "@/lib/research/harvest";
@@ -196,6 +199,8 @@ const qc: Handler = async (tx, job) => {
     return { revised: true };
   }
   await tx`update public.content_items set qc = ${tx.json(verdict as never)}, status = 'pending_approval' where id = ${id}`;
+  // Visual formats are rendered now, so the approver decides on the finished image, not only text.
+  if (VISUAL_FORMATS.includes(item.format)) await enqueue(tx, "render_visuals", { item_id: id });
   return verdict;
 };
 
@@ -220,13 +225,110 @@ const produce: Handler = async (tx, job) => {
     await enqueue(tx, "video_poll", { asset_id: asset.id, n: 0 }, 300);
     return { videoId };
   }
-  // Non-avatar formats: operator produces from the brief (Canva/CapCut) and uploads.
+  if (VISUAL_FORMATS.includes(item.format)) {
+    await tx`update public.content_items set status = 'producing' where id = ${id}`;
+    const [{ n }] = await tx`select count(*)::int as n from public.assets where content_item_id = ${id} and provider = 'apimart'
+                             and status in ('rendering','ready') and coalesce((meta->>'revision')::int, 0) = ${item.revision}`;
+    if (!n) {
+      await enqueue(tx, "render_visuals", { item_id: id });
+      return { render: true };
+    }
+    return finishVisuals(tx, id);
+  }
+  // Other non-avatar formats: operator produces from the brief (Canva/CapCut) and uploads.
   await tx`insert into public.assets (tenant_id, content_item_id, kind, provider, status)
            values (app.current_tenant(), ${id}, ${item.format === "carousel" ? "carousel" : item.format === "image" || item.format === "story" ? "image" : "video"}, 'manual', 'queued')`;
   await tx`update public.content_items set status = 'producing' where id = ${id}`;
   return { manual: true };
 };
 const app_tenant = (ctx: { name: string }) => ctx.name;
+
+// ------------------------------------------------------------------ visuals (feed image, carousel, Stories)
+type Brand = { primary?: string; accent?: string; ground?: string };
+
+const render_visuals: Handler = async (tx, job) => {
+  const id = String(job.payload.item_id);
+  const [item] = await tx`select id, format, script, revision, status from public.content_items where id = ${id}`;
+  if (!item || !VISUAL_FORMATS.includes(item.format) || !item.script) return { skipped: "bukan format visual" };
+  if (job.payload.force) {
+    await tx`update public.assets set status = 'failed', meta = meta || ${tx.json({ superseded: true })}
+             where content_item_id = ${id} and provider = 'apimart' and status <> 'rendering'`;
+  }
+  const [{ n }] = await tx`select count(*)::int as n from public.assets where content_item_id = ${id} and provider = 'apimart'
+                           and status in ('rendering','ready') and coalesce((meta->>'revision')::int, 0) = ${item.revision}`;
+  if (n) return { skipped: "visual revisi ini sudah ada" };
+  // Visuals of an older revision are kept for history but no longer shown.
+  await tx`update public.assets set status = 'failed', meta = meta || ${tx.json({ superseded: true })}
+           where content_item_id = ${id} and provider = 'apimart' and coalesce((meta->>'revision')::int, 0) <> ${item.revision}`;
+  const ctx = await loadTenantContext(tx);
+  const brand = (ctx.raw.branding ?? {}) as Brand;
+  const prompts = visualPrompts(item.format, item.script, { name: ctx.name, ...brand });
+  const kind = item.format === "carousel" ? "carousel" : "image";
+  for (let i = 0; i < prompts.length; i++) {
+    const taskId = await submitImage(prompts[i], aspectFor(item.format));
+    await tx`insert into public.assets (tenant_id, content_item_id, kind, provider, provider_job_id, status, position, meta)
+             values (app.current_tenant(), ${id}, ${kind}, 'apimart', ${taskId}, 'rendering', ${i},
+                     ${tx.json({ prompt: prompts[i], model: IMAGE_MODEL, revision: item.revision })})`;
+  }
+  await enqueue(tx, "media_poll", { item_id: id, n: 0 }, 20);
+  return { images: prompts.length };
+};
+
+const media_poll: Handler = async (tx, job) => {
+  const id = String(job.payload.item_id);
+  const n = Number(job.payload.n ?? 0);
+  const rows = await tx`select id, provider_job_id, position from public.assets
+                        where content_item_id = ${id} and provider = 'apimart' and status = 'rendering' order by position`;
+  let pending = 0, ready = 0, failed = 0;
+  for (const a of rows) {
+    const r = await getTask(a.provider_job_id);
+    if (r.status === "pending") { pending++; continue; }
+    if (r.status === "failed") {
+      failed++;
+      await tx`update public.assets set status = 'failed', meta = meta || ${tx.json({ error: r.error ?? "gagal" })} where id = ${a.id}`;
+      continue;
+    }
+    let path: string | null = null, storeError: string | null = null;
+    try {
+      path = await persistFromUrl(job.tenant_id, `${id}-${a.position}-${String(a.id).slice(0, 8)}`, r.urls[0]);
+    } catch (e) {
+      storeError = (e as Error).message.slice(0, 200);
+    }
+    const expires = path ? null : new Date(r.expiresAt ? Date.parse(r.expiresAt) : Date.now() + 23 * 3600_000);
+    await tx`update public.assets set status = 'ready', url = ${r.urls[0]}, storage_path = ${path}, expires_at = ${expires},
+             meta = meta || ${tx.json(storeError ? { store_error: storeError } : {})} where id = ${a.id}`;
+    const usd = r.costUsd ?? IMAGE_USD;
+    await tx`insert into public.agent_runs (tenant_id, job_id, agent, model, input_tokens, output_tokens, cost_usd, cost_idr, duration_ms, ok, error)
+             values (app.current_tenant(), ${job.id}, 'image_render', ${"apimart:" + IMAGE_MODEL}, 0, 0, ${usd}, ${usdToIdr(usd)}, 0, true, null)`;
+    ready++;
+  }
+  if (pending && n < 40) {
+    await enqueue(tx, "media_poll", { item_id: id, n: n + 1 }, 15);
+    return { pending, ready, failed };
+  }
+  if (pending) {
+    await tx`update public.assets set status = 'failed', meta = meta || ${tx.json({ error: "render terlalu lama" })}
+             where content_item_id = ${id} and provider = 'apimart' and status = 'rendering'`;
+  }
+  return { ready, failed, ...(await finishVisuals(tx, id)) };
+};
+
+/** Once every visual of an approved item is done, hand it to Nathan for scheduling. */
+async function finishVisuals(tx: Tx, id: string) {
+  const [item] = await tx`select status from public.content_items where id = ${id}`;
+  const [c] = await tx`select count(*) filter (where status in ('queued','rendering'))::int as open,
+                              count(*) filter (where status = 'ready')::int as ok
+                       from public.assets where content_item_id = ${id} and provider = 'apimart'
+                         and not coalesce((meta->>'superseded')::boolean, false)`;
+  if (!item || c.open > 0 || !["approved", "producing"].includes(item.status)) return { waiting: true };
+  if (!c.ok) {
+    await tx`update public.content_items set status = 'failed' where id = ${id}`;
+    return { failed: true };
+  }
+  await tx`update public.content_items set status = 'ready' where id = ${id}`;
+  await enqueue(tx, "build_publications", { item_id: id });
+  return { handed_to_publisher: true };
+}
 
 const video_poll: Handler = async (tx, job) => {
   const assetId = String(job.payload.asset_id);
@@ -395,5 +497,5 @@ export const handlers: Record<string, Handler> = {
   wa_kit: kitHandler("wa_kit"), follow_up_kit: kitHandler("follow_up_kit"),
   outreach_kit: kitHandler("outreach_kit"), community_kit: kitHandler("community_kit"),
   kb_embed, book_research, viral_scout, conversation_miner,
-  plan_day, write_script, qc, produce, video_poll, build_publications, research_harvest,
+  plan_day, write_script, qc, produce, video_poll, render_visuals, media_poll, build_publications, research_harvest,
 };

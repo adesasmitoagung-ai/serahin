@@ -83,7 +83,7 @@ export const EMPLOYEES: Employee[] = [
     agents: ["qc"], jobs: ["qc"], receivesFrom: ["sekar"], handsTo: ["dimas"], integrations: [] },
   { id: "dimas", name: "Dimas", role: "Video Producer (AI Twin)", team: "konten", color: "#c2255c", status: "live",
     job: "Membuat video AI Twin (wajah & suara pemilik, berlabel AI) atau mengolah rekaman asli dari naskah yang sudah disetujui.",
-    agents: [], jobs: ["produce", "video_poll"], receivesFrom: ["tari"], handsTo: ["nathan"], integrations: ["HeyGen API v3"] },
+    agents: [], jobs: ["produce", "video_poll", "render_visuals", "media_poll"], receivesFrom: ["tari"], handsTo: ["nathan"], integrations: ["HeyGen API v3", "Generator gambar (APIMart)"] },
   { id: "nathan", name: "Nathan", role: "Multi-Platform Publisher", team: "konten", color: "#1098ad", status: "live", legacyId: "yoga",
     job: "Menyiapkan caption per platform, jam tayang terbaik, dan kode atribusi untuk setiap posting.",
     agents: [], jobs: ["build_publications"], receivesFrom: ["dimas"], handsTo: ["brham"], integrations: ["Export CSV scheduler", "YouTube Data API (rencana)", "Instagram/TikTok API (rencana)"] },

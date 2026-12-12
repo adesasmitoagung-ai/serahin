@@ -66,26 +66,45 @@ export async function planDay(slug: string, formData: FormData) {
 export async function decide(slug: string, ids: string[], decision: "approved" | "rejected", note?: string) {
   const { supabase, tenant, user, role } = await requireTenant(slug);
   if (!["owner", "admin", "approver"].includes(role)) throw new Error("Hanya approver yang bisa memutuskan.");
-  // Only items visible to this user in this tenant (RLS) are acted on.
-  const { data: own } = await supabase.from("content_items").select("id").eq("tenant_id", tenant.id).in("id", ids);
-  for (const { id } of own ?? []) {
-    const { error } = await supabase.from("approvals").insert({ tenant_id: tenant.id, content_item_id: id, decision, note: note ?? null, approver: user.id });
-    if (error) throw new Error(error.message);
-    if (decision === "approved") {
-      await supabase.from("content_items").update({ status: "approved", approved_by: user.id, approved_at: new Date().toISOString() })
-        .eq("id", id).eq("tenant_id", tenant.id).eq("status", "pending_approval");
-      await supabase.from("jobs").insert({ tenant_id: tenant.id, kind: "produce", payload: { item_id: id } });
-    } else {
-      // Rejection with a note sends the item back to the scriptwriter.
-      const { data: item } = await supabase.from("content_items").select("revision").eq("id", id).single();
-      await supabase.from("content_items").update({ status: note ? "scripting" : "rejected", reject_note: note ?? null, revision: (item?.revision ?? 0) + 1 })
-        .eq("id", id).eq("tenant_id", tenant.id);
-      if (note) await supabase.from("jobs").insert({ tenant_id: tenant.id, kind: "write_script", payload: { item_id: id } });
+  // Only items visible to this user in this tenant (RLS) and still waiting are acted on.
+  const { data: own } = await supabase.from("content_items").select("id, revision").eq("tenant_id", tenant.id)
+    .eq("status", "pending_approval").in("id", ids);
+  const rows = own ?? [];
+  if (!rows.length) return;
+  const { error } = await supabase.from("approvals")
+    .insert(rows.map(({ id }) => ({ tenant_id: tenant.id, content_item_id: id, decision, note: note ?? null, approver: user.id })));
+  if (error) throw new Error(error.message);
+  const okIds = rows.map((r) => r.id);
+  if (decision === "approved") {
+    await Promise.all([
+      supabase.from("content_items").update({ status: "approved", approved_by: user.id, approved_at: new Date().toISOString() })
+        .eq("tenant_id", tenant.id).eq("status", "pending_approval").in("id", okIds),
+      supabase.from("jobs").insert(okIds.map((id) => ({ tenant_id: tenant.id, kind: "produce", payload: { item_id: id } }))),
+    ]);
+  } else {
+    // Rejection with a note sends the item back to the scriptwriter.
+    for (const r of rows) {
+      await supabase.from("content_items").update({ status: note ? "scripting" : "rejected", reject_note: note ?? null, revision: (r.revision ?? 0) + 1 })
+        .eq("id", r.id).eq("tenant_id", tenant.id);
     }
+    if (note) await supabase.from("jobs").insert(okIds.map((id) => ({ tenant_id: tenant.id, kind: "write_script", payload: { item_id: id } })));
   }
   kick();
   revalidatePath(`/t/${slug}/approval`);
+  revalidatePath(`/t/${slug}/produksi`);
 }
+
+export async function rerenderVisuals(slug: string, id: string) {
+  const { supabase, tenant, role } = await requireTenant(slug);
+  if (!["owner", "admin", "approver"].includes(role)) throw new Error("Hanya pemilik atau approver.");
+  const { data: item } = await supabase.from("content_items").select("id").eq("tenant_id", tenant.id).eq("id", id).single();
+  if (!item) return;
+  await supabase.from("jobs").insert({ tenant_id: tenant.id, kind: "render_visuals", payload: { item_id: id, force: true } });
+  kick();
+  revalidatePath(`/t/${slug}/approval`);
+  revalidatePath(`/t/${slug}/produksi`);
+}
+
 export async function approveOne(slug: string, id: string) { await decide(slug, [id], "approved"); }
 export async function rejectOne(slug: string, id: string, formData: FormData) {
   await decide(slug, [id], "rejected", String(formData.get("note") ?? "").trim() || undefined);

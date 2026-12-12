@@ -64,6 +64,8 @@ export const Script = z.object({
   hashtags: z.array(z.string()).max(8),
   cta: z.string(),
   quotes_used: z.array(z.string()).describe("setiap kutipan buku yang dipakai, persis"),
+  image_prompts: z.array(z.string()).max(10).default([])
+    .describe("hanya untuk image/carousel/story: satu prompt gambar per slide (bahasa Inggris), menyebut teks Indonesia yang tampil persis dalam tanda kutip; kosong untuk video"),
 });
 
 export const QcVerdict = z.object({

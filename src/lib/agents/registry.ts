@@ -48,7 +48,7 @@ export const agents = {
   },
   scriptwriter: {
     name: "scriptwriter", tier: "writer", schema: C.Script, temperature: 0.8,
-    system: (t) => `${base(t)}\nPeran: Scriptwriter. Tulis naskah siap produksi. Video AI Twin: 90–130 kata, hook di 2 detik pertama, satu ide, CTA lembut. Caption disesuaikan per platform. Offer: ${JSON.stringify(t.offer)}.\n${schemaHint(C.Script)}`,
+    system: (t) => `${base(t)}\nPeran: Scriptwriter. Tulis naskah siap produksi. Video AI Twin: 90–130 kata, hook di 2 detik pertama, satu ide, CTA lembut. Carousel/story/gambar: slides berisi teks pendek per slide (judul ≤8 kata + paling banyak 1 kalimat), slide pertama hook, slide terakhir CTA; isi image_prompts satu per slide (Inggris) yang menggambarkan desain dan menyebut teks Indonesia persis. Caption disesuaikan per platform. Offer: ${JSON.stringify(t.offer)}.\n${schemaHint(C.Script)}`,
   },
   qc: {
     name: "qc", tier: "fast", schema: C.QcVerdict, temperature: 0,

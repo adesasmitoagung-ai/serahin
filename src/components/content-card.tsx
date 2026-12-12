@@ -1,0 +1,94 @@
+import { CopyButton } from "@/components/copy-button";
+import type { Media } from "@/lib/media/urls";
+
+export const FORMAT_LABEL: Record<string, string> = {
+  video_avatar: "Video AI Twin", video_ai: "Video AI", video_quote: "Video kutipan",
+  carousel: "Carousel", image: "Gambar feed", story: "Stories",
+};
+const PLATFORM: Record<string, string> = { tiktok: "TikTok", instagram: "Instagram", facebook: "Facebook", youtube: "YouTube" };
+
+export type Script = {
+  hook?: string; spoken_script?: string; on_screen_text?: string[]; slides?: string[]; visual_brief?: string;
+  captions?: { tiktok?: string; instagram?: string; facebook?: string; youtube_title?: string; youtube_description?: string };
+  hashtags?: string[]; cta?: string; quotes_used?: string[];
+};
+
+const isVisual = (f: string) => f === "image" || f === "carousel" || f === "story";
+
+/** Visual preview of one content item: finished media when ready, otherwise a faithful mock from the script. */
+export function ContentPreview({ format, script, media }: { format: string; script: Script | null; media: Media[] }) {
+  const ratio = format === "story" || format.startsWith("video") ? "aspect-[9/16]" : "aspect-[4/5]";
+  const ready = media.filter((m) => m.status === "ready" && m.view);
+  const rendering = media.some((m) => m.status === "rendering" || m.status === "queued");
+  const video = ready.find((m) => m.kind === "video");
+
+  if (video) {
+    return <video src={video.view!} controls playsInline preload="metadata" className={`${ratio} w-full rounded-xl bg-black object-cover`} />;
+  }
+  if (isVisual(format) && ready.length) {
+    return (
+      <div className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1">
+        {ready.map((m) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={m.id} src={m.view!} alt={`Slide ${m.position + 1}`} loading="lazy"
+            className={`${ratio} ${ready.length > 1 ? "w-[85%]" : "w-full"} shrink-0 snap-start rounded-xl border border-[var(--brand-line)] bg-[var(--ground-2)] object-cover`} />
+        ))}
+      </div>
+    );
+  }
+  const lines = (format === "carousel" || format === "story" ? script?.slides : script?.on_screen_text) ?? [];
+  return (
+    <div className={`${ratio} relative flex w-full flex-col justify-between overflow-hidden rounded-xl bg-gradient-to-b from-[var(--brand)] to-[var(--brand-ink)] p-4 text-white`}>
+      <div className="text-[11px] font-medium opacity-80">{FORMAT_LABEL[format] ?? format}</div>
+      <div className="space-y-2">
+        <p className="text-lg font-semibold leading-tight">{script?.hook}</p>
+        {lines.slice(0, 3).map((l, i) => <p key={i} className="text-xs leading-snug opacity-90">{l}</p>)}
+      </div>
+      <div className="rounded-lg bg-black/25 px-3 py-2 text-[11px] leading-snug">
+        {rendering ? <span className="dot-work">Dimas sedang membuat {format === "carousel" ? "slide" : "gambar"}…</span>
+          : isVisual(format) ? (media.some((m) => m.status === "failed") ? "Gambar gagal dibuat. Coba buat ulang." : "Gambar dibuat setelah naskah lolos cek.")
+          : "Pratinjau naskah. Video dibuat setelah disetujui."}
+      </div>
+    </div>
+  );
+}
+
+/** Captions ready to paste, one per platform, each with a copy button. */
+export function Captions({ script, platforms }: { script: Script | null; platforms: string[] }) {
+  const c = script?.captions ?? {};
+  const tags = (script?.hashtags ?? []).map((h) => (h.startsWith("#") ? h : `#${h}`)).join(" ");
+  const rows = platforms.map((p) => {
+    const text = p === "youtube" ? [c.youtube_title, c.youtube_description].filter(Boolean).join("\n\n") : (c as Record<string, string | undefined>)[p] ?? c.instagram ?? "";
+    return { p, text: [text, tags].filter(Boolean).join("\n\n") };
+  });
+  return (
+    <div className="space-y-2">
+      {rows.map(({ p, text }) => (
+        <div key={p} className="rounded-xl bg-[var(--ground)] p-3">
+          <div className="mb-1 flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-[var(--ink-2)]">{PLATFORM[p] ?? p}</span>
+            <CopyButton text={text} label="Salin caption" />
+          </div>
+          <p className="line-clamp-4 whitespace-pre-wrap text-sm text-[var(--ink-2)]">{text}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function DownloadLinks({ media }: { media: Media[] }) {
+  const ready = media.filter((m) => m.status === "ready" && m.download);
+  if (!ready.length) return null;
+  return (
+    <div className="flex flex-wrap gap-2">
+      {ready.map((m) => (
+        <a key={m.id} href={m.download!} target="_blank" rel="noreferrer" className="btn-ghost !px-3 !py-1.5 text-xs">
+          Unduh {m.kind === "video" ? "video" : ready.length > 1 ? `slide ${m.position + 1}` : "gambar"}
+        </a>
+      ))}
+      {ready.some((m) => !m.storage_path && m.expires_at) && (
+        <span className="self-center text-xs text-amber-700">Link berlaku sampai {new Date(ready.find((m) => m.expires_at)!.expires_at!).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" })}</span>
+      )}
+    </div>
+  );
+}
