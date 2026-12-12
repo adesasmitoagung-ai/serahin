@@ -49,10 +49,11 @@ export function Landing({ variant = "gabungan" }: { variant?: HeadlineVariant })
             <h1>{hl.h1}</h1>
             <p className="lead">{hl.sub}</p>
             <div className="cta">
-              <a className="lpbtn pri" href="#kuis">{QUIZ_CTA}</a>
+              <a className="lpbtn pri" href="#kuis">{variant === "gabungan" ? "Susun tim AI saya, gratis" : QUIZ_CTA}</a>
               <a className="lpbtn sec" href="#kalkulator">Hitung hemat biaya</a>
             </div>
             <div className="proof">
+              <div><b>1 tim</b><span>gantikan tools AI yang terpisah-pisah</span></div>
               <div><b>Gratis</b><span>Konsultan Rekrutmen AI</span></div>
               <div><b>24 jam</b><span>bekerja tanpa cuti</span></div>
               <div><b>100%</b><span>hasil lewat persetujuan Anda</span></div>

@@ -126,8 +126,8 @@ export const FAQ: [string, string][] = [
 
 export const HEADLINES = {
   gabungan: {
-    h1: "Bisnis jalan, tapi tim kurang, biaya SDM terus naik, dan bingung mulai pakai AI dari mana?",
-    sub: "serahin.ai membantu Anda merekrut karyawan AI yang tepat, dari riset dan konten sampai jualan dan follow-up, tanpa ribet urusan SDM.",
+    h1: "Berhenti merakit 5 tools AI sendiri. Serahkan ke tim AI yang kerja sampai order masuk.",
+    sub: "Riset, konten, video, halaman jualan, balas chat, sampai follow-up dikerjakan satu tim karyawan AI yang saling serah terima. Tanpa ribet urusan SDM, Anda tinggal setujui hasilnya.",
   },
   ai: {
     h1: "Mau pakai AI untuk bisnis, tapi bingung mulai dari mana?",
