@@ -56,14 +56,13 @@ export const CORE: Employee[] = [
     does: "Membuat halaman jualan untuk tiap produk atau kampanye, menyambung dari konten dan iklan ke WhatsApp atau checkout.",
     inside: "Halaman konversi, tombol WhatsApp, Meta Pixel dan pelacakan per posting",
   },
-  // Nama peran sementara; disamakan dengan draf katalog karyawan AI nanti.
   {
-    id: "meta-ads", name: "Karyawan Meta Ads", role: "Spesialis Meta Ads", color: "#1c7ed6",
+    id: "meta-ads", name: "Bayu", role: "Spesialis Meta Ads", color: "#1c7ed6",
     does: "Menyusun, menjalankan, dan mengoptimasi iklan Facebook dan Instagram, lalu melaporkan hasilnya. Setiap perubahan budget menunggu persetujuan Anda.",
     inside: "Struktur kampanye, uji materi iklan, optimasi rutin, laporan berkala",
   },
   {
-    id: "google-ads", name: "Karyawan Google Ads", role: "Spesialis Google Ads", color: "#5f3dc4",
+    id: "google-ads", name: "Galih", role: "Spesialis Google Ads", color: "#5f3dc4",
     does: "Menyusun, menjalankan, dan mengoptimasi iklan Google (Search, Performance Max, Display), lalu melaporkan hasilnya. Setiap perubahan budget menunggu persetujuan Anda.",
     inside: "Riset kata kunci, struktur kampanye, optimasi rutin, laporan berkala",
   },
