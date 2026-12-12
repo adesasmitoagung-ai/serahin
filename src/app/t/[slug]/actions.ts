@@ -58,6 +58,17 @@ export async function submitConversation(slug: string, formData: FormData) {
   await enqueue(slug, "conversation_miner", { transcript: String(formData.get("transcript") ?? "").slice(0, 30000) });
   revalidatePath(`/t/${slug}/riset`);
 }
+/** One AI sample clip (APIMart Veo 3.1 Lite) from a short brief; it appears on the Produksi page. */
+export async function sampleVideo(slug: string, formData: FormData) {
+  const { role } = await requireTenant(slug);
+  if (role !== "owner" && role !== "admin") throw new Error("Hanya owner/admin yang bisa membuat contoh video.");
+  await enqueue(slug, "sample_video", {
+    title: String(formData.get("title") ?? "Contoh video").slice(0, 200),
+    brief: String(formData.get("brief") ?? "").slice(0, 2000),
+  });
+  revalidatePath(`/t/${slug}/produksi`);
+}
+
 export async function planDay(slug: string, formData: FormData) {
   await enqueue(slug, "plan_day", { date: String(formData.get("date")) });
   revalidatePath(`/t/${slug}/rencana`);

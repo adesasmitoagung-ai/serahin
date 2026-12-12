@@ -5,6 +5,8 @@ import { runAgent, loadTenantContext } from "@/lib/agents/run";
 import { dailySlots } from "@/lib/agents/slots";
 import { chunkText, normalizeForQuote } from "@/lib/kb/chunk";
 import { createAvatarVideo, getVideo } from "@/lib/video/heygen";
+import { createTextVideo, getTextVideo, APIMART_VIDEO_DEFAULT_MODEL } from "@/lib/video/apimart";
+import { storeVideo } from "@/lib/video/store";
 import { attributionCode, utmUrl, waLink, zonedToUtc } from "@/lib/publish/attribution";
 import { enqueue } from "./queue";
 import { harvestComments, harvestVideos } from "@/lib/research/harvest";
@@ -220,6 +222,11 @@ const produce: Handler = async (tx, job) => {
     await enqueue(tx, "video_poll", { asset_id: asset.id, n: 0 }, 300);
     return { videoId };
   }
+  if (item.format === "video_ai") {
+    const s = item.script as { visual_brief?: string; spoken_script?: string; hook?: string };
+    const prompt = videoPrompt({ brief: s.visual_brief ?? item.angle ?? "", hook: s.hook ?? item.hook ?? "", voiceover: s.spoken_script ?? "" });
+    return startTextVideo(tx, ctx, id, prompt);
+  }
   // Non-avatar formats: operator produces from the brief (Canva/CapCut) and uploads.
   await tx`insert into public.assets (tenant_id, content_item_id, kind, provider, status)
            values (app.current_tenant(), ${id}, ${item.format === "carousel" ? "carousel" : item.format === "image" || item.format === "story" ? "image" : "video"}, 'manual', 'queued')`;
@@ -228,15 +235,72 @@ const produce: Handler = async (tx, job) => {
 };
 const app_tenant = (ctx: { name: string }) => ctx.name;
 
+type VideoCfg = { provider?: string; model?: string; resolution?: "720p" | "1080p" };
+
+/** Visual prompt for text-to-video: footage only, no fake on-screen text, Indonesian audio. */
+function videoPrompt(p: { brief: string; hook: string; voiceover: string }) {
+  return [
+    `Vertical 9:16 cinematic short video for an Indonesian book launch. ${p.brief}`.trim(),
+    p.hook ? `Emotional beat: ${p.hook}` : "",
+    p.voiceover ? `Optional calm Indonesian narration, max two short sentences: "${p.voiceover.slice(0, 220)}"` : "",
+    "Natural light, shallow depth of field, smooth slow camera moves. No logos, no readable text, no real person's face.",
+  ].filter(Boolean).join("\n");
+}
+
+async function startTextVideo(tx: Tx, ctx: { raw: Record<string, unknown> }, itemId: string, prompt: string) {
+  const v = (ctx.raw.video ?? {}) as VideoCfg;
+  const model = v.model || APIMART_VIDEO_DEFAULT_MODEL;
+  const resolution = v.resolution ?? "720p";
+  const [asset] = await tx`insert into public.assets (tenant_id, content_item_id, kind, provider, status, meta)
+                           values (app.current_tenant(), ${itemId}, 'video', 'apimart', 'rendering', ${tx.json({ model, prompt, resolution })}) returning id`;
+  const { taskId } = await createTextVideo({ prompt, model, resolution, aspectRatio: "9:16" });
+  await tx`update public.assets set provider_job_id = ${taskId} where id = ${asset.id}`;
+  await tx`update public.content_items set status = 'producing' where id = ${itemId}`;
+  await enqueue(tx, "video_poll", { asset_id: asset.id, n: 0 }, 60);
+  return { taskId, provider: "apimart", model };
+}
+
+/**
+ * One sample clip from a free-text brief (e.g. a client demo before the manuscript arrives).
+ * Lands on the Produksi page like any other asset; nothing is published.
+ */
+const sample_video: Handler = async (tx, job) => {
+  const brief = String(job.payload.brief ?? "").slice(0, 2000);
+  const title = String(job.payload.title ?? "Contoh video").slice(0, 200);
+  if (brief.length < 20) throw new Error("Brief contoh video terlalu pendek.");
+  const ctx = await loadTenantContext(tx);
+  const [item] = await tx`
+    insert into public.content_items (tenant_id, plan_date, format, platforms, pillar, hook, angle, status, script)
+    values (app.current_tenant(), (now() at time zone 'Asia/Jakarta')::date, 'video_ai', ${["tiktok", "instagram"]}, 'contoh', ${title}, ${brief}, 'producing',
+            ${tx.json({ visual_brief: brief, hook: title, sample: true })})
+    returning id`;
+  return startTextVideo(tx, ctx, item.id, videoPrompt({ brief, hook: title, voiceover: String(job.payload.voiceover ?? "") }));
+};
+
 const video_poll: Handler = async (tx, job) => {
   const assetId = String(job.payload.asset_id);
   const n = Number(job.payload.n ?? 0);
   const [asset] = await tx`select * from public.assets where id = ${assetId}`;
   if (!asset || asset.status === "ready") return { skipped: true };
-  const st = await getVideo(asset.provider_job_id);
+  const isText = asset.provider === "apimart";
+  const st = isText
+    ? await getTextVideo(asset.provider_job_id).then((x) => ({ ...x, videoUrl: x.url, subtitleUrl: undefined }))
+    : await getVideo(asset.provider_job_id);
   if (st.status === "ready") {
-    await tx`update public.assets set status='ready', url=${st.videoUrl ?? null}, subtitle_url=${st.subtitleUrl ?? null} where id=${assetId}`;
+    if (isText) {
+      // APIMart links expire: serve through our route and copy the file into tenant storage.
+      if (!st.videoUrl) throw new Error("APIMart selesai tanpa URL video.");
+      const costUsd = "costUsd" in st ? st.costUsd ?? null : null;
+      await tx`update public.assets set status='ready', url=${`/api/media/${assetId}`},
+                 meta = meta || ${tx.json({ source_url: st.videoUrl, cost_usd: costUsd })} where id=${assetId}`;
+      const [t] = await tx`select app.issue_video_store_ticket(${assetId}::uuid, ${st.videoUrl}) as ticket`;
+      await enqueue(tx, "video_store", { asset_id: assetId, ticket: t.ticket, n: 0 });
+    } else {
+      await tx`update public.assets set status='ready', url=${st.videoUrl ?? null}, subtitle_url=${st.subtitleUrl ?? null} where id=${assetId}`;
+    }
     await tx`update public.content_items set status='ready' where id=${asset.content_item_id}`;
+    const [ci] = await tx`select script from public.content_items where id=${asset.content_item_id}`;
+    if (ci?.script?.sample) return { ready: true, sample: true };
     await enqueue(tx, "build_publications", { item_id: asset.content_item_id });
     return { ready: true };
   }
@@ -245,8 +309,33 @@ const video_poll: Handler = async (tx, job) => {
     await tx`update public.content_items set status='failed' where id=${asset.content_item_id}`;
     return { failed: st.error };
   }
-  if (n < 36) await enqueue(tx, "video_poll", { asset_id: assetId, n: n + 1 }, 300);
+  if (n < 36) await enqueue(tx, "video_poll", { asset_id: assetId, n: n + 1 }, isText ? 60 : 300);
   return { pending: true, n };
+};
+
+/**
+ * Copies a finished APIMart video into tenant storage (tenant-files/<tenant>/video/<asset>.mp4).
+ * The copy runs in the `video-store` edge function, redeeming a one-time ticket that the
+ * previous job committed; the app itself never holds a service key. Retries with backoff.
+ */
+const video_store: Handler = async (tx, job) => {
+  const assetId = String(job.payload.asset_id);
+  const n = Number(job.payload.n ?? 0);
+  const [asset] = await tx`select id, meta from public.assets where id = ${assetId}`;
+  if (!asset) return { skipped: "no asset" };
+  if (asset.meta?.storage_path) return { skipped: "already stored" };
+  try {
+    const { path, bytes } = await storeVideo(String(job.payload.ticket));
+    await tx`update public.assets set meta = (meta || ${tx.json({ storage_path: path, bytes, stored_at: new Date().toISOString() })}) - 'store_error' where id=${assetId}`;
+    return { stored: path, bytes };
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    await tx`update public.assets set meta = meta || ${tx.json({ store_error: msg.slice(0, 300) })} where id=${assetId}`;
+    if (n >= 7 || !asset.meta?.source_url) return { failed: msg };
+    const [t] = await tx`select app.issue_video_store_ticket(${assetId}::uuid, ${String(asset.meta.source_url)}) as ticket`;
+    await enqueue(tx, "video_store", { asset_id: assetId, ticket: t.ticket, n: n + 1 }, 120 * 2 ** n);
+    return { retry: n + 1, error: msg };
+  }
 };
 
 const build_publications: Handler = async (tx, job) => {
@@ -395,5 +484,5 @@ export const handlers: Record<string, Handler> = {
   wa_kit: kitHandler("wa_kit"), follow_up_kit: kitHandler("follow_up_kit"),
   outreach_kit: kitHandler("outreach_kit"), community_kit: kitHandler("community_kit"),
   kb_embed, book_research, viral_scout, conversation_miner,
-  plan_day, write_script, qc, produce, video_poll, build_publications, research_harvest,
+  plan_day, write_script, qc, produce, video_poll, build_publications, research_harvest, sample_video, video_store,
 };
