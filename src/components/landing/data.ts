@@ -56,6 +56,17 @@ export const CORE: Employee[] = [
     does: "Membuat halaman jualan untuk tiap produk atau kampanye, menyambung dari konten dan iklan ke WhatsApp atau checkout.",
     inside: "Halaman konversi, tombol WhatsApp, Meta Pixel dan pelacakan per posting",
   },
+  // Nama peran sementara; disamakan dengan draf katalog karyawan AI nanti.
+  {
+    id: "meta-ads", name: "Karyawan Meta Ads", role: "Spesialis Meta Ads", color: "#1c7ed6",
+    does: "Menyusun, menjalankan, dan mengoptimasi iklan Facebook dan Instagram, lalu melaporkan hasilnya. Setiap perubahan budget menunggu persetujuan Anda.",
+    inside: "Struktur kampanye, uji materi iklan, optimasi rutin, laporan berkala",
+  },
+  {
+    id: "google-ads", name: "Karyawan Google Ads", role: "Spesialis Google Ads", color: "#5f3dc4",
+    does: "Menyusun, menjalankan, dan mengoptimasi iklan Google (Search, Performance Max, Display), lalu melaporkan hasilnya. Setiap perubahan budget menunggu persetujuan Anda.",
+    inside: "Riset kata kunci, struktur kampanye, optimasi rutin, laporan berkala",
+  },
 ];
 
 export const WAITLIST: Employee[] = [
@@ -92,6 +103,7 @@ export const PROBLEMS = [
   { id: "konten", label: "Konten tidak konsisten tayang", adds: ["arif", "sekar"] },
   { id: "video", label: "Tidak sempat bikin video", adds: ["dimas", "sekar"] },
   { id: "halaman", label: "Belum punya halaman jualan", adds: ["landing"] },
+  { id: "iklan", label: "Iklan Meta atau Google tidak terurus", adds: ["meta-ads", "google-ads"] },
   { id: "bingung", label: "Belum tahu, mau dibantu memetakan", adds: [] as string[] },
 ];
 
