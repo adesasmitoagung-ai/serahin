@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { env } from "@/lib/env";
 import { runWorker } from "@/lib/jobs/worker";
 import { agentSql } from "@/lib/db/agent";
+import { runVideoAnalyses } from "@/lib/video-analysis/worker";
 
 export const maxDuration = 300;
 
@@ -10,8 +11,11 @@ async function handle(req: NextRequest) {
   if (!(await authorized(req))) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
+  const started = Date.now();
   const results = await runWorker(4, 240_000);
-  return NextResponse.json({ ran: results.length, results });
+  // Owner's video analyses (platform level) use whatever time the tenant jobs left.
+  const videos = await runVideoAnalyses(started + 285_000).catch((e) => [{ id: "-", ok: false, error: String(e) }]);
+  return NextResponse.json({ ran: results.length, results, videos });
 }
 async function authorized(req: NextRequest): Promise<boolean> {
   const h = req.headers.get("authorization") ?? "";

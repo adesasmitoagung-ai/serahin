@@ -11,3 +11,4 @@ psql() { command psql -h "$dir" -p $port -U postgres -d postgres -v ON_ERROR_STO
 psql -f "$here/00_local_shim.sql"
 for f in "$here"/../migrations/*.sql; do echo "migrate: $(basename "$f")"; psql -f "$f"; done
 psql -f "$here/10_isolation_test.sql"
+psql -f "$here/30_video_analysis_test.sql"
