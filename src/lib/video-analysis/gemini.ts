@@ -1,5 +1,6 @@
 import "server-only";
 import type { Media } from "./fetch";
+import { videoKey } from "./keys";
 
 /**
  * Gemini's native generateContent through APIMart (same key as every other AI call).
@@ -32,8 +33,8 @@ function mediaParts(media: Media): Part[] {
 }
 
 export async function analyzeVideo(media: Media, system: string, prompt: string): Promise<GeminiResult> {
-  const key = process.env.APIMART_API_KEY;
-  if (!key) throw new Error("APIMART_API_KEY belum diisi");
+  const key = await videoKey("APIMART_API_KEY");
+  if (!key) throw new Error("Key APIMart belum diisi di Kunci Provider");
   const call = (lowRes: boolean) =>
     fetch(`${BASE}/models/${encodeURIComponent(VIDEO_MODEL)}:generateContent`, {
       method: "POST",

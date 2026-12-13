@@ -1,7 +1,7 @@
 import "server-only";
-import { runActor } from "@/lib/research/apify";
 import { num } from "@/lib/research/types";
 import type { DetectedVideo } from "./detect";
+import { videoKey } from "./keys";
 
 /**
  * Get what the model needs for one link: the post's public metadata and the video itself.
@@ -68,17 +68,35 @@ const pick = (o: R, ...keys: string[]) => {
 const numOrNull = (v: unknown) => (v === undefined || v === null || v === "" ? null : num(v));
 const str = (v: unknown) => (v === undefined || v === null ? "" : String(v));
 
-function requireApify() {
-  if (!process.env.APIFY_TOKEN) {
-    throw new FinalError("APIFY_TOKEN belum diisi, jadi video TikTok/Instagram belum bisa diunduh. Link YouTube tetap bisa.");
-  }
+async function apifyToken(): Promise<string> {
+  const token = await videoKey("APIFY_TOKEN");
+  if (!token) throw new FinalError("Token Apify belum diisi di Kunci Provider, jadi video TikTok/Instagram belum bisa diunduh. Link YouTube tetap bisa.");
+  return token;
+}
+
+/** One synchronous actor run (same call as research/apify.ts, with the key from Kunci Provider). */
+async function runActor(actorId: string, input: Record<string, unknown>, opts: { maxItems: number; maxChargeUsd: number }): Promise<R[]> {
+  const token = await apifyToken();
+  const qs = new URLSearchParams({ timeout: "240", maxItems: String(opts.maxItems), maxTotalChargeUsd: opts.maxChargeUsd.toFixed(2), clean: "true" });
+  const res = await fetch(`${process.env.APIFY_BASE_URL ?? "https://api.apify.com/v2"}/acts/${actorId}/run-sync-get-dataset-items?${qs}`, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+    body: JSON.stringify(input),
+    signal: AbortSignal.timeout(250_000),
+  });
+  if (!res.ok) throw new Error(`Apify ${actorId} HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  const data = await res.json();
+  return Array.isArray(data) ? data.slice(0, opts.maxItems) : [];
 }
 
 /** Download with a hard size cap. Returns null when the file is bigger than the cap. */
 export async function downloadCapped(url: string, cap = MAX_INLINE_BYTES): Promise<{ data: Buffer; mimeType: string } | null> {
   const headers: Record<string, string> = { "user-agent": "Mozilla/5.0 (serahin video analysis)" };
   // Apify storage links need our token; never send it anywhere else.
-  if (new URL(url).hostname === "api.apify.com" && process.env.APIFY_TOKEN) headers.authorization = `Bearer ${process.env.APIFY_TOKEN}`;
+  if (new URL(url).hostname === "api.apify.com") {
+    const token = await videoKey("APIFY_TOKEN");
+    if (token) headers.authorization = `Bearer ${token}`;
+  }
   const res = await fetch(url, { headers, signal: AbortSignal.timeout(120_000) });
   if (!res.ok || !res.body) throw new Error(`Unduh video HTTP ${res.status}`);
   const declared = Number(res.headers.get("content-length") ?? 0);
@@ -130,7 +148,6 @@ async function fetchYouTube(v: DetectedVideo): Promise<Fetched> {
 
 /** Fallback when the gateway will not read YouTube URLs: a 240p copy through Apify, sent inline. */
 export async function downloadYouTube(v: DetectedVideo): Promise<{ media: Media; costUsd: number }> {
-  requireApify();
   const items = await runActor(ACTOR_YOUTUBE_DL, {
     videos: [{ url: v.url }], storeInKVStore: true, preferredQuality: "240p", preferredFormat: "mp4",
   }, { maxItems: 1, maxChargeUsd: 0.2 });
@@ -143,7 +160,6 @@ export async function downloadYouTube(v: DetectedVideo): Promise<{ media: Media;
 
 // ------------------------------------------------------------------ TikTok
 async function fetchTikTok(v: DetectedVideo): Promise<Fetched> {
-  requireApify();
   const items = await runActor(ACTOR_TIKTOK, {
     postURLs: [v.url], resultsPerPage: 1, shouldDownloadVideos: true, shouldDownloadCovers: false,
     downloadSubtitlesOptions: "NEVER_DOWNLOAD_SUBTITLES",
@@ -180,7 +196,6 @@ async function fetchTikTok(v: DetectedVideo): Promise<Fetched> {
 
 // ------------------------------------------------------------------ Instagram
 async function fetchInstagram(v: DetectedVideo): Promise<Fetched> {
-  requireApify();
   const items = await runActor(ACTOR_INSTAGRAM_POST, {
     directUrls: [v.url], resultsType: "posts", resultsLimit: 1, addParentData: false,
   }, { maxItems: 1, maxChargeUsd: 0.05 });
