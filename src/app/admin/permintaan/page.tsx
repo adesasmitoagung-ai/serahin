@@ -8,7 +8,7 @@ import { REQUEST_KIND, REQUEST_STATUS, type RequestRow, type RequestStatus } fro
 
 const AREA: Record<string, string> = {
   "/admin": "Ringkasan", "/admin/tenant": "Tenant", "/admin/kredit": "Kredit & pemakaian", "/admin/karyawan": "Karyawan AI",
-  "/admin/integrasi": "Integrasi", "/admin/model": "Model bawaan", "/admin/permintaan": "Permintaan perubahan",
+  "/admin/integrasi": "Integrasi & API Key", "/admin/model": "Model bawaan", "/admin/permintaan": "Permintaan perubahan",
 };
 const areaFrom = (p?: string) => (p ? AREA[p] ?? (p.startsWith("/admin/karyawan/") ? `Karyawan AI · ${p.split("/")[3]}` : p.startsWith("/admin/tenant/") ? "Detail tenant" : p) : "");
 const FILTERS: (RequestStatus | "semua")[] = ["semua", "baru", "dikerjakan", "selesai", "ditolak"];

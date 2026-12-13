@@ -12,12 +12,13 @@
 
 export type TeamId = "closing" | "konten" | "growth";
 
-export type Team = { id: TeamId; name: string; mission: string };
+/** division = nama divisi yang tampil di Pusat Kendali (lebih jelas untuk apa); name = nama tim di sisi klien. */
+export type Team = { id: TeamId; name: string; division: string; mission: string };
 
 export const TEAMS: Team[] = [
-  { id: "closing", name: "Tim Closing", mission: "Mengubah chat calon pembeli menjadi order, lalu menjaga pembeli kembali dan memberi ulasan." },
-  { id: "konten", name: "Tim Konten", mission: "Riset, rencana, naskah, video, dan jadwal tayang konten multi-platform dengan suara pemilik bisnis." },
-  { id: "growth", name: "Tim Growth", mission: "Mendatangkan perhatian dan traffic baru: iklan berbayar, halaman jualan, SEO, media, komunitas, dan analisis hasil." },
+  { id: "closing", name: "Tim Closing", division: "Penjualan & Layanan Pelanggan", mission: "Mengubah chat calon pembeli menjadi order, lalu menjaga pembeli kembali dan memberi ulasan." },
+  { id: "konten", name: "Tim Konten", division: "Konten & Produksi", mission: "Riset, rencana, naskah, video, dan jadwal tayang konten multi-platform dengan suara pemilik bisnis." },
+  { id: "growth", name: "Tim Growth", division: "Growth, Iklan & Traffic", mission: "Mendatangkan perhatian dan traffic baru: iklan berbayar, halaman jualan, SEO, media, komunitas, dan analisis hasil." },
 ];
 
 /** live = handler & UI sudah jalan; beta = sebagian jalan; soon = belum dibangun (waitlist). */
@@ -187,3 +188,10 @@ export function suggestHires(hired: string[], limit = 3): Employee[] {
     .slice(0, limit)
     .map(([e]) => e);
 }
+
+/** Divisi untuk Pusat Kendali: tiga tim ditambah pintu masuk (karyawan tanpa tim), dalam urutan tampil. */
+export type Division = { id: TeamId | "pintu"; name: string; team: string | null; mission: string; list: Employee[] };
+export const DIVISIONS: Division[] = [
+  ...TEAMS.map((t) => ({ id: t.id, name: t.division, team: t.name, mission: t.mission, list: EMPLOYEES.filter((e) => e.team === t.id) })),
+  { id: "pintu" as const, name: "Konsultasi & Rekrutmen", team: null, mission: "Menyambut klien baru dan menyusun tim AI yang cocok.", list: EMPLOYEES.filter((e) => e.team === null) },
+].filter((d) => d.list.length);

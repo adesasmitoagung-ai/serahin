@@ -114,7 +114,7 @@ export default async function TenantDetail({ params }: { params: Promise<{ id: s
                 <input name="model" defaultValue={video.model ?? ""} className="input font-mono" placeholder="kosong = model bawaan mesin" />
               </label>
             </div>
-            <p className="text-xs text-[var(--ink-3)]">SnapGen butuh kunci SnapGen di halaman Integrasi. Harga dari daftar harga provider, Desember 2026.</p>
+            <p className="text-xs text-[var(--ink-3)]">SnapGen butuh kunci SnapGen di halaman Integrasi &amp; API Key. Harga dari daftar harga provider, Desember 2026.</p>
           </ActionForm>
         </Section>
       )}

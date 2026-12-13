@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { credits, requireAdmin, rupiah } from "@/lib/admin/auth";
-import { EMPLOYEES, TEAMS, type Employee } from "@/lib/workforce/catalog";
+import { DIVISIONS, EMPLOYEES } from "@/lib/workforce/catalog";
 import { Avatar } from "../nav";
 import { ErrorNote, PageHeader, Pill, Stat, type EmployeeUsage } from "../parts";
 
@@ -12,10 +12,6 @@ export default async function Karyawan() {
   const usage = (data ?? []) as EmployeeUsage[];
   const u = (id: string) => usage.find((x) => x.employee_id === id);
   const live = EMPLOYEES.filter((e) => e.status !== "soon");
-  const groups: { name: string; mission: string; list: Employee[] }[] = [
-    ...TEAMS.map((t) => ({ name: t.name, mission: t.mission, list: EMPLOYEES.filter((e) => e.team === t.id) })),
-    { name: "Pintu masuk", mission: "Menyambut klien baru dan menyusun tim AI yang cocok.", list: EMPLOYEES.filter((e) => e.team === null) },
-  ].filter((g) => g.list.length);
   const total = (k: keyof EmployeeUsage) => usage.reduce((a, r) => a + Number(r[k] ?? 0), 0);
 
   return (
@@ -29,13 +25,26 @@ export default async function Karyawan() {
         <Stat label="Kredit 30 hari" value={credits(total("credits_30d"))} />
         <Stat label="Biaya AI 30 hari" value={rupiah(total("cost_idr_30d"))} />
       </div>
-      {groups.map((g) => (
-        <section key={g.name} className="space-y-3">
-          <div>
-            <h2 className="text-[22px] font-semibold">{g.name}</h2>
-            <p className="text-sm text-[var(--ink-3)]">{g.mission}</p>
-          </div>
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <nav aria-label="Divisi" className="flex flex-wrap gap-2">
+        {DIVISIONS.map((g) => (
+          <a key={g.id} href={`#divisi-${g.id}`} className="rounded-full border border-[var(--brand-line)] bg-white px-3 py-1 text-xs font-semibold text-[var(--ink-2)] hover:bg-[var(--brand-soft)]">
+            {g.name} <span className="font-normal text-[var(--ink-3)]">· {g.list.length}</span>
+          </a>
+        ))}
+      </nav>
+      {DIVISIONS.map((g) => (
+        <details key={g.id} id={`divisi-${g.id}`} open className="group/div scroll-mt-6 rounded-2xl border border-[var(--brand-line)] bg-[#FBFCFB] p-4 md:p-5">
+          <summary className="flex cursor-pointer list-none items-start justify-between gap-3 [&::-webkit-details-marker]:hidden">
+            <div>
+              <h2 className="text-[22px] font-semibold">Divisi {g.name}</h2>
+              <p className="text-sm text-[var(--ink-3)]">{g.team ? `${g.team} · ` : ""}{g.mission}</p>
+            </div>
+            <span className="mt-1 flex shrink-0 items-center gap-2 text-xs text-[var(--ink-3)]">
+              {g.list.filter((e) => e.status !== "soon").length} bekerja · {g.list.length} total
+              <span className="transition group-open/div:rotate-90" aria-hidden>▸</span>
+            </span>
+          </summary>
+          <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {g.list.map((e) => {
               const x = u(e.id);
               const st = STATUS[e.status];
@@ -63,7 +72,7 @@ export default async function Karyawan() {
               );
             })}
           </div>
-        </section>
+        </details>
       ))}
     </>
   );

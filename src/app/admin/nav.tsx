@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { TEAMS } from "@/lib/workforce/catalog";
 
 type Emp = { id: string; name: string; role: string; color: string; status: "live" | "beta" | "soon"; team: string | null };
 
@@ -11,7 +12,7 @@ const MENU: { href: string; label: string; icon: string; exact?: boolean; badge?
   { href: "/admin/kredit", label: "Kredit & pemakaian", icon: "M12 3v18M17 7H9.5a2.5 2.5 0 0 0 0 5h5a2.5 2.5 0 0 1 0 5H6" },
   { href: "/admin/karyawan", label: "Karyawan AI", icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0", exact: true },
   { href: "/admin/analisa-video", label: "Analisa video", icon: "M4 5h16v14H4zM10 9l5 3-5 3z" },
-  { href: "/admin/integrasi", label: "Integrasi", icon: "M15 7a4 4 0 1 1-3.9 5H8v3H5v-3H3V9h8.1A4 4 0 0 1 15 7z" },
+  { href: "/admin/integrasi", label: "Integrasi & API Key", icon: "M15 7a4 4 0 1 1-3.9 5H8v3H5v-3H3V9h8.1A4 4 0 0 1 15 7z" },
   { href: "/admin/model", label: "Model bawaan", icon: "M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5" },
   { href: "/admin/permintaan", label: "Permintaan perubahan", icon: "M4 5h16v11H8l-4 4z", badge: "requests" },
 ];
@@ -30,9 +31,13 @@ export function Avatar({ name, color, size = 26 }: { name: string; color: string
 
 export function AdminNav({ brandName, employees, newRequests, email }: { brandName: string; employees: Emp[]; newRequests: number; email: string | null }) {
   const path = usePathname();
-  const [showSoon, setShowSoon] = useState(false);
+  const [open, setOpen] = useState<Record<string, boolean>>({});
   const working = employees.filter((e) => e.status !== "soon");
-  const soon = employees.filter((e) => e.status === "soon");
+  /** Employees grouped by division (same order as the Karyawan AI page); live ones first inside each group. */
+  const groups = [
+    ...TEAMS.map((t) => ({ id: t.id as string, name: t.division, list: employees.filter((e) => e.team === t.id) })),
+    { id: "pintu", name: "Konsultasi & Rekrutmen", list: employees.filter((e) => e.team === null) },
+  ].filter((g) => g.list.length).map((g) => ({ ...g, list: [...g.list].sort((a, b) => Number(a.status === "soon") - Number(b.status === "soon")) }));
   const item = "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] transition-colors";
   const on = "bg-white/[0.08] text-white";
   const off = "text-[#B9C8C1] hover:bg-white/[0.05] hover:text-white";
@@ -65,35 +70,42 @@ export function AdminNav({ brandName, employees, newRequests, email }: { brandNa
           <div className="mt-5 flex items-center justify-between px-2.5">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-[#6F857B]">Karyawan AI · {working.length} bekerja</p>
           </div>
-          <div className="mt-1.5 space-y-0.5">
-            {working.map((e) => {
-              const href = `/admin/karyawan/${e.id}`;
-              const active = path.startsWith(href);
+          <div className="mt-1.5 space-y-1">
+            {groups.map((g) => {
+              const isOpen = open[g.id] ?? g.list.some((e) => path.startsWith(`/admin/karyawan/${e.id}`));
+              const live = g.list.filter((e) => e.status !== "soon").length;
               return (
-                <Link key={e.id} href={href} prefetch={false} aria-current={active ? "page" : undefined} className={`${item} py-1.5 ${active ? on : off}`}>
-                  <Avatar name={e.name} color={e.color} size={22} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate leading-tight">{e.name}</span>
-                    <span className="block truncate text-[11px] leading-tight text-[#7F958B]">{e.role}</span>
-                  </span>
-                  {e.status === "beta" && <span className="text-[10px] text-[#F59E0B]">beta</span>}
-                </Link>
+                <div key={g.id}>
+                  <button type="button" aria-expanded={isOpen} onClick={() => setOpen((o) => ({ ...o, [g.id]: !isOpen }))}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[12.5px] font-semibold text-[#C9D6D0] hover:bg-white/[0.05] hover:text-white">
+                    <span className={`text-[10px] text-[#7F958B] transition ${isOpen ? "rotate-90" : ""}`} aria-hidden>▸</span>
+                    <span className="min-w-0 flex-1 truncate">{g.name}</span>
+                    <span className="text-[11px] font-normal text-[#7F958B]">{live}/{g.list.length}</span>
+                  </button>
+                  {isOpen && (
+                    <div className="ml-3 space-y-0.5 border-l border-white/[0.06] pl-1.5">
+                      {g.list.map((e) => {
+                        const href = `/admin/karyawan/${e.id}`;
+                        const active = path.startsWith(href);
+                        return (
+                          <Link key={e.id} href={href} prefetch={false} aria-current={active ? "page" : undefined}
+                            className={`${item} py-1.5 ${active ? on : off} ${e.status === "soon" ? "opacity-60" : ""}`}>
+                            <Avatar name={e.name} color={e.color} size={22} />
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate leading-tight">{e.name}</span>
+                              <span className="block truncate text-[11px] leading-tight text-[#7F958B]">{e.role}</span>
+                            </span>
+                            {e.status === "beta" && <span className="text-[10px] text-[#F59E0B]">beta</span>}
+                            {e.status === "soon" && <span className="text-[10px] text-[#7F958B]">segera</span>}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               );
             })}
           </div>
-          {soon.length > 0 && (
-            <>
-              <button type="button" onClick={() => setShowSoon((v) => !v)} className="mt-1 w-full px-2.5 py-1.5 text-left text-xs text-[#7F958B] hover:text-white">
-                {showSoon ? "▾" : "▸"} Segera hadir ({soon.length})
-              </button>
-              {showSoon && soon.map((e) => (
-                <Link key={e.id} href={`/admin/karyawan/${e.id}`} prefetch={false} className={`${item} py-1.5 opacity-60 ${off}`}>
-                  <Avatar name={e.name} color={e.color} size={22} />
-                  <span className="min-w-0 flex-1 truncate">{e.name}</span>
-                </Link>
-              ))}
-            </>
-          )}
 
           <p className="mt-5 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#4F6359]">Menyusul</p>
           {LATER.map((l) => <p key={l} className="px-2.5 py-1.5 text-[13px] text-[#4F6359]">{l}</p>)}

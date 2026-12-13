@@ -68,7 +68,7 @@ export default async function KaryawanDetail({ params, searchParams }: { params:
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-[30px] font-semibold leading-tight tracking-tight">{emp.name}</h1>
             <Pill tone={st.tone}>{st.t}</Pill>
-            {team && <Pill tone="violet">{team.name}</Pill>}
+            <Pill tone="violet">Divisi {team ? team.division : "Konsultasi & Rekrutmen"}</Pill>
           </div>
           <p className="text-[15px] font-medium text-[var(--ink-2)]">{emp.role}</p>
           <p className="mt-1 max-w-3xl text-sm leading-relaxed text-[var(--ink-3)]">{emp.job}</p>
