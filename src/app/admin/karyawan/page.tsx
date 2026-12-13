@@ -54,7 +54,7 @@ export default async function Karyawan() {
                   </div>
                   <p className="mt-3 line-clamp-2 text-[13px] leading-relaxed text-[var(--ink-2)]">{e.job}</p>
                   <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-[#EEF0EE] pt-3 text-xs text-[var(--ink-3)]">
-                    <span><b className="font-semibold text-[var(--ink)]">{x?.hired ?? 0}</b> tenant</span>
+                    <span><b className="font-semibold text-[var(--ink)]">{(x?.hired ?? 0) + (x?.trial ?? 0)}</b> tenant</span>
                     <span><b className="font-semibold text-[var(--ink)]">{credits(x?.runs_30d)}</b> kerja</span>
                     <span><b className="font-semibold text-[var(--ink)]">{credits(x?.credits_30d)}</b> kredit</span>
                     {x?.failed_30d ? <span className="text-red-700">{x.failed_30d} gagal</span> : null}

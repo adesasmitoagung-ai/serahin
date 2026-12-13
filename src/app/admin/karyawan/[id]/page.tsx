@@ -78,7 +78,7 @@ export default async function KaryawanDetail({ params, searchParams }: { params:
       <ErrorNote error={tenantsQ.error ?? runsQ.error ?? versionsQ.error ?? usageQ.error} />
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Direkrut" value={`${usage?.hired ?? hires.length} tenant`} note={usage?.trial ? `${usage.trial} masih uji coba` : hires.length ? hires.map((h) => h.tenant_name).join(", ") : "Belum ada tenant"} />
+        <Stat label="Direkrut" value={`${usage ? usage.hired + usage.trial : hires.length} tenant`} note={usage?.trial ? `${usage.trial} di antaranya masih uji coba` : hires.length ? hires.map((h) => h.tenant_name).join(", ") : "Belum ada tenant"} />
         <Stat label="Kerja 30 hari" value={credits(usage?.runs_30d)} tone={usage?.failed_30d ? "bad" : undefined} note={usage?.failed_30d ? `${usage.failed_30d} gagal` : "Tanpa kegagalan"} />
         <Stat label="Kredit 30 hari" value={credits(usage?.credits_30d)} note="Hanya kerja yang berhasil" />
         <Stat label="Biaya AI 30 hari" value={rupiah(usage?.cost_idr_30d)} note={`Model sekarang: ${active?.model_route ?? globalActive?.model_route ?? defaultRoute}`} />
