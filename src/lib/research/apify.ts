@@ -1,4 +1,5 @@
 import "server-only";
+import { getSecret } from "@/lib/secrets";
 import { num, type CommentItem, type VideoItem } from "./types";
 
 /**
@@ -23,8 +24,8 @@ export const EST_USD_PER_1K: Record<keyof typeof ACTORS, number> = {
   instagram_comments: Number(process.env.APIFY_PRICE_INSTAGRAM_COMMENTS ?? 2.3),
 };
 
-export function apifyConfigured() {
-  return !!process.env.APIFY_TOKEN;
+export async function apifyConfigured() {
+  return !!(await getSecret("APIFY_TOKEN"));
 }
 
 export async function runActor(
@@ -32,8 +33,8 @@ export async function runActor(
   input: Record<string, unknown>,
   opts: { maxItems: number; maxChargeUsd: number },
 ): Promise<Record<string, unknown>[]> {
-  const token = process.env.APIFY_TOKEN;
-  if (!token) throw new Error("APIFY_TOKEN belum diisi");
+  const token = await getSecret("APIFY_TOKEN");
+  if (!token) throw new Error("Token Apify belum diisi di Pusat Kendali serahin");
   const qs = new URLSearchParams({
     timeout: "280",
     maxItems: String(opts.maxItems),

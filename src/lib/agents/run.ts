@@ -3,6 +3,8 @@ import { z } from "zod";
 import { jsonrepair } from "jsonrepair";
 import type { Tx } from "@/lib/db/agent";
 import { chatWithFallback, routesFor } from "@/lib/ai/providers";
+import { loadPlatformConfig } from "@/lib/secrets";
+import { employeeIdForRun } from "@/lib/workforce/catalog";
 import { agents, type AgentName, type TenantContext } from "./registry";
 
 export async function loadTenantContext(tx: Tx): Promise<TenantContext & { ai: Record<string, unknown>; raw: Record<string, unknown> }> {
@@ -38,6 +40,7 @@ export async function runAgent<N extends AgentName>(
 ): Promise<z.infer<(typeof agents)[N]["schema"]>> {
   const def = agents[name];
   const ctx = await loadTenantContext(tx);
+  await loadPlatformConfig();
   const routes = routesFor(name, def.tier, ctx.ai as never);
   const messages: { role: "system" | "user" | "assistant"; content: string }[] = [
     { role: "system", content: def.system(ctx) },
@@ -56,8 +59,8 @@ export async function runAgent<N extends AgentName>(
     const ok = !!parsed?.success;
     if (parsed && !parsed.success) lastErr = z.prettifyError(parsed.error).slice(0, 1500);
     await tx`
-      insert into public.agent_runs (tenant_id, job_id, agent, model, input_tokens, output_tokens, cost_usd, cost_idr, duration_ms, ok, error)
-      values (app.current_tenant(), ${jobId}, ${name}, ${res.route}, ${res.inputTokens}, ${res.outputTokens},
+      insert into public.agent_runs (tenant_id, job_id, agent, employee_id, model, input_tokens, output_tokens, cost_usd, cost_idr, duration_ms, ok, error)
+      values (app.current_tenant(), ${jobId}, ${name}, ${employeeIdForRun(name)}, ${res.route}, ${res.inputTokens}, ${res.outputTokens},
               ${res.costUsd}, ${res.costIdr}, ${Date.now() - started}, ${ok}, ${ok ? null : lastErr})`;
     if (ok) return parsed!.data as z.infer<(typeof agents)[N]["schema"]>;
     // Never send an empty assistant turn: Bedrock-backed models reject empty text blocks.

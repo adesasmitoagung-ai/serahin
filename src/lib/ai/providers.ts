@@ -1,5 +1,6 @@
 import "server-only";
 import { env } from "@/lib/env";
+import { getSecret, loadPlatformConfig, secret, setting, type ProviderKey } from "@/lib/secrets";
 
 /**
  * Pluggable AI gateway layer. Every provider here speaks the OpenAI wire format,
@@ -8,7 +9,7 @@ import { env } from "@/lib/env";
  */
 export type ProviderId = "apimart" | "sumopod" | "openrouter";
 
-const PROVIDERS: Record<ProviderId, { baseUrl: string; keyEnv: string }> = {
+const PROVIDERS: Record<ProviderId, { baseUrl: string; keyEnv: ProviderKey }> = {
   apimart: { baseUrl: process.env.APIMART_BASE_URL ?? "https://api.apimart.ai/v1", keyEnv: "APIMART_API_KEY" },
   sumopod: { baseUrl: process.env.SUMOPOD_BASE_URL ?? "https://ai.sumopod.com/v1", keyEnv: "SUMOPOD_API_KEY" },
   openrouter: { baseUrl: process.env.OPENROUTER_BASE_URL ?? "https://openrouter.ai/api/v1", keyEnv: "OPENROUTER_API_KEY" },
@@ -22,9 +23,10 @@ export function parseRoute(route: string): { provider: ProviderId; model: string
   return { provider, model };
 }
 
-function providerAuth(provider: ProviderId) {
+/** Key from Pusat Kendali (Vault), falling back to the env var of the same name. */
+async function providerAuth(provider: ProviderId) {
   const p = PROVIDERS[provider];
-  const key = process.env[p.keyEnv];
+  const key = await getSecret(p.keyEnv);
   if (!key) throw new Error(`Provider ${provider} not configured (${p.keyEnv})`);
   return { baseUrl: p.baseUrl, key };
 }
@@ -53,7 +55,7 @@ export async function chat(
   opts: { json?: boolean; temperature?: number; maxTokens?: number } = {},
 ): Promise<ChatResult> {
   const { provider, model } = parseRoute(route);
-  const { baseUrl, key } = providerAuth(provider);
+  const { baseUrl, key } = await providerAuth(provider);
   const call = (jsonMode: boolean) => fetch(`${baseUrl}/chat/completions`, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
@@ -153,10 +155,11 @@ export async function chatWithFallback(
   opts?: Parameters<typeof chat>[2],
 ): Promise<ChatResult> {
   const errors: string[] = [];
+  await loadPlatformConfig();
   for (const r of routes) {
     // Skip fallbacks whose provider has no key instead of masking the real error.
     const { provider } = parseRoute(r);
-    if (!process.env[PROVIDERS[provider].keyEnv]) { errors.push(`${r}: belum dikonfigurasi`); continue; }
+    if (!secret(PROVIDERS[provider].keyEnv)) { errors.push(`${r}: belum dikonfigurasi`); continue; }
     try {
       return await chat(r, messages, opts);
     } catch (e) {
@@ -167,9 +170,10 @@ export async function chatWithFallback(
 }
 
 export async function embed(texts: string[]): Promise<number[][]> {
-  const route = process.env.AI_ROUTE_EMBEDDING ?? "apimart:text-embedding-3-small";
+  await loadPlatformConfig();
+  const route = setting("AI_ROUTE_EMBEDDING") ?? "apimart:text-embedding-3-small";
   const { provider, model } = parseRoute(route);
-  const { baseUrl, key } = providerAuth(provider);
+  const { baseUrl, key } = await providerAuth(provider);
   const res = await fetch(`${baseUrl}/embeddings`, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
@@ -183,12 +187,15 @@ export async function embed(texts: string[]): Promise<number[][]> {
     .map((d) => d.embedding);
 }
 
-/** Resolve the route chain for an agent: tenant override > agent default > global default, then fallbacks. */
+/**
+ * Resolve the route chain for an agent: tenant override > platform default (Pusat Kendali, then env)
+ * > code default, then fallbacks. Call loadPlatformConfig() before this in the same request.
+ */
 export function routesFor(agent: string, tier: "writer" | "fast", tenantAi: { default?: string; agents?: Record<string, string> } = {}): string[] {
   const global = tier === "writer"
-    ? process.env.AI_ROUTE_WRITER ?? "apimart:claude-sonnet-5-5"
-    : process.env.AI_ROUTE_FAST ?? "apimart:gemini-3.8-flash";
+    ? setting("AI_ROUTE_WRITER") ?? "apimart:claude-sonnet-5-5"
+    : setting("AI_ROUTE_FAST") ?? "apimart:gemini-3.8-flash";
   const primary = tenantAi.agents?.[agent] ?? tenantAi.default ?? global;
-  const fallbacks = (process.env.AI_FALLBACK_ROUTES ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  const fallbacks = (setting("AI_FALLBACK_ROUTES") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   return [primary, ...fallbacks.filter((f) => f !== primary)];
 }

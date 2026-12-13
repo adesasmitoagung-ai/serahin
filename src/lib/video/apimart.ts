@@ -1,4 +1,5 @@
 import "server-only";
+import { getSecret, setting } from "@/lib/secrets";
 
 /**
  * Text-to-video through APIMart (same gateway and key as the text and image models).
@@ -6,14 +7,15 @@ import "server-only";
  * Submit returns a task id; status and result URLs come from getTask() in @/lib/media/gateway.
  */
 const BASE = process.env.APIMART_BASE_URL ?? "https://api.apimart.ai/v1";
-export const VIDEO_MODEL = process.env.APIMART_VIDEO_MODEL ?? "veo3.1-lite";
+/** Platform default from Pusat Kendali, then env APIMART_VIDEO_MODEL. Read after loadPlatformConfig(). */
+export const videoModel = () => setting("APIMART_VIDEO_MODEL") ?? "veo3.1-lite";
 /** USD per clip when the gateway does not report cost (override with MEDIA_VIDEO_USD). */
 export const VIDEO_USD = Number(process.env.MEDIA_VIDEO_USD ?? 0.3);
 
 export async function submitTextVideo(input: { prompt: string; model?: string; resolution?: "720p" | "1080p"; aspectRatio?: "9:16" | "16:9" }) {
-  const k = process.env.APIMART_API_KEY;
-  if (!k) throw new Error("APIMART_API_KEY belum diisi di Vercel.");
-  const model = input.model ?? VIDEO_MODEL;
+  const k = await getSecret("APIMART_API_KEY");
+  if (!k) throw new Error("Key APIMart belum diisi di Pusat Kendali serahin.");
+  const model = input.model ?? videoModel();
   const res = await fetch(`${BASE}/videos/generations`, {
     method: "POST",
     headers: { authorization: `Bearer ${k}`, "content-type": "application/json" },

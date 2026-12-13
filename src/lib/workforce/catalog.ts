@@ -152,6 +152,13 @@ const byAgent = new Map(EMPLOYEES.flatMap((e) => e.agents.map((a) => [a, e] as c
 export const employee = (id: string) => byId.get(id) ?? byLegacy.get(id);
 export const employeeForJob = (kind: string) => byJob.get(kind);
 export const employeeForAgent = (agent: string) => byAgent.get(agent);
+
+/** Karyawan pemilik satu baris agent_runs (biaya per karyawan di Pusat Kendali). */
+export function employeeIdForRun(agent: string): string | null {
+  if (agent === "image_render" || agent === "video_render") return employeeForJob("render_visuals")?.id ?? null;
+  if (agent.startsWith("research:")) return employeeForJob("research_harvest")?.id ?? null;
+  return employeeForAgent(agent)?.id ?? null;
+}
 export const teamOf = (id: TeamId) => TEAMS.find((t) => t.id === id)!;
 export const employeesOf = (team: TeamId) => EMPLOYEES.filter((e) => e.team === team);
 export const isPlatformJob = (kind: string) => (PLATFORM_JOBS as readonly string[]).includes(kind);
