@@ -44,6 +44,16 @@ select cron.schedule('serahin-worker', '* * * * *', $$
 $$);
 ```
 
+### Simpan gambar dan video permanen (Edge Function `media-persist`)
+
+Link APIMart kedaluwarsa sekitar 24 jam. Fungsi `supabase/functions/media-persist` menyalin file ke bucket `tenant-files` dengan kunci bawaan Edge Function, jadi `SUPABASE_SECRET_KEY` di Vercel tidak wajib. Deploy dengan `verify_jwt = false` (fungsi memeriksa `cron_secret` sendiri):
+
+```bash
+supabase functions deploy media-persist --no-verify-jwt
+```
+
+Migrasi `20261214000014_media_persist_sweep.sql` menjadwalkan `media-persist-sweep` tiap 5 menit, dan hanya memanggil fungsi kalau ada file yang belum tersimpan.
+
 ## 4. Smoke test (15 menit)
 
 1. Buka `https://<domain>` → login email → "Tenant baru": nama Fight For It, slug `fight-for-it`, prefix `FFI`.
