@@ -23,12 +23,22 @@ function get(url: string, headers: Record<string, string> = {}) {
   return fetch(url, { headers, cache: "no-store", signal: AbortSignal.timeout(15_000) });
 }
 
+/** Plain-language reason for a rejected key, with where the right key comes from. */
+const WHERE: Partial<Record<ProviderKey, string>> = {
+  SNAPGEN_API_KEY: "Ambil key dari snapgen.org, menu Console lalu API Keys (diawali sk-), salin utuh tanpa spasi",
+  APIMART_API_KEY: "Ambil key dari dashboard APIMart, menu API Keys",
+  APIFY_TOKEN: "Ambil token dari console.apify.com, Settings lalu API & Integrations",
+  HEYGEN_API_KEY: "Ambil key dari app.heygen.com, Settings lalu API",
+};
+const rejected = (name: ProviderKey) =>
+  `Provider menolak key ini: key salah, sudah dihapus, atau dari akun lain.${WHERE[name] ? ` ${WHERE[name]}.` : ""}`;
+
 export async function testProviderKey(name: ProviderKey, key: string): Promise<{ ok: boolean; error: string | null }> {
   try {
     const res = await CHECKS[name](key);
     if (res.ok) return { ok: true, error: null };
     const body = (await res.text()).replaceAll(key, "***").slice(0, 160);
-    if (res.status === 401 || res.status === 403) return { ok: false, error: `Key ditolak (${res.status}). ${body}` };
+    if (res.status === 401 || res.status === 403) return { ok: false, error: `${rejected(name)} (${res.status}). Jawaban provider: ${body}` };
     return { ok: false, error: `Provider menjawab ${res.status}. ${body}` };
   } catch (e) {
     return { ok: false, error: `Tidak bisa menghubungi provider: ${(e as Error).message.slice(0, 120)}` };

@@ -40,7 +40,7 @@ export default async function Ringkasan() {
   const empty = keys.filter((x) => x.name !== "SNAPGEN_API_KEY" && keySource(x.name, x.configured) === "kosong");
   if (empty.length) alerts.push({ tone: "warn", title: `${empty.length} kunci integrasi belum diisi`, body: empty.map((x) => x.label).join(", "), href: "/admin/integrasi" });
   for (const x of keys.filter((x) => x.configured && x.last_test_ok === false))
-    alerts.push({ tone: "bad", title: `Tes kunci gagal: ${x.label}`, body: x.last_error ?? "Ganti kuncinya di Integrasi.", href: "/admin/integrasi" });
+    alerts.push({ tone: "bad", title: `Tes kunci gagal: ${x.label}`, body: x.last_error ?? "Ganti kuncinya di Integrasi & API Key.", href: "/admin/integrasi" });
   for (const x of creditRows.filter((x) => x.quota && Number(x.credits_month) >= x.quota * 0.8)) {
     const name = tenants.find((tt) => tt.id === x.tenant_id)?.name ?? "Tenant";
     alerts.push({ tone: "warn", title: `${name}: kredit ${Math.round((Number(x.credits_month) / x.quota!) * 100)}% terpakai`, body: "Naikkan jatah atau tawarkan top-up.", href: `/admin/tenant/${x.tenant_id}` });
@@ -105,7 +105,7 @@ export default async function Ringkasan() {
       </Section>
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <Section title="Integrasi & biaya AI" aside={<Link href="/admin/integrasi" className="hover:underline">Kelola kunci</Link>}>
+        <Section title="Integrasi & API Key" aside={<Link href="/admin/integrasi" className="hover:underline">Isi atau ganti kunci</Link>}>
           <ProviderTable keys={keys} costs={costs} />
         </Section>
         <Section title="Permintaan perubahan" aside={<Link href="/admin/permintaan" className="hover:underline">Semua permintaan</Link>}>

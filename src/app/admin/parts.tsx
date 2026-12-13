@@ -156,7 +156,7 @@ export function ProviderTable({ keys, costs }: { keys: KeyRow[]; costs: CostRow[
     <div className={tableWrap}>
       <table className="w-full text-sm">
         <thead><tr>
-          <th className={TH}>Provider</th><th className={TH}>Dipakai untuk</th><th className={TH}>Biaya bulan ini</th><th className={TH}>Status</th>
+          <th className={TH}>Provider</th><th className={TH}>Dipakai untuk</th><th className={TH}>Biaya bulan ini</th><th className={TH}>Status</th><th className={TH}><span className="sr-only">Kunci</span></th>
         </tr></thead>
         <tbody>
           {PROVIDERS.map((p) => {
@@ -168,6 +168,12 @@ export function ProviderTable({ keys, costs }: { keys: KeyRow[]; costs: CostRow[
                 <td className={td}>{p.use}</td>
                 <td className={td}>{rupiah(c?.cost_idr_month)}{c?.runs_month ? <span className="text-xs text-[var(--ink-3)]"> · {c.runs_month} kerja</span> : null}</td>
                 <td className={`${td} ${toneClass(s.tone)}`}>{s.text}</td>
+                <td className={`${td} text-right`}>
+                  <Link href={`/admin/integrasi#${p.keys[0]}`} prefetch={false}
+                    className="inline-block whitespace-nowrap rounded-lg border border-[var(--brand-line)] px-2.5 py-1 text-xs font-semibold text-[var(--brand)] hover:bg-[var(--brand-soft)]">
+                    {s.tone === "warn" ? "Isi kunci" : "Ganti kunci"}
+                  </Link>
+                </td>
               </tr>
             );
           })}
@@ -176,6 +182,7 @@ export function ProviderTable({ keys, costs }: { keys: KeyRow[]; costs: CostRow[
               <th scope="row" className={`${td} font-semibold`}>{c.provider}</th>
               <td className={`${td} text-[var(--ink-3)]`}>tercatat di log</td>
               <td className={td}>{rupiah(c.cost_idr_month)}</td>
+              <td className={td}></td>
               <td className={td}></td>
             </tr>
           ))}
