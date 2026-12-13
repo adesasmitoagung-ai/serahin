@@ -48,3 +48,10 @@ export async function applyInsightToKb(analysisId: string, insightId: string, fo
   revalidatePath(`${BASE}/${analysisId}`);
   redirect(`${BASE}/${analysisId}?ok=${encodeURIComponent("Masuk ke knowledge base workspace itu. Karyawan AI-nya mulai mempelajarinya.")}`);
 }
+
+/** Process what is already queued now, without waiting for the worker's next tick. */
+export async function runQueue() {
+  await requireAdmin();
+  kick();
+  redirect(`${BASE}?ok=${encodeURIComponent("Antrean sedang dianalisa. Halaman ini menyegarkan diri sampai selesai.")}`);
+}

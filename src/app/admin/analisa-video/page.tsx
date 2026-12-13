@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireAdmin, rupiah } from "@/lib/admin/auth";
-import { submitVideos } from "./actions";
+import { runQueue, submitVideos } from "./actions";
 
 const PLATFORM: Record<string, string> = { youtube: "YouTube", tiktok: "TikTok", instagram: "Instagram" };
 const STATUS: Record<string, { label: string; cls: string }> = {
@@ -20,6 +20,7 @@ export default async function AnalisaVideo({ searchParams }: { searchParams: Pro
   const done = list.filter((r) => r.status === "done");
   const avg = done.length ? done.reduce((a, r) => a + Number(r.cost_idr ?? 0), 0) / done.length : 0;
   const busy = list.some((r) => r.status === "queued" || r.status === "running");
+  const queued = list.filter((r) => r.status === "queued").length;
 
   return (
     <main className="mx-auto max-w-5xl space-y-5 p-6">
@@ -49,6 +50,13 @@ export default async function AnalisaVideo({ searchParams }: { searchParams: Pro
           <button className="btn">Analisa</button>
         </div>
       </form>
+
+      {queued > 0 && (
+        <form action={runQueue} className="card flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-[var(--ink-2)]">{queued} video menunggu di antrean.</p>
+          <button className="btn">Analisa antrean sekarang</button>
+        </form>
+      )}
 
       <section className="card">
         <h2 className="h2">Riwayat</h2>
