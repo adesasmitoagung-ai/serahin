@@ -9,6 +9,7 @@ import { IMAGE_USD, getTask, imageModel, submitImage, usdToIdr } from "@/lib/med
 import { persistFromUrl } from "@/lib/media/store";
 import { VISUAL_FORMATS, aspectFor, visualPrompts } from "@/lib/media/prompts";
 import { submitTextVideo, videoModel, VIDEO_USD } from "@/lib/video/apimart";
+import { createTextVideo, getTextVideo, SNAPGEN_DEFAULT_MODEL, SNAPGEN_USD_PER_SECOND, textVideoContentRequest } from "@/lib/video/snapgen";
 import { employeeIdForRun } from "@/lib/workforce/catalog";
 import { attributionCode, utmUrl, waLink, zonedToUtc } from "@/lib/publish/attribution";
 import { enqueue } from "./queue";
@@ -250,7 +251,7 @@ const produce: Handler = async (tx, job) => {
 };
 const app_tenant = (ctx: { name: string }) => ctx.name;
 
-type VideoCfg = { provider?: string; model?: string; resolution?: "720p" | "1080p" };
+type VideoCfg = { provider?: string; model?: string; resolution?: "480p" | "720p" | "1080p"; seconds?: number };
 
 /** Visual prompt for text-to-video: footage only, no fake on-screen text, Indonesian audio. */
 function videoPrompt(p: { brief: string; hook: string; voiceover: string }) {
@@ -264,14 +265,28 @@ function videoPrompt(p: { brief: string; hook: string; voiceover: string }) {
 
 async function startTextVideo(tx: Tx, ctx: { raw: Record<string, unknown> }, itemId: string, prompt: string) {
   const v = (ctx.raw.video ?? {}) as VideoCfg;
+  // SnapGen only when Pusat Kendali set this tenant's engine to it; APIMart is the default.
+  if (v.provider === "snapgen") return startSnapgen(tx, v, itemId, prompt);
   const model = v.model || videoModel();
-  const resolution = v.resolution ?? "720p";
+  const resolution = v.resolution === "1080p" ? "1080p" : "720p";
   const { taskId } = await submitTextVideo({ prompt, model, resolution, aspectRatio: "9:16" });
   const [asset] = await tx`insert into public.assets (tenant_id, content_item_id, kind, provider, provider_job_id, status, meta)
                            values (app.current_tenant(), ${itemId}, 'video', 'apimart', ${taskId}, 'rendering', ${tx.json({ model, prompt, resolution })}) returning id`;
   await tx`update public.content_items set status = 'producing' where id = ${itemId}`;
   await enqueue(tx, "video_poll", { asset_id: asset.id, n: 0 }, 60);
   return { taskId, provider: "apimart", model };
+}
+
+async function startSnapgen(tx: Tx, v: VideoCfg, itemId: string, prompt: string) {
+  const model = v.model || SNAPGEN_DEFAULT_MODEL;
+  const resolution = v.resolution ?? "720p";
+  const seconds = Math.max(4, Math.min(15, Math.round(v.seconds ?? 8)));
+  const { videoId } = await createTextVideo({ prompt, model, seconds, resolution, aspectRatio: "9:16" });
+  const [asset] = await tx`insert into public.assets (tenant_id, content_item_id, kind, provider, provider_job_id, status, meta)
+                           values (app.current_tenant(), ${itemId}, 'video', 'snapgen', ${videoId}, 'rendering', ${tx.json({ model, prompt, resolution, seconds })}) returning id`;
+  await tx`update public.content_items set status = 'producing' where id = ${itemId}`;
+  await enqueue(tx, "video_poll", { asset_id: asset.id, n: 0 }, 60);
+  return { videoId, provider: "snapgen", model };
 }
 
 /**
@@ -383,6 +398,7 @@ const video_poll: Handler = async (tx, job) => {
   const n = Number(job.payload.n ?? 0);
   const [asset] = await tx`select * from public.assets where id = ${assetId}`;
   if (!asset || asset.status === "ready") return { skipped: true };
+  if (asset.provider === "snapgen") return snapgenPoll(tx, job, asset, n);
   const isText = asset.provider === "apimart";
   const st = isText
     ? await getTask(asset.provider_job_id).then((x) => ({ ...x, videoUrl: x.urls[0], subtitleUrl: undefined }))
@@ -422,6 +438,39 @@ const video_poll: Handler = async (tx, job) => {
   return { pending: true, n };
 };
 
+/** SnapGen: the file sits behind the key, so copy it into tenant storage or serve it via /api/media. */
+async function snapgenPoll(tx: Tx, job: Job, asset: Record<string, unknown> & { meta?: Record<string, unknown> }, n: number) {
+  const assetId = String(asset.id);
+  const model = String(asset.meta?.model ?? SNAPGEN_DEFAULT_MODEL);
+  const st = await getTextVideo(String(asset.provider_job_id), model);
+  if (st.status === "failed") {
+    await tx`update public.assets set status='failed', meta = meta || ${tx.json({ error: st.error ?? "" })} where id=${assetId}`;
+    await tx`update public.content_items set status='failed' where id=${String(asset.content_item_id)}`;
+    return { failed: st.error };
+  }
+  if (st.status !== "ready") {
+    if (n < 36) await enqueue(tx, "video_poll", { asset_id: assetId, n: n + 1 }, 60);
+    return { pending: true, n };
+  }
+  let path: string | null = null, storeError: string | null = null;
+  try {
+    const req = await textVideoContentRequest(String(asset.provider_job_id), model);
+    path = await persistFromUrl(job.tenant_id, `video-${assetId}`, req.url, req.headers);
+  } catch (e) {
+    storeError = (e as Error).message.slice(0, 200);
+  }
+  await tx`update public.assets set status = 'ready', url = ${`/api/media/${assetId}`}, storage_path = ${path},
+           meta = meta || ${tx.json(storeError ? { store_error: storeError } : {})} where id = ${assetId}`;
+  const res = String(asset.meta?.resolution ?? "720p");
+  const usd = Number(asset.meta?.seconds ?? 8) * (SNAPGEN_USD_PER_SECOND[res] ?? SNAPGEN_USD_PER_SECOND["720p"]);
+  await tx`insert into public.agent_runs (tenant_id, job_id, agent, employee_id, model, input_tokens, output_tokens, cost_usd, cost_idr, duration_ms, ok, error)
+           values (app.current_tenant(), ${job.id}, 'video_render', ${employeeIdForRun("video_render")}, ${"snapgen:" + model}, 0, 0, ${usd}, ${usdToIdr(usd)}, 0, true, null)`;
+  await tx`update public.content_items set status='ready' where id=${String(asset.content_item_id)}`;
+  const [ci] = await tx`select script from public.content_items where id=${String(asset.content_item_id)}`;
+  if (ci?.script?.sample) return { ready: true, sample: true };
+  await enqueue(tx, "build_publications", { item_id: asset.content_item_id });
+  return { ready: true };
+}
 
 const build_publications: Handler = async (tx, job) => {
   const id = String(job.payload.item_id);

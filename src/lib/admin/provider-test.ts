@@ -14,6 +14,8 @@ const CHECKS: Record<ProviderKey, (key: string) => Promise<Response>> = {
   // 1 unit of the free daily quota.
   YOUTUBE_API_KEY: (k) => get(`https://www.googleapis.com/youtube/v3/videos?${new URLSearchParams({ part: "id", id: "jNQXAC9IVRw", key: k })}`),
   HEYGEN_API_KEY: (k) => get(`${process.env.HEYGEN_BASE_URL ?? "https://api.heygen.com"}/v3/users/me`, { "x-api-key": k }),
+  // Model list scoped to the key: a read call, no generation and no balance used.
+  SNAPGEN_API_KEY: (k) => get(`${process.env.SNAPGEN_BASE_URL ?? "https://api.snapgen.org/v1"}/models`, { authorization: `Bearer ${k}` }),
   SUPABASE_SECRET_KEY: (k) => get(`${env.supabaseUrl()}/storage/v1/bucket`, { apikey: k, authorization: `Bearer ${k}` }),
 };
 

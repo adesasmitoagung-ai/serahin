@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { credits, requireAdmin, rupiah } from "@/lib/admin/auth";
 import { ActionForm } from "@/components/action-form";
 import { EMPLOYEES } from "@/lib/workforce/catalog";
-import { saveTenantConfig } from "../../actions";
+import { saveTenantConfig, saveTenantVideo } from "../../actions";
 import { saveCreditQuota } from "../../console-actions";
 import { Progress, Section, Stat, tableWrap, td, th, type CreditRow, type TenantRow } from "../../parts";
 
@@ -25,11 +25,12 @@ export default async function TenantDetail({ params }: { params: Promise<{ id: s
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const { supabase } = await requireAdmin();
-  const [t, u, c, k] = await Promise.all([
+  const [t, u, c, k, vd] = await Promise.all([
     supabase.rpc("admin_tenants"),
     supabase.rpc("admin_tenant_usage", { p_tenant: id, p_days: 30 }),
     supabase.rpc("admin_tenant_config", { p_tenant: id }),
     supabase.rpc("admin_tenant_credits"),
+    supabase.rpc("admin_tenant_video", { p_tenant: id }),
   ]);
   const tenant = ((t.data ?? []) as TenantRow[]).find((x) => x.id === id);
   if (!tenant) notFound();
@@ -38,6 +39,8 @@ export default async function TenantDetail({ params }: { params: Promise<{ id: s
   const cap = cfg?.monthly_cost_cap_idr ? Number(cfg.monthly_cost_cap_idr) : null;
   const credit = ((k.data ?? []) as CreditRow[]).find((x) => x.tenant_id === id);
   const error = u.error ?? c.error ?? k.error;
+  // Missing until the SnapGen migration is applied: the section then stays hidden instead of erroring.
+  const video = vd.error ? null : ((vd.data ?? {}) as { provider?: string; model?: string; resolution?: string });
 
   return (
     <>
@@ -89,6 +92,32 @@ export default async function TenantDetail({ params }: { params: Promise<{ id: s
           </table>
         </div>
       </Section>
+
+      {video && (
+        <Section title="Mesin video AI" aside="Berlaku untuk video berikutnya">
+          <ActionForm action={saveTenantVideo.bind(null, id)} submit="Simpan mesin video" className="card space-y-4">
+            <div className="grid gap-4 md:grid-cols-3">
+              <label className="label">Mesin
+                <select name="provider" defaultValue={video.provider === "snapgen" ? "snapgen" : "apimart"} className="input">
+                  <option value="apimart">APIMart Veo 3.1 Lite (bawaan, sekitar Rp5 ribu per klip 8 detik)</option>
+                  <option value="snapgen">SnapGen Seedance 2.0 (sekitar Rp12 ribu di 480p, Rp25 ribu di 720p per 8 detik)</option>
+                </select>
+              </label>
+              <label className="label">Resolusi
+                <select name="resolution" defaultValue={video.resolution ?? "720p"} className="input">
+                  <option value="480p">480p (SnapGen saja)</option>
+                  <option value="720p">720p</option>
+                  <option value="1080p">1080p</option>
+                </select>
+              </label>
+              <label className="label">Model (opsional)
+                <input name="model" defaultValue={video.model ?? ""} className="input font-mono" placeholder="kosong = model bawaan mesin" />
+              </label>
+            </div>
+            <p className="text-xs text-[var(--ink-3)]">SnapGen butuh kunci SnapGen di halaman Integrasi. Harga dari daftar harga provider, Desember 2026.</p>
+          </ActionForm>
+        </Section>
+      )}
 
       <Section title="Batas biaya dan pengaturan dari tim serahin" aside="Tenant tidak bisa mengubah bagian ini">
         <ActionForm action={saveTenantConfig.bind(null, id)} submit="Simpan pengaturan tenant" className="card space-y-4">

@@ -13,11 +13,12 @@ export async function storageConfigured() {
   return !!(await getSecret("SUPABASE_SECRET_KEY"));
 }
 
-export async function persistFromUrl(tenantId: string, name: string, url: string): Promise<string | null> {
+export async function persistFromUrl(tenantId: string, name: string, url: string, headers?: Record<string, string>): Promise<string | null> {
   const secret = await getSecret("SUPABASE_SECRET_KEY");
   if (!secret) return null;
   if (!/^[0-9a-f-]{36}$/.test(tenantId)) throw new Error("tenant id tidak valid");
-  const src = await fetch(url, { signal: AbortSignal.timeout(120_000) });
+  // headers: only for providers whose download needs their key (SnapGen /content). Never user input.
+  const src = await fetch(url, { headers, redirect: "follow", signal: AbortSignal.timeout(120_000) });
   if (!src.ok) throw new Error(`Unduh hasil ${src.status}`);
   const type = src.headers.get("content-type") ?? "application/octet-stream";
   const ext = type.includes("png") ? "png" : type.includes("jpeg") || type.includes("jpg") ? "jpg" : type.includes("webp") ? "webp" : type.includes("mp4") ? "mp4" : "bin";
