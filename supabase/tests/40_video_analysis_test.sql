@@ -4,6 +4,8 @@
 reset role;
 insert into auth.users values ('33333333-3333-3333-3333-333333333333','owner@x') on conflict do nothing;
 insert into app.platform_admins(user_id) values ('33333333-3333-3333-3333-333333333333') on conflict do nothing;
+-- Earlier tests may leave tenant users as admins; this test needs exactly one admin.
+delete from app.platform_admins where user_id <> '33333333-3333-3333-3333-333333333333';
 
 -- A tenant user (not admin) sees nothing and cannot queue
 set role authenticated;

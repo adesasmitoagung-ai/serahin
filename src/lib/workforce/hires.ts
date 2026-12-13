@@ -10,6 +10,22 @@ export class NotHiredError extends Error {
   }
 }
 
+/** Biaya bulan ini sudah mencapai batas yang diatur tim serahin: job gagal tanpa retry. */
+export class CostCapError extends Error {
+  constructor(capIdr: number, spentIdr: number) {
+    super(`Batas biaya bulan ini tercapai (Rp${Math.round(spentIdr).toLocaleString("id-ID")} dari Rp${Math.round(capIdr).toLocaleString("id-ID")}). Hubungi tim serahin untuk menambah kuota.`);
+    this.name = "CostCapError";
+  }
+}
+
+let capReady = false;
+async function costCapReady(tx: Tx) {
+  if (capReady) return true;
+  const [r] = await tx`select to_regprocedure('app.tenant_cost_status()') is not null as ok`;
+  capReady = !!r?.ok;
+  return capReady;
+}
+
 // Sampai migrasi tenant_employees diterapkan, gate dibiarkan terbuka supaya deploy tidak memutus tenant yang ada.
 let tableReady = false;
 
@@ -31,6 +47,11 @@ export async function assertJobAllowed(tx: Tx, kind: string) {
   if (!(await hiresTableReady(tx))) return;
   const [r] = await tx`select app.employee_active(app.current_tenant(), ${owner.id}) as ok`;
   if (!r?.ok) throw new NotHiredError(owner.id, kind);
+  // Polls only collect results that are already paid for, so they never stop at the cap.
+  if (!kind.endsWith("_poll") && (await costCapReady(tx))) {
+    const [c] = await tx`select cap_idr, spent_idr from app.tenant_cost_status()`;
+    if (c?.cap_idr != null && Number(c.spent_idr) >= Number(c.cap_idr)) throw new CostCapError(Number(c.cap_idr), Number(c.spent_idr));
+  }
 }
 
 /** Daftar id karyawan aktif tenant yang sedang di-scope. */

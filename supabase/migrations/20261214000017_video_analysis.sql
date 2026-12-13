@@ -7,37 +7,7 @@
 -- the three security definer functions below. A KB insight reaches a tenant only when an admin
 -- pushes it with admin_apply_video_insight_kb(), which writes a normal kb_documents row + kb_embed job.
 
--- ---------------------------------------------------------------- platform admins
--- Same definitions as the Pusat Kendali migration (feat/platform-admin-keys), written idempotently
--- so either migration can land first.
-create table if not exists app.platform_admins (
-  user_id uuid primary key references auth.users(id) on delete cascade,
-  created_at timestamptz not null default now()
-);
-alter table app.platform_admins enable row level security;
-revoke all on app.platform_admins from public, anon, authenticated;
-
--- Bootstrap: when nobody is admin yet and the platform has exactly one account (the owner, who
--- signed up before any client), that account becomes admin. With more accounts nothing is
--- guessed: add the admin by user id. No email in this public repo.
-insert into app.platform_admins(user_id)
-select id from auth.users
-where not exists (select 1 from app.platform_admins)
-  and (select count(*) from auth.users) = 1;
-
-create or replace function app.is_platform_admin() returns boolean
-language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from app.platform_admins where user_id = auth.uid());
-$$;
-revoke all on function app.is_platform_admin() from public, anon;
-grant execute on function app.is_platform_admin() to authenticated;
-
-create or replace function public.is_platform_admin() returns boolean
-language sql stable security definer set search_path = '' as $$
-  select app.is_platform_admin();
-$$;
-revoke all on function public.is_platform_admin() from public, anon;
-grant execute on function public.is_platform_admin() to authenticated;
+-- Platform admins (app.platform_admins, app.is_platform_admin) come from 20261214000015_platform_admin_keys.
 
 -- ---------------------------------------------------------------- analyses
 create table if not exists public.video_analyses (

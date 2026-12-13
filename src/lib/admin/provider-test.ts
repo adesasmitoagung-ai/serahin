@@ -1,0 +1,34 @@
+import "server-only";
+import { env } from "@/lib/env";
+import type { ProviderKey } from "@/lib/secrets";
+
+/**
+ * Free checks that a provider accepts a key: account or model-list endpoints only, never a
+ * generation call, so testing a key costs nothing. The key is read server-side and never echoed.
+ */
+const CHECKS: Record<ProviderKey, (key: string) => Promise<Response>> = {
+  APIMART_API_KEY: (k) => get(`${process.env.APIMART_BASE_URL ?? "https://api.apimart.ai/v1"}/models`, { authorization: `Bearer ${k}` }),
+  SUMOPOD_API_KEY: (k) => get(`${process.env.SUMOPOD_BASE_URL ?? "https://ai.sumopod.com/v1"}/models`, { authorization: `Bearer ${k}` }),
+  OPENROUTER_API_KEY: (k) => get(`${process.env.OPENROUTER_BASE_URL ?? "https://openrouter.ai/api/v1"}/key`, { authorization: `Bearer ${k}` }),
+  APIFY_TOKEN: (k) => get("https://api.apify.com/v2/users/me", { authorization: `Bearer ${k}` }),
+  // 1 unit of the free daily quota.
+  YOUTUBE_API_KEY: (k) => get(`https://www.googleapis.com/youtube/v3/videos?${new URLSearchParams({ part: "id", id: "jNQXAC9IVRw", key: k })}`),
+  HEYGEN_API_KEY: (k) => get(`${process.env.HEYGEN_BASE_URL ?? "https://api.heygen.com"}/v3/users/me`, { "x-api-key": k }),
+  SUPABASE_SECRET_KEY: (k) => get(`${env.supabaseUrl()}/storage/v1/bucket`, { apikey: k, authorization: `Bearer ${k}` }),
+};
+
+function get(url: string, headers: Record<string, string> = {}) {
+  return fetch(url, { headers, cache: "no-store", signal: AbortSignal.timeout(15_000) });
+}
+
+export async function testProviderKey(name: ProviderKey, key: string): Promise<{ ok: boolean; error: string | null }> {
+  try {
+    const res = await CHECKS[name](key);
+    if (res.ok) return { ok: true, error: null };
+    const body = (await res.text()).replaceAll(key, "***").slice(0, 160);
+    if (res.status === 401 || res.status === 403) return { ok: false, error: `Key ditolak (${res.status}). ${body}` };
+    return { ok: false, error: `Provider menjawab ${res.status}. ${body}` };
+  } catch (e) {
+    return { ok: false, error: `Tidak bisa menghubungi provider: ${(e as Error).message.slice(0, 120)}` };
+  }
+}

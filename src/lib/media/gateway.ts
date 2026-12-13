@@ -1,19 +1,21 @@
 import "server-only";
 
 import { env } from "@/lib/env";
+import { getSecret, setting } from "@/lib/secrets";
 
 /**
  * Image (and later video) generation through the APIMart gateway: same key as the text models.
  * Async: submit returns a task id, GET /tasks/{id} returns status and result URLs (valid ~24 h).
  */
 const BASE = process.env.APIMART_BASE_URL ?? "https://api.apimart.ai/v1";
-export const IMAGE_MODEL = process.env.MEDIA_IMAGE_MODEL ?? "gemini-nano-banana-3";
+/** Platform default from Pusat Kendali, then env MEDIA_IMAGE_MODEL. Read after loadPlatformConfig(). */
+export const imageModel = () => setting("MEDIA_IMAGE_MODEL") ?? "gemini-nano-banana-3";
 /** USD per image at the default resolution, for cost tracking (override with MEDIA_IMAGE_USD). */
 export const IMAGE_USD = Number(process.env.MEDIA_IMAGE_USD ?? 0.0175);
 
-function key() {
-  const k = process.env.APIMART_API_KEY;
-  if (!k) throw new Error("APIMART_API_KEY belum diisi di Vercel.");
+async function key() {
+  const k = await getSecret("APIMART_API_KEY");
+  if (!k) throw new Error("Key APIMart belum diisi di Pusat Kendali serahin.");
   return k;
 }
 
@@ -22,8 +24,8 @@ export type Aspect = "1:1" | "4:5" | "9:16" | "16:9";
 export async function submitImage(prompt: string, aspect: Aspect): Promise<string> {
   const res = await fetch(`${BASE}/images/generations`, {
     method: "POST",
-    headers: { authorization: `Bearer ${key()}`, "content-type": "application/json" },
-    body: JSON.stringify({ model: IMAGE_MODEL, prompt: prompt.slice(0, 3800), size: aspect, resolution: "2K", n: 1 }),
+    headers: { authorization: `Bearer ${await key()}`, "content-type": "application/json" },
+    body: JSON.stringify({ model: imageModel(), prompt: prompt.slice(0, 3800), size: aspect, resolution: "2K", n: 1 }),
     signal: AbortSignal.timeout(60_000),
   });
   const body = await res.json().catch(() => ({}));
@@ -44,7 +46,7 @@ export type TaskResult = { status: "pending" | "ready" | "failed"; urls: string[
 
 export async function getTask(id: string): Promise<TaskResult> {
   const res = await fetch(`${BASE}/tasks/${encodeURIComponent(id)}`, {
-    headers: { authorization: `Bearer ${key()}` },
+    headers: { authorization: `Bearer ${await key()}` },
     signal: AbortSignal.timeout(30_000),
   });
   const body = await res.json().catch(() => ({}));

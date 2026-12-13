@@ -159,7 +159,8 @@ export async function saveConfig(slug: string, formData: FormData) {
   const { supabase, tenant, role } = await requireTenant(slug);
   if (!["owner", "admin"].includes(role)) throw new Error("Hanya owner/admin.");
   const patch: Record<string, unknown> = {};
-  for (const key of ["voice", "offer", "approval_policy", "quotas", "slots", "avatar", "ai", "research"]) {
+  // quotas, ai, avatar and research belong to the serahin team (Pusat Kendali); the database refuses them here.
+  for (const key of ["voice", "offer", "approval_policy", "slots"]) {
     const raw = String(formData.get(key) ?? "");
     try {
       patch[key] = JSON.parse(raw);

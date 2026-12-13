@@ -1,15 +1,17 @@
 import "server-only";
+import { getSecret } from "@/lib/secrets";
 import { num, type VideoItem } from "./types";
 
 /** Official YouTube Data API v3 (free quota) for Shorts research: no scraping needed. */
 const API = process.env.YOUTUBE_BASE_URL ?? "https://www.googleapis.com/youtube/v3";
 
-export function youtubeConfigured() {
-  return !!process.env.YOUTUBE_API_KEY;
+export async function youtubeConfigured() {
+  return !!(await getSecret("YOUTUBE_API_KEY"));
 }
 
 export async function searchShorts(query: string, opts: { max: number; region: string; days?: number }): Promise<VideoItem[]> {
-  const key = process.env.YOUTUBE_API_KEY!;
+  const key = await getSecret("YOUTUBE_API_KEY");
+  if (!key) throw new Error("Key YouTube belum diisi di Pusat Kendali serahin");
   const after = new Date(Date.now() - (opts.days ?? 30) * 864e5).toISOString();
   const s = new URLSearchParams({
     part: "snippet", q: `${query} #shorts`, type: "video", videoDuration: "short", order: "viewCount",

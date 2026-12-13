@@ -14,7 +14,6 @@ export const env = {
   /** Optional: if unset, the worker token is verified against Supabase Vault (`cron_secret`). */
   cronSecret: () => process.env.CRON_SECRET || null,
   appUrl: () => process.env.APP_URL ?? "http://localhost:3000",
-  heygenKey: () => req("HEYGEN_API_KEY"),
   heygenWebhookToken: () => req("HEYGEN_WEBHOOK_TOKEN"),
   usdIdr: () => Number(process.env.USD_IDR ?? 16500),
 };
