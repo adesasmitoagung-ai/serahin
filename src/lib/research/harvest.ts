@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import type { Tx } from "@/lib/db/agent";
+import { employeeIdForRun } from "@/lib/workforce/catalog";
 import { env } from "@/lib/env";
 import { ACTORS, EST_USD_PER_1K, apifyConfigured, inputs, normalizeComment, normalizeInstagram, normalizeTikTok, runActor } from "./apify";
 import { searchShorts, youtubeConfigured } from "./youtube";
@@ -43,8 +44,8 @@ async function cachedRun<T>(
     on conflict (tenant_id, source, query_key) do update
       set items = excluded.items, item_count = excluded.item_count, cost_usd = excluded.cost_usd, fetched_at = now()`;
   await tx`
-    insert into public.agent_runs (tenant_id, job_id, agent, model, input_tokens, output_tokens, cost_usd, cost_idr, duration_ms, ok)
-    values (app.current_tenant(), ${jobId}, ${"research:" + source}, ${source === "youtube_shorts" ? "youtube-data-api" : ACTORS[source as keyof typeof ACTORS]},
+    insert into public.agent_runs (tenant_id, job_id, agent, employee_id, model, input_tokens, output_tokens, cost_usd, cost_idr, duration_ms, ok)
+    values (app.current_tenant(), ${jobId}, ${"research:" + source}, ${employeeIdForRun("research:" + source)}, ${source === "youtube_shorts" ? "youtube-data-api" : ACTORS[source as keyof typeof ACTORS]},
             0, ${items.length}, ${estUsd}, ${costIdr}, ${Date.now() - started}, true)`;
   return items;
 }
@@ -59,7 +60,7 @@ export async function harvestVideos(tx: Tx, jobId: string, cfg: ResearchConfig):
   const kws = cfg.keywords.slice(0, 6);
 
   if (cfg.platforms.includes("tiktok")) {
-    if (!apifyConfigured()) skipped.push("tiktok (APIFY_TOKEN kosong)");
+    if (!(await apifyConfigured())) skipped.push("tiktok (token Apify belum diisi di Pusat Kendali)");
     else for (const q of [...tags.map((h) => ({ h })), ...kws.map((k) => ({ k }))]) {
       const items = await cachedRun(tx, jobId, cfg, "tiktok_search", JSON.stringify(q), async (cap) => {
         const raw = await runActor(ACTORS.tiktok_search, inputs.tiktok_search({ hashtags: "h" in q ? [q.h!] : [], keywords: "k" in q ? [q.k!] : [], perQuery: per, region: cfg.region }), { maxItems: per, maxChargeUsd: cap });
@@ -69,7 +70,7 @@ export async function harvestVideos(tx: Tx, jobId: string, cfg: ResearchConfig):
     }
   }
   if (cfg.platforms.includes("instagram")) {
-    if (!apifyConfigured()) skipped.push("instagram (APIFY_TOKEN kosong)");
+    if (!(await apifyConfigured())) skipped.push("instagram (token Apify belum diisi di Pusat Kendali)");
     else for (const h of tags) {
       const items = await cachedRun(tx, jobId, cfg, "instagram_hashtag", h, async (cap) => {
         const raw = await runActor(ACTORS.instagram_hashtag, inputs.instagram_hashtag({ hashtags: [h], perQuery: per }), { maxItems: per, maxChargeUsd: cap });
@@ -79,7 +80,7 @@ export async function harvestVideos(tx: Tx, jobId: string, cfg: ResearchConfig):
     }
   }
   if (cfg.platforms.includes("youtube")) {
-    if (!youtubeConfigured()) skipped.push("youtube (YOUTUBE_API_KEY kosong)");
+    if (!(await youtubeConfigured())) skipped.push("youtube (key YouTube belum diisi di Pusat Kendali)");
     else for (const k of [...kws, ...tags].slice(0, 6)) {
       const items = await cachedRun(tx, jobId, cfg, "youtube_shorts", k, async () => ({ items: await searchShorts(k, { max: per, region: cfg.region }), estUsd: 0 }));
       out.push(...items);
@@ -89,7 +90,7 @@ export async function harvestVideos(tx: Tx, jobId: string, cfg: ResearchConfig):
 }
 
 export async function harvestComments(tx: Tx, jobId: string, cfg: ResearchConfig, posts: VideoItem[]): Promise<CommentItem[]> {
-  if (!apifyConfigured()) return [];
+  if (!(await apifyConfigured())) return [];
   const per = Math.max(10, Math.min(cfg.comments_per_post, 100));
   const out: CommentItem[] = [];
   for (const platform of ["tiktok", "instagram"] as const) {

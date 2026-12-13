@@ -1,6 +1,8 @@
 -- Tenant isolation tests. Run after migrations. Any failure raises an exception.
 \set ON_ERROR_STOP on
 insert into auth.users values ('11111111-1111-1111-1111-111111111111','a@x'), ('22222222-2222-2222-2222-222222222222','b@x');
+-- Only platform admins create tenants (20261214000015); both test users act as admins here.
+insert into app.platform_admins(user_id) values ('11111111-1111-1111-1111-111111111111'), ('22222222-2222-2222-2222-222222222222');
 
 -- user A creates tenant A, user B creates tenant B
 set role authenticated;

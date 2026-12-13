@@ -5,10 +5,11 @@ import { runAgent, loadTenantContext } from "@/lib/agents/run";
 import { dailySlots } from "@/lib/agents/slots";
 import { chunkText, normalizeForQuote } from "@/lib/kb/chunk";
 import { createAvatarVideo, getVideo } from "@/lib/video/heygen";
-import { IMAGE_MODEL, IMAGE_USD, getTask, submitImage, usdToIdr } from "@/lib/media/gateway";
+import { IMAGE_USD, getTask, imageModel, submitImage, usdToIdr } from "@/lib/media/gateway";
 import { persistFromUrl } from "@/lib/media/store";
 import { VISUAL_FORMATS, aspectFor, visualPrompts } from "@/lib/media/prompts";
-import { submitTextVideo, VIDEO_MODEL, VIDEO_USD } from "@/lib/video/apimart";
+import { submitTextVideo, videoModel, VIDEO_USD } from "@/lib/video/apimart";
+import { employeeIdForRun } from "@/lib/workforce/catalog";
 import { attributionCode, utmUrl, waLink, zonedToUtc } from "@/lib/publish/attribution";
 import { enqueue } from "./queue";
 import { harvestComments, harvestVideos } from "@/lib/research/harvest";
@@ -263,7 +264,7 @@ function videoPrompt(p: { brief: string; hook: string; voiceover: string }) {
 
 async function startTextVideo(tx: Tx, ctx: { raw: Record<string, unknown> }, itemId: string, prompt: string) {
   const v = (ctx.raw.video ?? {}) as VideoCfg;
-  const model = v.model || VIDEO_MODEL;
+  const model = v.model || videoModel();
   const resolution = v.resolution ?? "720p";
   const { taskId } = await submitTextVideo({ prompt, model, resolution, aspectRatio: "9:16" });
   const [asset] = await tx`insert into public.assets (tenant_id, content_item_id, kind, provider, provider_job_id, status, meta)
@@ -315,7 +316,7 @@ const render_visuals: Handler = async (tx, job) => {
     const taskId = await submitImage(prompts[i], aspectFor(item.format));
     await tx`insert into public.assets (tenant_id, content_item_id, kind, provider, provider_job_id, status, position, meta)
              values (app.current_tenant(), ${id}, ${kind}, 'apimart', ${taskId}, 'rendering', ${i},
-                     ${tx.json({ prompt: prompts[i], model: IMAGE_MODEL, revision: item.revision })})`;
+                     ${tx.json({ prompt: prompts[i], model: imageModel(), revision: item.revision })})`;
   }
   await enqueue(tx, "media_poll", { item_id: id, n: 0 }, 20);
   return { images: prompts.length };
@@ -345,8 +346,8 @@ const media_poll: Handler = async (tx, job) => {
     await tx`update public.assets set status = 'ready', url = ${r.urls[0]}, storage_path = ${path}, expires_at = ${expires},
              meta = meta || ${tx.json(storeError ? { store_error: storeError } : {})} where id = ${a.id}`;
     const usd = r.costUsd ?? IMAGE_USD;
-    await tx`insert into public.agent_runs (tenant_id, job_id, agent, model, input_tokens, output_tokens, cost_usd, cost_idr, duration_ms, ok, error)
-             values (app.current_tenant(), ${job.id}, 'image_render', ${"apimart:" + IMAGE_MODEL}, 0, 0, ${usd}, ${usdToIdr(usd)}, 0, true, null)`;
+    await tx`insert into public.agent_runs (tenant_id, job_id, agent, employee_id, model, input_tokens, output_tokens, cost_usd, cost_idr, duration_ms, ok, error)
+             values (app.current_tenant(), ${job.id}, 'image_render', ${employeeIdForRun("image_render")}, ${"apimart:" + imageModel()}, 0, 0, ${usd}, ${usdToIdr(usd)}, 0, true, null)`;
     ready++;
   }
   if (pending && n < 40) {
@@ -401,8 +402,8 @@ const video_poll: Handler = async (tx, job) => {
       await tx`update public.assets set status = 'ready', url = ${r.videoUrl}, storage_path = ${path}, expires_at = ${expires},
                meta = meta || ${tx.json(storeError ? { store_error: storeError } : {})} where id = ${assetId}`;
       const usd = r.costUsd ?? VIDEO_USD;
-      await tx`insert into public.agent_runs (tenant_id, job_id, agent, model, input_tokens, output_tokens, cost_usd, cost_idr, duration_ms, ok, error)
-               values (app.current_tenant(), ${job.id}, 'video_render', ${"apimart:" + String(asset.meta?.model ?? VIDEO_MODEL)}, 0, 0, ${usd}, ${usdToIdr(usd)}, 0, true, null)`;
+      await tx`insert into public.agent_runs (tenant_id, job_id, agent, employee_id, model, input_tokens, output_tokens, cost_usd, cost_idr, duration_ms, ok, error)
+               values (app.current_tenant(), ${job.id}, 'video_render', ${employeeIdForRun("video_render")}, ${"apimart:" + String(asset.meta?.model ?? videoModel())}, 0, 0, ${usd}, ${usdToIdr(usd)}, 0, true, null)`;
     } else {
       await tx`update public.assets set status='ready', url=${st.videoUrl ?? null}, subtitle_url=${st.subtitleUrl ?? null} where id=${assetId}`;
     }

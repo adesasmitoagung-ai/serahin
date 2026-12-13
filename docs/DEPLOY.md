@@ -62,3 +62,13 @@ Migrasi `20261214000014_media_persist_sweep.sql` menjadwalkan `media-persist-swe
 4. Riset: jalankan riset buku → sinyal muncul. Rencana: buat rencana 1 hari → item masuk Approval.
 5. Approve 1 video → Produksi status `rendering` → `ready` (HeyGen) → Jadwal: kode `FFI-..-001` + export CSV.
 6. Dashboard: cek biaya AI per konten dan tidak ada job `failed`.
+
+## Pusat Kendali (dashboard owner)
+
+Migrasi `20261214000015_platform_admin_keys.sql` dan `20261214000016_owner_console_credits_requests.sql`:
+
+1. Terapkan keduanya (urut). `000015` menjadikan satu-satunya akun yang sudah ada sebagai super-admin; akun lain tidak melihat `/admin` (404).
+2. Setelah itu kunci provider diisi di Pusat Kendali → Provider & kunci (disimpan di Supabase Vault). Env Vercel tetap jadi cadangan.
+3. Harga kredit (Rp per kredit, markup teks, kredit per gambar/video) dan jatah kredit per tenant diatur di Pusat Kendali → Kredit & pemakaian. Angka awal adalah usulan cetak biru.
+4. Arahan dan model tiap karyawan AI diubah di Pusat Kendali → Karyawan AI → nama karyawan. Setiap simpan membuat versi baru; versi lama bisa dipulihkan.
+5. Pengaturan tenant tidak lagi memuat kuota, routing AI, AI Twin, dan riset otomatis; database menolak perubahan itu dari non-admin.

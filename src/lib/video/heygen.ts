@@ -1,8 +1,15 @@
 import "server-only";
 import { env } from "@/lib/env";
+import { getSecret } from "@/lib/secrets";
 
 /** HeyGen API v3 (v1/v2 reached end of support on 31 Oct 2026). */
 const BASE = process.env.HEYGEN_BASE_URL ?? "https://api.heygen.com";
+
+async function heygenKey() {
+  const k = await getSecret("HEYGEN_API_KEY");
+  if (!k) throw new Error("Key HeyGen belum diisi di Pusat Kendali serahin.");
+  return k;
+}
 
 export async function createAvatarVideo(input: {
   avatarId: string;
@@ -15,7 +22,7 @@ export async function createAvatarVideo(input: {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      "x-api-key": env.heygenKey(),
+      "x-api-key": await heygenKey(),
       "idempotency-key": `asset-${input.callbackId}`,
     },
     body: JSON.stringify({
@@ -41,7 +48,7 @@ export type HeygenStatus = { status: "pending" | "ready" | "failed"; videoUrl?: 
 
 export async function getVideo(videoId: string): Promise<HeygenStatus> {
   const res = await fetch(`${BASE}/v3/videos/${encodeURIComponent(videoId)}`, {
-    headers: { "x-api-key": env.heygenKey() },
+    headers: { "x-api-key": await heygenKey() },
     signal: AbortSignal.timeout(30_000),
   });
   const body = await res.json().catch(() => ({}));

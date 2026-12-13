@@ -10,4 +10,4 @@ trap '"$bin/pg_ctl" -D "$dir" stop >/dev/null; rm -rf "$dir"' EXIT
 psql() { command psql -h "$dir" -p $port -U postgres -d postgres -v ON_ERROR_STOP=1 -q "$@"; }
 psql -f "$here/00_local_shim.sql"
 for f in "$here"/../migrations/*.sql; do echo "migrate: $(basename "$f")"; psql -f "$f"; done
-psql -f "$here/10_isolation_test.sql"
+for t in "$here"/[1-9]*_test.sql; do echo "test: $(basename "$t")"; psql -f "$t"; done
