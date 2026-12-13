@@ -9,12 +9,8 @@ const ROLE_LABEL: Record<string, string> = { owner: "Pemilik", admin: "Admin", e
 const FIELDS: [string, string][] = [
   ["voice", "Suara & aturan (tone, pillars, audience, forbidden)"],
   ["offer", "Offer & CTA (buy_url, wa_number, price, promo_code)"],
-  ["quotas", "Kuota harian (video per platform, carousel, image, story)"],
   ["slots", "Jam tayang per platform (HH:MM)"],
-  ["avatar", "AI Twin HeyGen (avatar_id, voice_id)"],
   ["approval_policy", "Kebijakan approval (max_pending)"],
-  ["ai", "Routing AI per tenant (default, agents)"],
-  ["research", "Riset otomatis Apify/YouTube (enabled, hashtags, keywords, budget Rp/bulan)"],
 ];
 
 export default async function Pengaturan({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ e?: string; ok?: string }> }) {
@@ -77,7 +73,7 @@ export default async function Pengaturan({ params, searchParams }: { params: Pro
       </section>
       <details className="card">
       <summary className="cursor-pointer font-semibold">Pengaturan lanjutan (operator)</summary>
-      <p className="mt-2 text-sm text-[var(--ink-3)]">Kode pipeline sama untuk semua klien. Yang membedakan hanya konfigurasi ini.</p>
+      <p className="mt-2 text-sm text-[var(--ink-3)]">Kode pipeline sama untuk semua klien. Yang membedakan hanya konfigurasi ini. Kuota, model AI, AI Twin, dan riset otomatis diatur tim serahin.</p>
       <form action={saveConfig.bind(null, slug)} className="mt-4 grid gap-4 md:grid-cols-2">
         {FIELDS.map(([k, label]) => (
           <label key={k} className="label card">

@@ -22,7 +22,7 @@ export async function proxy(request: NextRequest) {
   const user = data?.claims?.sub ?? null;
   const path = request.nextUrl.pathname;
   // "/" is the public landing page for visitors who are not signed in.
-  if (!user && (path.startsWith("/t/") || path.startsWith("/onboarding"))) {
+  if (!user && (path.startsWith("/t/") || path.startsWith("/onboarding") || path.startsWith("/admin"))) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
   return response;

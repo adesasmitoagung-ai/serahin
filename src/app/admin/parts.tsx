@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { rupiah } from "@/lib/admin/auth";
+import { credits, rupiah } from "@/lib/admin/auth";
 import { keySource, type ProviderKey } from "@/lib/secrets";
 
 export type TenantRow = {
@@ -11,6 +11,11 @@ export type KeyRow = {
   last_test_at: string | null; last_test_ok: boolean | null; last_error: string | null;
 };
 export type CostRow = { provider: string; runs_month: number; failed_month: number; cost_idr_month: number; cost_idr_30d: number };
+export type CreditRow = {
+  tenant_id: string; quota: number | null; credits_month: number; credits_text: number; credits_research: number;
+  credits_image: number; credits_video: number; cost_idr_month: number; value_idr_month: number;
+};
+export type EmployeeUsage = { employee_id: string; hired: number; trial: number; runs_30d: number; failed_30d: number; cost_idr_30d: number; credits_30d: number };
 export type HealthRow = { tenant_id: string; tenant_name: string; failed_7d: number; stuck: number; last_error: string | null };
 
 /** Providers as the owner console lists them, with the key(s) each one needs. */
@@ -36,15 +41,51 @@ export function keyStatus(keys: KeyRow[], names: ProviderKey[]): { text: string;
 const TONE = { ok: "text-[#0F766E]", warn: "text-[#B45309]", bad: "text-red-700" };
 export const toneClass = (t: keyof typeof TONE) => TONE[t];
 
-export function Stat({ label, value, note, tone }: { label: string; value: string; note?: string; tone?: keyof typeof TONE }) {
+export function Stat({ label, value, note, tone, children }: { label: string; value: string; note?: string; tone?: keyof typeof TONE; children?: React.ReactNode }) {
   return (
-    <div className="card">
-      <p className="text-[13px] text-[var(--ink-3)]">{label}</p>
-      <p className={`mt-1.5 text-[28px] font-semibold leading-tight ${tone ? TONE[tone] : ""}`}>{value}</p>
-      {note && <p className="mt-1 text-xs text-[var(--ink-3)]">{note}</p>}
+    <div className="rounded-2xl border border-[var(--brand-line)] bg-white p-5 shadow-[0_1px_2px_rgba(16,40,32,.04)]">
+      <p className="text-[12.5px] font-medium text-[var(--ink-3)]">{label}</p>
+      <p className={`mt-2 text-[28px] font-semibold leading-none tracking-tight tabular-nums ${tone ? TONE[tone] : ""}`}>{value}</p>
+      {children}
+      {note && <p className="mt-2 text-xs leading-snug text-[var(--ink-3)]">{note}</p>}
     </div>
   );
 }
+
+export function PageHeader({ eyebrow, title, intro, action }: { eyebrow?: string; title: string; intro?: React.ReactNode; action?: React.ReactNode }) {
+  return (
+    <header className="flex flex-wrap items-end justify-between gap-4">
+      <div className="max-w-3xl">
+        {eyebrow && <p className="text-[12.5px] font-medium text-[var(--ink-3)]">{eyebrow}</p>}
+        <h1 className="mt-1 text-[30px] font-semibold leading-tight tracking-tight md:text-[34px]">{title}</h1>
+        {intro && <p className="mt-1.5 text-sm leading-relaxed text-[var(--ink-3)]">{intro}</p>}
+      </div>
+      {action}
+    </header>
+  );
+}
+
+export function Progress({ value, max, className = "" }: { value: number; max: number | null; className?: string }) {
+  if (!max) return null;
+  const pct = Math.min(100, Math.round((value / max) * 100));
+  const color = pct >= 90 ? "bg-red-600" : pct >= 75 ? "bg-[#D97706]" : "bg-[var(--brand)]";
+  return (
+    <div className={`h-1.5 w-full overflow-hidden rounded-full bg-[#EEF0EE] ${className}`} role="meter" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+      <div className={`h-full rounded-full ${color}`} style={{ width: `${pct}%` }} />
+    </div>
+  );
+}
+
+const PILL = {
+  teal: "bg-[#E6F2F0] text-[#115E59]", amber: "bg-[#FEF3C7] text-[#92400E]", gray: "bg-[#EEF0EE] text-[#55605B]",
+  red: "bg-red-50 text-red-700", blue: "bg-[#E7F0FB] text-[#1D4E89]", violet: "bg-[#F1EBFB] text-[#5B33A6]",
+};
+export function Pill({ tone = "gray", children }: { tone?: keyof typeof PILL; children: React.ReactNode }) {
+  return <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${PILL[tone]}`}>{children}</span>;
+}
+
+export const ErrorNote = ({ error }: { error?: { message: string } | null }) =>
+  error ? <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error.message}</p> : null;
 
 export function Section({ title, aside, children }: { title: string; aside?: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -69,28 +110,34 @@ export const tableWrap = "overflow-x-auto rounded-xl border border-[var(--brand-
 export const th = TH;
 export const td = "px-3.5 py-3 border-t border-[#EEF0EE] align-middle";
 
-export function TenantTable({ rows }: { rows: TenantRow[] }) {
+export function TenantTable({ rows, creditRows = [] }: { rows: TenantRow[]; creditRows?: CreditRow[] }) {
   return (
     <div className={tableWrap}>
       <table className="w-full text-sm">
         <thead><tr>
-          <th className={TH}>Tenant</th><th className={TH}>Karyawan AI aktif</th><th className={TH}>Tagihan / bln</th>
-          <th className={TH}>Biaya AI / bln</th><th className={TH}>Margin</th><th className={TH}>Pemakaian</th><th className={TH}>Status</th>
+          <th className={TH}>Tenant</th><th className={TH}>Karyawan AI</th><th className={TH}>Kredit bulan ini</th>
+          <th className={TH}>Biaya AI / bln</th><th className={TH}>Margin est.</th><th className={TH}>Kerja 30 hari</th><th className={TH}>Status</th>
         </tr></thead>
         <tbody>
           {rows.map((t) => {
             const s = tenantStatus(t);
+            const c = creditRows.find((x) => x.tenant_id === t.id);
+            const used = Number(c?.credits_month ?? 0);
+            const margin = Number(c?.value_idr_month ?? 0) - Number(t.cost_idr_month);
             return (
               <tr key={t.id} className="hover:bg-[#FAFBFA]">
                 <th scope="row" className={`${td} font-normal`}>
-                  <Link href={`/admin/tenant/${t.id}`} className="font-semibold text-[var(--brand)] hover:underline">{t.name}</Link>
+                  <Link href={`/admin/tenant/${t.id}`} className="font-semibold text-[var(--ink)] hover:text-[var(--brand)]">{t.name}</Link>
                   <div className="text-xs text-[var(--ink-3)]">{t.slug} · {t.members} anggota tim</div>
                 </th>
                 <td className={td}>{t.employees_active}</td>
-                <td className={`${td} text-[var(--ink-3)]`}>tahap 2</td>
-                <td className={td}>{rupiah(t.cost_idr_month)}</td>
-                <td className={`${td} text-[var(--ink-3)]`}>tahap 2</td>
-                <td className={td}>{t.runs_30d} kerja / 30 hari</td>
+                <td className={`${td} min-w-[150px]`}>
+                  <div className="tabular-nums">{credits(used)}{c?.quota ? <span className="text-[var(--ink-3)]"> / {credits(c.quota)}</span> : <span className="text-xs text-[var(--ink-3)]"> · jatah belum diatur</span>}</div>
+                  <Progress value={used} max={c?.quota ?? null} className="mt-1.5" />
+                </td>
+                <td className={`${td} tabular-nums`}>{rupiah(t.cost_idr_month)}</td>
+                <td className={`${td} tabular-nums ${margin < 0 ? "text-red-700" : "text-[#0F766E]"}`}>{c ? rupiah(margin) : "-"}</td>
+                <td className={`${td} tabular-nums`}>{t.runs_30d}</td>
                 <td className={td}><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${s.cls}`}>{s.text}</span></td>
               </tr>
             );

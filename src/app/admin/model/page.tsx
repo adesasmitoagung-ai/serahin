@@ -3,7 +3,7 @@ import { ActionForm } from "@/components/action-form";
 import type { PlatformSetting } from "@/lib/secrets";
 import { savePlatformSetting } from "../actions";
 
-type Row = { name: PlatformSetting; label: string; purpose: string; value: string | null; updated_at: string | null };
+type Row = { name: PlatformSetting; label: string; purpose: string; value: string | null; updated_at: string | null; category?: string };
 
 /** What runs when neither Pusat Kendali nor env sets a value (mirrors the code defaults). */
 const CODE_DEFAULT: Record<PlatformSetting, string> = {
@@ -18,7 +18,8 @@ const CODE_DEFAULT: Record<PlatformSetting, string> = {
 export default async function ModelBawaan() {
   const { supabase } = await requireAdmin();
   const { data, error } = await supabase.rpc("admin_platform_settings");
-  const rows = (data ?? []) as Row[];
+  // Credit prices live on the Kredit page; only model routes belong here.
+  const rows = ((data ?? []) as Row[]).filter((r) => r.category !== "kredit" && r.name in CODE_DEFAULT);
   return (
     <>
       <div>

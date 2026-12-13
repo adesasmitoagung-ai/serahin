@@ -28,6 +28,28 @@ function extractJson(text: string): unknown {
   }
 }
 
+type Override = { scope: "global" | "tenant"; instructions: string; model_route: string | null };
+
+/**
+ * Live settings the owner set for this AI employee in Pusat Kendali (latest global version, then the
+ * tenant's own). Read inside a savepoint so a database without the migration keeps working.
+ */
+export async function employeeOverrides(tx: Tx, employeeId: string | null): Promise<Override[]> {
+  if (!employeeId) return [];
+  try {
+    const rows = await tx.savepoint((sp) => sp<Override[]>`select scope, instructions, model_route from app.employee_overrides(${employeeId})`);
+    return [...rows].sort((a, b) => (a.scope === b.scope ? 0 : a.scope === "global" ? -1 : 1));
+  } catch {
+    return [];
+  }
+}
+
+/** Extra instructions appended to the agent's own prompt; the tenant's text comes last so it wins. */
+export function withOverrides(system: string, overrides: Override[]): string {
+  const extra = overrides.map((o) => o.instructions.trim()).filter(Boolean);
+  return extra.length ? `${system}\n\nArahan tambahan dari tim serahin (wajib diikuti, tetap patuhi skema JSON):\n${extra.map((e) => `- ${e}`).join("\n")}` : system;
+}
+
 /**
  * Run one agent: build prompt, call the gateway (with fallback), validate the JSON
  * contract (one repair retry), and log tokens + cost in agent_runs.
@@ -41,9 +63,14 @@ export async function runAgent<N extends AgentName>(
   const def = agents[name];
   const ctx = await loadTenantContext(tx);
   await loadPlatformConfig();
-  const routes = routesFor(name, def.tier, ctx.ai as never);
+  const employeeId = employeeIdForRun(name);
+  const overrides = await employeeOverrides(tx, employeeId);
+  // Model set for this employee in Pusat Kendali goes first; tenant override beats global.
+  const liveRoute = overrides.findLast((o) => o.model_route)?.model_route ?? null;
+  const base = routesFor(name, def.tier, ctx.ai as never);
+  const routes = liveRoute ? [liveRoute, ...base.filter((r) => r !== liveRoute)] : base;
   const messages: { role: "system" | "user" | "assistant"; content: string }[] = [
-    { role: "system", content: def.system(ctx) },
+    { role: "system", content: withOverrides(def.system(ctx), overrides) },
     { role: "user", content: userPrompt },
   ];
   const started = Date.now();
@@ -60,7 +87,7 @@ export async function runAgent<N extends AgentName>(
     if (parsed && !parsed.success) lastErr = z.prettifyError(parsed.error).slice(0, 1500);
     await tx`
       insert into public.agent_runs (tenant_id, job_id, agent, employee_id, model, input_tokens, output_tokens, cost_usd, cost_idr, duration_ms, ok, error)
-      values (app.current_tenant(), ${jobId}, ${name}, ${employeeIdForRun(name)}, ${res.route}, ${res.inputTokens}, ${res.outputTokens},
+      values (app.current_tenant(), ${jobId}, ${name}, ${employeeId}, ${res.route}, ${res.inputTokens}, ${res.outputTokens},
               ${res.costUsd}, ${res.costIdr}, ${Date.now() - started}, ${ok}, ${ok ? null : lastErr})`;
     if (ok) return parsed!.data as z.infer<(typeof agents)[N]["schema"]>;
     // Never send an empty assistant turn: Bedrock-backed models reject empty text blocks.
