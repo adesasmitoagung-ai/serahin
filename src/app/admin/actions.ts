@@ -22,7 +22,7 @@ export async function saveProviderKey(name: string, _prev: State, fd: FormData):
   // Check right away so a typo shows up now, not when a tenant's job fails.
   const t = await testProviderKey(name, value);
   await supabase.rpc("admin_record_provider_test", { p_name: name, p_ok: t.ok, p_error: t.error });
-  revalidatePath("/admin/provider");
+  revalidatePath("/admin/integrasi");
   return t.ok ? done(true, "Tersimpan dan lolos tes.") : done(false, `Tersimpan, tapi tes gagal: ${t.error}`);
 }
 
@@ -33,7 +33,7 @@ export async function testProviderKeyNow(name: string): Promise<void> {
   const key = await getSecret(name);
   const t = key ? await testProviderKey(name, key) : { ok: false, error: "Belum diisi." };
   await supabase.rpc("admin_record_provider_test", { p_name: name, p_ok: t.ok, p_error: t.error });
-  revalidatePath("/admin/provider");
+  revalidatePath("/admin/integrasi");
 }
 
 export async function clearProviderKey(name: string): Promise<void> {
@@ -41,7 +41,7 @@ export async function clearProviderKey(name: string): Promise<void> {
   if (!isKey(name)) return;
   await supabase.rpc("admin_clear_provider_key", { p_name: name });
   await loadPlatformConfig(true);
-  revalidatePath("/admin/provider");
+  revalidatePath("/admin/integrasi");
 }
 
 const ROUTE = /^(apimart|sumopod|openrouter):[\w.\-/]{2,80}$/;
@@ -85,6 +85,18 @@ export async function saveTenantConfig(tenantId: string, _prev: State, fd: FormD
   if (error) return done(false, error.message);
   revalidatePath(`/admin/tenant/${tenantId}`);
   return done(true, "Tersimpan.");
+}
+
+/** Which engine renders this tenant's AI videos. APIMart is the default; SnapGen costs more per clip. */
+export async function saveTenantVideo(tenantId: string, _prev: State, fd: FormData): Promise<State> {
+  const { supabase } = await requireAdmin();
+  const provider = String(fd.get("provider") ?? "apimart");
+  const resolution = String(fd.get("resolution") ?? "720p");
+  const model = String(fd.get("model") ?? "").trim();
+  const { error } = await supabase.rpc("admin_set_tenant_video", { p_tenant: tenantId, p_provider: provider, p_model: model || null, p_resolution: resolution });
+  if (error) return done(false, error.message);
+  revalidatePath(`/admin/tenant/${tenantId}`);
+  return done(true, provider === "snapgen" ? "Tersimpan. Video berikutnya tenant ini dibuat lewat SnapGen." : "Tersimpan. Video tenant ini lewat APIMart.");
 }
 
 export async function createTenant(fd: FormData): Promise<void> {

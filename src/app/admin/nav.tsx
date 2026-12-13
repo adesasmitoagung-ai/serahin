@@ -11,7 +11,7 @@ const MENU: { href: string; label: string; icon: string; exact?: boolean; badge?
   { href: "/admin/kredit", label: "Kredit & pemakaian", icon: "M12 3v18M17 7H9.5a2.5 2.5 0 0 0 0 5h5a2.5 2.5 0 0 1 0 5H6" },
   { href: "/admin/karyawan", label: "Karyawan AI", icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0", exact: true },
   { href: "/admin/analisa-video", label: "Analisa video", icon: "M4 5h16v14H4zM10 9l5 3-5 3z" },
-  { href: "/admin/provider", label: "Provider & kunci", icon: "M15 7a4 4 0 1 1-3.9 5H8v3H5v-3H3V9h8.1A4 4 0 0 1 15 7z" },
+  { href: "/admin/integrasi", label: "Integrasi", icon: "M15 7a4 4 0 1 1-3.9 5H8v3H5v-3H3V9h8.1A4 4 0 0 1 15 7z" },
   { href: "/admin/model", label: "Model bawaan", icon: "M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5" },
   { href: "/admin/permintaan", label: "Permintaan perubahan", icon: "M4 5h16v11H8l-4 4z", badge: "requests" },
 ];

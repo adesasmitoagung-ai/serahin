@@ -14,6 +14,7 @@ export const PROVIDER_KEYS = [
   "APIFY_TOKEN",
   "YOUTUBE_API_KEY",
   "HEYGEN_API_KEY",
+  "SNAPGEN_API_KEY",
   "SUPABASE_SECRET_KEY",
 ] as const;
 export type ProviderKey = (typeof PROVIDER_KEYS)[number];

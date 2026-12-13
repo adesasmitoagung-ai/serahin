@@ -24,6 +24,7 @@ export const PROVIDERS: { id: string; label: string; use: string; keys: Provider
   { id: "sumopod", label: "SumoPod", use: "Cadangan otomatis", keys: ["SUMOPOD_API_KEY"] },
   { id: "openrouter", label: "OpenRouter", use: "Opsi ketiga", keys: ["OPENROUTER_API_KEY"] },
   { id: "heygen", label: "HeyGen", use: "Video AI Twin", keys: ["HEYGEN_API_KEY"] },
+  { id: "snapgen", label: "SnapGen", use: "Video AI opsional (Seedance 2.0) per tenant", keys: ["SNAPGEN_API_KEY"] },
   { id: "apify", label: "Apify", use: "Riset konten viral TikTok dan Instagram", keys: ["APIFY_TOKEN"] },
   { id: "youtube", label: "YouTube Data API", use: "Riset Shorts", keys: ["YOUTUBE_API_KEY"] },
   { id: "supabase", label: "Supabase Storage", use: "Simpan gambar dan video permanen", keys: ["SUPABASE_SECRET_KEY"] },
