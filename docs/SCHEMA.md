@@ -1,0 +1,93 @@
+# Ringkasan skema database serahin.ai
+
+Ringkasan dari `supabase/migrations/` sampai `20261214000019`. Sumber kebenaran tetap file migrasi; perbarui
+dokumen ini di PR yang sama setiap kali menambah tabel, kolom penting, atau RPC. Semua 19 migrasi sudah
+diterapkan di produksi (dicek 15 Des 2026, dicocokkan berdasarkan nama).
+
+## Model keamanan
+
+| Siapa | Cara masuk | Yang terlihat |
+| --- | --- | --- |
+| Anggota tenant | Supabase Auth (magic link), role `authenticated` | Baris dengan `app.is_member(tenant_id)`; hapus/approval butuh `app.has_role(tenant_id, …)` (owner, admin, editor, approver) |
+| Worker | Role Postgres `agent_runtime` lewat `AGENT_DATABASE_URL` | Hanya baris `tenant_id = app.current_tenant()` (diset per transaksi lewat `set local app.tenant_id`); SELECT/INSERT/UPDATE, tanpa DELETE |
+| Super-admin platform | `authenticated` + baris di `app.platform_admins` | Pusat Kendali; semua RPC `admin_*` memanggil `app.assert_platform_admin()` |
+| Anonim | Hanya RPC publik acara (`event_public`, `event_rsvp`) | Tidak ada tabel |
+
+Fungsi pembantu: `app.is_member`, `app.has_role`, `app.current_tenant`, `app.is_platform_admin`
+(juga `public.is_platform_admin`), `app.assert_platform_admin`, `app.verify_cron_token` (token cron di Vault),
+`app.touch_updated_at`.
+
+## Tabel per tenant (semuanya punya `tenant_id` + RLS)
+
+### Inti dan konfigurasi
+| Tabel | Isi | Migrasi |
+| --- | --- | --- |
+| `tenants` | `slug` (URL), `name`, `code_prefix` (kode atribusi, mis. `FFI`) | 001 |
+| `memberships` | user ↔ tenant + `role` | 001 |
+| `tenant_config` | jsonb: `voice`, `offer`, `approval_policy`, `quotas`, `slots`, `avatar`, `ai`, `branding`, `research` (hashtag, kata kunci, anggaran riset otomatis), `video` (mesin video: provider, model, resolusi) | 001, 004, 007, 013 |
+| `tenant_employees` | Karyawan AI yang direkrut per tenant (`employee_id`, `status`, `quota`, masa berlaku). Worker menolak job karyawan yang tidak aktif (`app.employee_active`) | 011 |
+| `tenant_limits` | Batas biaya bulanan dan `monthly_credit_quota` (hanya super-admin yang menulis) | 015, 016 |
+| `tenant_invites` | Undangan anggota tim lewat email (`accept_invites()`) | 008 |
+| `channels` | Akun sosial/WA tenant; `token_ref` hanya penunjuk ke Vault | 001 |
+| `counters` | Penomoran per tenant (`app.next_counter`) | 001 |
+
+### Pengetahuan dan riset
+| Tabel | Isi | Migrasi |
+| --- | --- | --- |
+| `kb_documents`, `kb_chunks` | Dokumen pengetahuan dan potongan ber-embedding (pgvector 1536, HNSW). Pencarian: `app.match_kb_chunks` | 001 |
+| `signals` | Bahan ide dari buku, format viral, percakapan | 001 |
+| `research_cache` | Cache 24 jam hasil Apify/YouTube per kueri, dengan biaya | 004 |
+| `intake_answers` | Jawaban kuesioner onboarding per pertanyaan | 008 |
+| `playbook_progress` | Centang langkah playbook peluncuran | 008 |
+
+### Konten dan produksi
+| Tabel | Isi | Migrasi |
+| --- | --- | --- |
+| `content_items` | Satu konten: tanggal, `format` (`video_avatar`, `video_ai`, `video_quote`, `carousel`, `image`, `story`), status alur dari `idea` sampai `published`, naskah dan hasil QC (jsonb) | 001, 013 |
+| `approvals` | Keputusan approve/reject manusia | 001 |
+| `assets` | File hasil produksi; `provider` (`heygen`, `snapgen`, `apimart`, `manual`), `position` (urutan slide), `storage_path` setelah disalin permanen, `expires_at` link provider | 001, 012 |
+| `publications` | Jadwal tayang per platform, `attribution_code` unik (mis. `FFI-TT-012`), UTM, metrik | 001 |
+| `briefs` | Brief dari tim untuk agent | 007 |
+| `agent_outputs` | Hasil kerja agent yang bukan konten (laporan, kit) | 009 |
+
+### Audiens dan penjualan
+| Tabel | Isi | Migrasi |
+| --- | --- | --- |
+| `contacts` | Pembaca, peserta acara, lead. Kolom lead: `stage` (cold/warm/hot/customer), `score`, `next_action`, `reply_draft`, `stage_by` | 008, 010 |
+| `lead_messages` | Riwayat chat per lead (ditempel atau impor) | 010 |
+
+### Antrian dan biaya
+| Tabel | Isi | Migrasi |
+| --- | --- | --- |
+| `jobs` | Antrian worker (`kind`, `payload`, `status`, percobaan, `run_after`). Klaim: `app.claim_jobs` | 001 |
+| `agent_runs` | Log setiap panggilan model/provider: token, `cost_usd`, `cost_idr`, `employee_id`, status | 001, 015 |
+
+## Tabel platform (bukan milik tenant)
+
+| Tabel | Isi | Migrasi |
+| --- | --- | --- |
+| `app.platform_admins` | Daftar super-admin | 015 |
+| `app.provider_keys` | Slot kunci provider (nilai di Supabase Vault lewat `vault_id`), status tes terakhir. Dibaca worker lewat `app.provider_secrets()` | 015, 018, 019 |
+| `app.platform_settings` | Rute model, model media, harga kredit (`CREDIT_PRICE_IDR`, `CREDIT_TEXT_MARKUP`, `CREDIT_PER_IMAGE`, `CREDIT_PER_VIDEO`) | 015, 016 |
+| `change_requests` | Permintaan perubahan tampilan/fitur dari Pusat Kendali (+ bucket privat `platform-requests`) | 016 |
+| `employee_versions` | Arahan dan model karyawan AI per versi (global atau per tenant), append-only; dibaca lewat `app.employee_overrides()` | 016 |
+| `video_analyses`, `video_insights` | Analisa link video dan ide turunannya; worker hanya lewat fungsi `app.claim_video_analysis`, `app.finish_video_analysis`, `app.fail_video_analysis` | 017 |
+
+## RPC penting
+
+- Tenant: `create_tenant`, `accept_invites`, `tenant_credit_status`, acara (`event_public` dan `event_rsvp` untuk publik, `event_checkin` untuk anggota).
+- Pusat Kendali (`admin_*`): kunci (`admin_provider_keys`, `admin_set_provider_key`, `admin_clear_provider_key`,
+  `admin_record_provider_test`), tenant (`admin_tenants`, `admin_tenant_usage`, `admin_tenant_config`,
+  `admin_set_tenant_config`, `admin_tenant_video`, `admin_set_tenant_video`, `admin_tenant_options`), kredit
+  (`admin_tenant_credits`, `admin_set_tenant_credit_quota`, `admin_platform_settings`, `admin_set_platform_setting`),
+  karyawan (`admin_employee_usage`, `admin_save_employee_version`, `admin_employee_runs`, `admin_employee_hires`),
+  analisa video (`admin_set_video_insight_status`, `admin_apply_video_insight_kb`), kesehatan (`admin_health`,
+  `admin_provider_costs`).
+- Kredit: `app.credit_rates`, `app.run_credits`, `app.run_kind`, `app.tenant_cost_status`.
+
+## Storage dan jadwal
+
+- Bucket privat `tenant-files`: objek di `<tenant_id>/…`, kebijakan memeriksa keanggotaan folder.
+- Bucket privat `platform-requests`: screenshot permintaan perubahan, hanya super-admin.
+- pg_cron: `serahin-worker` tiap menit (memanggil `/api/worker`, dipasang manual, lihat `docs/DEPLOY.md`) dan
+  `media-persist-sweep` tiap 5 menit (dari migrasi 014, memanggil Edge Function `media-persist`).
