@@ -1,5 +1,7 @@
 "use server";
+import { after } from "next/server";
 import { requireTenant } from "@/lib/tenant";
+import { runWorker } from "@/lib/jobs/worker";
 import { revalidateWorkspace } from "@/lib/workspace/revalidate";
 import { LIBRARY_KINDS, LIBRARY_MAX_BYTES, LIBRARY_TYPES } from "@/lib/media/library";
 
@@ -60,4 +62,24 @@ export async function deleteLibrary(slug: string, id: string) {
   if (!gone?.length) throw new Error("Hanya pemilik atau admin yang bisa menghapus aset.");
   await supabase.storage.from("tenant-files").remove([row.storage_path]);
   refresh(slug);
+}
+
+/** Gambar dari referensi: lewat RPC library_generate (gerbang fitur, kuota, foto wajib milik tenant ini). */
+export async function generateFromReference(slug: string, _prev: State, fd: FormData): Promise<State> {
+  const { supabase, tenant } = await requireTenant(slug);
+  const refs = fd.getAll("ref").map(String).filter((x) => /^[0-9a-f-]{36}$/.test(x));
+  if (!refs.length) return done(false, "Pilih 1 sampai 4 foto referensi.");
+  if (refs.length > 4) return done(false, "Maksimal 4 foto referensi.");
+  const { error } = await supabase.rpc("library_generate", {
+    p_tenant: tenant.id,
+    p_refs: refs,
+    p_prompt: String(fd.get("prompt") ?? "").trim().slice(0, 1000),
+    p_aspect: String(fd.get("aspect") ?? "4:5"),
+    p_kind: String(fd.get("kind") ?? "foto"),
+    p_count: Number(fd.get("count") ?? 1),
+  });
+  if (error) return done(false, error.message);
+  after(async () => { try { await runWorker(2, 120_000); } catch (e) { console.error("worker", e); } });
+  refresh(slug);
+  return done(true, "Dimas sedang membuat gambarnya. Hasil masuk ke daftar di bawah dalam 1–3 menit.");
 }

@@ -5,6 +5,11 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- **Studio: Gambar dari referensi** (migrasi `20261215000031`): di Perpustakaan aset, pilih 1–4 foto sebagai acuan +
+  arahan + rasio + jumlah (1–4), Dimas membuat gambar baru lewat generator gambar dan menyimpannya kembali ke
+  Perpustakaan aset dengan tanda "AI" (≈30 kredit/gambar). Foto referensi wajib milik tenant itu sendiri. Gerbang fitur
+  `studio.gambar_referensi` (bawaan "segera"; nyalakan per tenant di Katalog fitur). Nama field referensi di API gambar
+  bisa diganti lewat env `MEDIA_IMAGE_REF_FIELD` (bawaan `image_urls`) dan baru diverifikasi setelah saldo APIMart diisi.
 - **Menu "Perpustakaan aset" di sidebar** (grup Konten, di bawah Hasil produksi), bisa diatur di Katalog fitur (`aset`).
   Sorotan menu kini memilih menu paling spesifik, jadi membuka Perpustakaan aset tidak ikut menyorot Hasil produksi. Tanpa migrasi.
 

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/admin/auth";
 import { ActionForm } from "@/components/action-form";
 import { EMPLOYEES } from "@/lib/workforce/catalog";
-import { FEATURES, GROUP_LABEL, INTERNAL, STAGES, STAGE_HINT, STAGE_LABEL, STUDIO_MODES, type FeatureGroup, type Stage } from "@/lib/workspace/features";
+import { FEATURES, GROUP_LABEL, INTERNAL, STAGES, STAGE_HINT, STAGE_LABEL, STUDIO_MODES, STUDIO_TOOLS, type FeatureGroup, type Stage } from "@/lib/workspace/features";
 import { ErrorNote, PageHeader, Pill, Section, tableWrap, td, th, type TenantRow } from "../parts";
 import { saveFeatureStages } from "./actions";
 
@@ -75,12 +75,12 @@ export default async function KatalogFitur() {
           </div>
         </Section>
 
-        <Section title="Cara produksi video (Studio)" aside="Pilihan di halaman Buat video">
+        <Section title="Cara produksi video & alat Studio" aside="Pilihan di Buat video dan Perpustakaan aset">
           <div className={tableWrap}>
             <table className="w-full text-sm">
               {head}
               <tbody>
-                {STUDIO_MODES.map((m) => (
+                {[...STUDIO_MODES, ...STUDIO_TOOLS].map((m) => (
                   <StageRow key={m.key} k={m.key} label={m.label} hint={m.hint} base={m.stage} current={stages.get(m.key)}
                     note={m.ready ? "Mesin sudah ada" : "Mesin belum dibangun: walau dinyalakan, tenant melihat label Segera"} />
                 ))}

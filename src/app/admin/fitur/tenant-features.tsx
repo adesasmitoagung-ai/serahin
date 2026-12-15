@@ -1,7 +1,7 @@
 import { ActionForm } from "@/components/action-form";
 import type { supabaseServer } from "@/lib/supabase/server";
 import {
-  FEATURES, GROUP_LABEL, STUDIO_MODES, featureState, resolveStage, studioModeState, tenantMenu, toStates,
+  FEATURES, GROUP_LABEL, STUDIO_MODES, STUDIO_TOOLS, featureState, resolveStage, studioModeState, tenantMenu, toStates,
   type Feature, type Resolved,
 } from "@/lib/workspace/features";
 import { EMPLOYEES } from "@/lib/workforce/catalog";
@@ -91,8 +91,8 @@ export async function TenantFeatures({ supabase, tenantId }: { supabase: Supa; t
                     </tr>
                   );
                 })}
-                <tr><th colSpan={4} scope="colgroup" className={`${td} bg-[var(--ground)] text-left text-xs font-semibold uppercase tracking-wide text-[var(--ink-3)]`}>Cara produksi video</th></tr>
-                {STUDIO_MODES.map((m) => {
+                <tr><th colSpan={4} scope="colgroup" className={`${td} bg-[var(--ground)] text-left text-xs font-semibold uppercase tracking-wide text-[var(--ink-3)]`}>Cara produksi video & alat Studio</th></tr>
+                {[...STUDIO_MODES, ...STUDIO_TOOLS].map((m) => {
                   const r = studioModeState(m, states);
                   const g = resolveStage(m.key, m.stage, globalOnly);
                   return (

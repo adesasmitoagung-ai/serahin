@@ -12,4 +12,4 @@ export const LIBRARY_TYPES: Record<string, string> = { "image/jpeg": "jpg", "ima
 export const LIBRARY_MAX_BYTES = 10 * 1024 * 1024;
 export const libraryKindLabel = (id: string) => LIBRARY_KINDS.find((k) => k.id === id)?.label ?? id;
 
-export type LibraryItem = { id: string; kind: string; title: string; storage_path: string; created_at: string; view: string | null };
+export type LibraryItem = { id: string; kind: string; title: string; source: string; storage_path: string; created_at: string; view: string | null };

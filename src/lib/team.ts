@@ -49,7 +49,7 @@ export const TEAM: Member[] = [
   { id: "tari", name: "Tari", role: "QC & Brand Guard", room: "studio", color: "#5c7cfa", stage: "mofu", kinds: ["qc"],
     job: "Memastikan kutipan sesuai {sumber}, nada konsisten, tidak ada klaim berlebihan, dan musik serta footage aman hak cipta.",
     how: ["Mencocokkan kutipan dengan naskah asli", "Mengecek nada dan kalimat terlarang", "Meneruskan ke {pemilik} untuk persetujuan"] },
-  { id: "dimas", name: "Dimas", role: "Video Producer", room: "studio", color: "#c2255c", stage: "tofu", kinds: ["produce", "video_poll", "render_visuals", "media_poll", "render_scene", "compose_video"],
+  { id: "dimas", name: "Dimas", role: "Video Producer", room: "studio", color: "#c2255c", stage: "tofu", kinds: ["produce", "video_poll", "render_visuals", "media_poll", "render_scene", "compose_video", "library_image"],
     job: "Membuat video dengan AI Twin (wajah dan suara {pemilik}) atau rekaman asli, lengkap dengan subtitle dan label AI.",
     how: ["Mengambil naskah yang sudah disetujui", "Membuat video AI Twin atau mengedit rekaman asli", "Menambah subtitle dan label AI, format 9:16 dan 16:9"] },
   { id: "yoga", name: "Nathan", role: "Multi-Platform Publisher", room: "distribusi", color: "#1098ad", stage: "tofu", kinds: ["build_publications"],
@@ -223,6 +223,7 @@ function jobSentenceRaw(kind: string, status: string): string | null {
     write_scenes: ["menulis naskah video per scene", "menyelesaikan naskah video per scene", "belum berhasil menulis naskah video"],
     render_scene: ["membuat suara narator dan gambar per scene", "mengirim suara dan gambar scene ke studio", "belum berhasil membuat suara atau gambar scene"],
     compose_video: ["menyusun video dari scene", "video selesai disusun dan siap diunduh", "belum berhasil menyusun video"],
+    library_image: ["membuat gambar dari foto referensi", "menyimpan gambar baru di Perpustakaan aset", "belum berhasil membuat gambar dari referensi"],
   };
   const row = t[kind];
   if (!row) return null;

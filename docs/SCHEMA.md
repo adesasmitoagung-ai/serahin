@@ -52,7 +52,7 @@ Fungsi pembantu: `app.is_member`, `app.has_role`, `app.current_tenant`, `app.is_
 | `agent_outputs` | Hasil kerja agent yang bukan konten (laporan, kit) | 009 |
 | `reference_videos` | Video referensi milik tenant untuk mode Remake (terpisah dari `video_analyses` admin); `analysis` diisi worker | 021 |
 | `studio_characters` | Karakter AI per tenant (deskripsi, suara) untuk Studio; tulis hanya owner/admin | 021 |
-| `media_library` | Perpustakaan aset (foto, sampul, logo, referensi) di `tenant-files/<tenant_id>/library/`; anggota unggah (`source='upload'`), hapus hanya owner/admin, worker baca saja | 030 |
+| `media_library` | Perpustakaan aset (foto, sampul, logo, referensi) di `tenant-files/<tenant_id>/library/`; anggota unggah (`source='upload'`), hapus hanya owner/admin, worker baca saja (sejak 031 worker boleh menambah hasil `source='ai'` untuk tenant job) | 030 |
 | `tenant_features` | Nyala/mati fitur per tenant (pengecualian Katalog fitur). Baca: anggota tenant sendiri dan worker; tulis hanya super-admin lewat `admin_set_tenant_feature`. Tahap global ada di `app.feature_stages` (hanya super-admin). Cara produksi Studio dicek trigger `app.guard_studio_mode` | 027 |
 
 ### Audiens dan penjualan
@@ -80,7 +80,7 @@ Fungsi pembantu: `app.is_member`, `app.has_role`, `app.current_tenant`, `app.is_
 
 ## RPC penting
 
-- Tenant: `create_tenant`, `accept_invites`, `tenant_credit_status`, Studio (`studio_submit`, `studio_submit_foto` (030, foto wajib dari `media_library` tenant yang sama), `studio_pick_angle`, `studio_allow_cost`; satu-satunya jalan membuat job Studio), acara (`event_public` dan `event_rsvp` untuk publik, `event_checkin` untuk anggota).
+- Tenant: `create_tenant`, `accept_invites`, `tenant_credit_status`, Studio (`studio_submit`, `studio_submit_foto` (030, foto wajib dari `media_library` tenant yang sama), `library_generate` (031, gambar dari referensi; job `library_image`), `studio_pick_angle`, `studio_allow_cost`; satu-satunya jalan membuat job Studio), acara (`event_public` dan `event_rsvp` untuk publik, `event_checkin` untuk anggota).
 - Pusat Kendali (`admin_*`): kunci (`admin_provider_keys`, `admin_set_provider_key`, `admin_clear_provider_key`,
   `admin_record_provider_test`), tenant (`admin_tenants`, `admin_tenant_usage`, `admin_tenant_config`,
   `admin_set_tenant_config`, `admin_tenant_video`, `admin_set_tenant_video`, `admin_tenant_options`), kredit
