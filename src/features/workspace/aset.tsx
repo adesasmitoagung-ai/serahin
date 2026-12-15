@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { WorkspaceCtx } from "@/lib/workspace/context";
+import { ProduksiTabs } from "@/features/workspace/produksi-tabs";
 import { ActionForm } from "@/components/action-form";
 import { AutoRefresh } from "@/components/office";
 import { deleteLibrary, generateFromReference, renameLibrary, uploadLibrary } from "@/app/t/[slug]/library-actions";
@@ -29,15 +30,15 @@ export async function AsetView({ ctx }: { ctx: WorkspaceCtx }) {
   return (
     <>
       {making.length > 0 && <AutoRefresh every={10000} />}
+      <ProduksiTabs ctx={ctx} current="aset" />
       <header>
-        <div className="eyebrow">Studio</div>
+        <div className="eyebrow">Hasil produksi</div>
         <h1 className="text-2xl font-semibold">Perpustakaan aset</h1>
         <p className="mt-1 text-sm text-[var(--ink-3)]">
           Foto asli, sampul, dan logo milik Anda. Dipakai di Buat video → “Dari foto yang diunggah”. Mengunggah tidak memakai kredit.
         </p>
         <div className="mt-2 flex gap-4 text-sm">
           <Link href={`${base}/produksi/buat`} className="text-[var(--brand)] underline">Buat video dari foto →</Link>
-          <Link href={`${base}/produksi`} className="text-[var(--brand)] underline">Hasil Studio</Link>
         </div>
       </header>
 
