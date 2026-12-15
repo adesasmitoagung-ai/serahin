@@ -5,6 +5,7 @@ export const LIBRARY_KINDS = [
   { id: "sampul", label: "Sampul" },
   { id: "logo", label: "Logo" },
   { id: "referensi", label: "Referensi gaya" },
+  { id: "model", label: "Model / wajah" },
   { id: "lainnya", label: "Lainnya" },
 ] as const;
 export type LibraryKind = (typeof LIBRARY_KINDS)[number]["id"];

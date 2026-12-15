@@ -212,6 +212,7 @@ export const CAPABILITIES: Record<string, Capability[]> = {
     { id: "video_twin", label: "Video AI Twin", desc: "Video dengan wajah dan suara Anda (berlabel AI) dari naskah yang sudah disetujui.", status: "live", route: "produksi", job: "produce", needs: ["avatar", "approved"] },
     { id: "video_hemat", label: "Video per scene (mode hemat)", desc: "Naskah Studio yang disetujui dijadikan video: gambar per scene, suara narator Bahasa Indonesia, dan teks layar.", status: "live", route: "produksi", job: "render_scene", needs: ["approved"] },
     { id: "gambar_referensi", label: "Gambar dari referensi", desc: "Gambar baru dari foto Anda di Perpustakaan aset sebagai acuan (produk, sampul, gaya), disimpan kembali ke Perpustakaan aset.", status: "live", route: "produksi/aset", job: "library_image" },
+    { id: "model_ai", label: "Model AI (wajah buatan)", desc: "Membuat kandidat wajah model buatan AI untuk karakter, variasi sudutnya, lalu memakai wajah itu secara konsisten di gambar tiap scene video.", status: "live", route: "produksi/karakter", job: "library_image" },
     { id: "gambar_carousel", label: "Gambar & carousel", desc: "Desain gambar dan slide untuk setiap konten.", status: "live", route: "produksi", job: "render_visuals" },
   ],
   nathan: [

@@ -115,7 +115,7 @@ export async function AsetView({ ctx }: { ctx: WorkspaceCtx }) {
                 <label className="text-sm font-medium">
                   Simpan sebagai
                   <select name="kind" className="input" defaultValue="foto">
-                    {LIBRARY_KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
+                    {LIBRARY_KINDS.filter((k) => k.id !== "model").map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
                   </select>
                 </label>
               </div>
