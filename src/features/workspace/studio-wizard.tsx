@@ -7,7 +7,7 @@ export type WizardMode = { id: string; label: string; hint: string; agents: stri
 export type WizardPhoto = { id: string; title: string; kind: string; kindLabel: string; view: string | null };
 type Opt = { id: string; label: string; hint?: string };
 
-const STEPS = ["Mode & Agent", "Sumber", "Konten & Model", "Strategi", "Generate"];
+const STEPS = ["Jenis video", "Bahan", "Gaya & narator", "Resep konten", "Racik!"];
 const PLATFORMS: Opt[] = [{ id: "tiktok", label: "TikTok" }, { id: "instagram", label: "Instagram" }, { id: "facebook", label: "Facebook" }, { id: "youtube", label: "YouTube Shorts" }];
 const DURATIONS = [15, 30, 45, 60];
 const scenes = (s: number) => Math.max(2, Math.round(s / 7.5));
@@ -16,7 +16,7 @@ const creditsFor = (mode: string, s: number) => (mode === "naskah" ? 0 : scenes(
 const label = (list: Opt[], id: string) => list.find((x) => x.id === id)?.label ?? "—";
 
 /**
- * Wizard Studio Produksi 5 langkah + Ringkasan brief yang ikut berubah.
+ * Wizard Racik Video 5 langkah + panel Resep video yang ikut berubah.
  * Semua input ada dalam satu form (langkah lain hanya disembunyikan), jadi data tidak hilang saat pindah langkah.
  */
 export function StudioWizard({ action, modes, goals, docs, photos, characters, cap, initialMode, libraryHref }: {
@@ -69,7 +69,7 @@ export function StudioWizard({ action, modes, goals, docs, photos, characters, c
 
         {/* 1. Mode & Agent */}
         <section className={step === 0 ? "space-y-4" : "hidden"}>
-          <div><div className="eyebrow">Langkah 1</div><h2 className="text-lg font-semibold">Mau bikin apa?</h2></div>
+          <div><div className="eyebrow">Langkah 1</div><h2 className="text-lg font-semibold">Video seperti apa hari ini?</h2></div>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {modes.map((m) => (
               <label key={m.id} className={`${card} flex flex-col gap-1 ${m.on ? "cursor-pointer" : "opacity-50"}`}>
@@ -95,7 +95,7 @@ export function StudioWizard({ action, modes, goals, docs, photos, characters, c
 
         {/* 2. Sumber */}
         <section className={step === 1 ? "space-y-4" : "hidden"}>
-          <div><div className="eyebrow">Langkah 2</div><h2 className="text-lg font-semibold">Bahan dari mana?</h2>
+          <div><div className="eyebrow">Langkah 2</div><h2 className="text-lg font-semibold">Siapkan bahannya</h2>
             <p className="text-sm text-[var(--ink-3)]">Fakta hanya diambil dari Knowledge base Anda sendiri.</p></div>
           <div className={v.mode === "foto" ? "space-y-2" : "hidden"}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -133,7 +133,7 @@ export function StudioWizard({ action, modes, goals, docs, photos, characters, c
 
         {/* 3. Konten & Model */}
         <section className={step === 2 ? "space-y-4" : "hidden"}>
-          <div><div className="eyebrow">Langkah 3</div><h2 className="text-lg font-semibold">Format, platform, dan narator</h2></div>
+          <div><div className="eyebrow">Langkah 3</div><h2 className="text-lg font-semibold">Atur gaya dan siapa yang bercerita</h2></div>
           <fieldset>
             <legend className="text-sm font-medium">Durasi (9:16)</legend>
             <div className="mt-2 grid gap-2 sm:grid-cols-4">
@@ -173,7 +173,7 @@ export function StudioWizard({ action, modes, goals, docs, photos, characters, c
 
         {/* 4. Strategi */}
         <section className={step === 3 ? "space-y-4" : "hidden"}>
-          <div><div className="eyebrow">Langkah 4</div><h2 className="text-lg font-semibold">Strategi konten</h2></div>
+          <div><div className="eyebrow">Langkah 4</div><h2 className="text-lg font-semibold">Pilih resep kontennya</h2></div>
           <fieldset>
             <legend className="text-sm font-medium">Strategi video</legend>
             <div className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
@@ -214,8 +214,8 @@ export function StudioWizard({ action, modes, goals, docs, photos, characters, c
 
         {/* 5. Review & Generate */}
         <section className={step === 4 ? "space-y-4" : "hidden"}>
-          <div><div className="eyebrow">Langkah 5</div><h2 className="text-lg font-semibold">Review & generate</h2>
-            <p className="text-sm text-[var(--ink-3)]">Arif menyiapkan 3 angle → Anda pilih satu → Sekar menulis naskah per scene → Tari cek Aturan klaim → Galeri & seleksi.</p></div>
+          <div><div className="eyebrow">Langkah 5</div><h2 className="text-lg font-semibold">Cek sekali lagi, lalu racik</h2>
+            <p className="text-sm text-[var(--ink-3)]">Arif menyiapkan 3 angle → Anda pilih satu → Sekar menulis naskah per scene → Tari cek Aturan klaim → video siap Anda pilih.</p></div>
           <label className="block text-sm font-medium">Arahan tambahan (opsional)
             <textarea name="brief" rows={3} maxLength={600} className="input" placeholder="Contoh: fokus ke varian baru, untuk ibu muda" />
           </label>
@@ -227,12 +227,12 @@ export function StudioWizard({ action, modes, goals, docs, photos, characters, c
           {state.msg && <span key={state.at} role="status" className={`feed-in text-sm ${state.ok ? "text-green-700" : "text-red-700"}`}>{state.ok ? "✓ " : ""}{state.msg}</span>}
           {step < STEPS.length - 1
             ? <button key="next" type="button" className="btn" disabled={!canNext} onClick={() => setStep((s) => s + 1)}>Lanjut →</button>
-            : <button key="submit" type="submit" className="btn" disabled={pending || !sourceOk}>{pending ? "Mengirim…" : "Generate: minta 3 angle"}</button>}
+            : <button key="submit" type="submit" className="btn" disabled={pending || !sourceOk}>{pending ? "Mengirim…" : "Racik sekarang: minta 3 angle"}</button>}
         </div>
       </form>
 
       <aside className="card h-fit space-y-3 lg:sticky lg:top-4">
-        <div className="eyebrow">Ringkasan brief</div>
+        <div className="eyebrow">Resep video Anda</div>
         <dl className="grid grid-cols-[90px_1fr] gap-x-3 gap-y-2 text-sm">
           <dt className="text-[var(--ink-3)]">Mode</dt><dd className="font-medium">{mode?.label ?? "—"}</dd>
           <dt className="text-[var(--ink-3)]">Agent</dt><dd>{mode?.agents ?? "—"}</dd>

@@ -57,10 +57,10 @@ export async function BuatVideoView({ ctx, initialMode }: { ctx: WorkspaceCtx; i
     <>
       {busy && <AutoRefresh every={10000} />}
       <header>
-        <div className="eyebrow">Studio</div>
-        <h1 className="text-2xl font-semibold">Studio Produksi</h1>
+        <div className="eyebrow">Studio video</div>
+        <h1 className="text-2xl font-semibold">Racik Video</h1>
         <p className="mt-1 text-sm text-[var(--ink-3)]">
-          Susun brief dalam 5 langkah, lalu Generate. Arif menyiapkan angle, Sekar menulis naskah per scene, Tari mengecek Aturan klaim. Semua fakta hanya dari Knowledge base Anda sendiri.
+          Racik video dalam 5 langkah: pilih jenis, siapkan bahan, atur gaya, pilih resep, lalu racik. Arif menyiapkan angle, Sekar menulis naskah per scene, Tari mengecek Aturan klaim. Semua fakta hanya dari Knowledge base Anda sendiri.
         </p>
         <Link href={`${base}/produksi`} className="mt-2 inline-block text-sm text-[var(--brand)] underline">← Kembali ke hasil Studio</Link>
       </header>
