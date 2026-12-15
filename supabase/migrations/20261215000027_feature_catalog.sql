@@ -25,7 +25,8 @@ create table if not exists public.tenant_features (
   primary key (tenant_id, key)
 );
 alter table public.tenant_features enable row level security;
-revoke all on public.tenant_features from public, anon;
+-- Supabase memberi hak penuh ke tabel baru secara bawaan: dicabut, lalu hanya baca yang diberikan.
+revoke all on public.tenant_features from public, anon, authenticated, agent_runtime;
 grant select on public.tenant_features to authenticated;
 grant select on public.tenant_features to agent_runtime;
 -- Anggota hanya membaca milik tenant sendiri. Tidak ada kebijakan tulis untuk authenticated: hanya lewat RPC admin.
