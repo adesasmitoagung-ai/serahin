@@ -102,7 +102,7 @@ export async function LaunchView({ ctx }: { ctx: WorkspaceCtx }) {
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <div className="rounded-xl bg-[var(--ground-2)] p-3"><div className="text-xs text-[var(--ink-3)]">Tim ini setara dengan</div><b className="text-lg">{pb.value.equals}</b><div className="text-xs text-[var(--ink-2)]">{pb.value.equalsDetail}</div></div>
-          <div className="rounded-xl bg-[var(--ground-2)] p-3"><div className="text-xs text-[var(--ink-3)]">Waktu yang Ibu perlukan</div><b className="text-lg">{pb.value.clientTime}</b><div className="text-xs text-[var(--ink-2)]">{pb.value.clientTimeDetail}</div></div>
+          <div className="rounded-xl bg-[var(--ground-2)] p-3"><div className="text-xs text-[var(--ink-3)]">Waktu yang Anda perlukan</div><b className="text-lg">{pb.value.clientTime}</b><div className="text-xs text-[var(--ink-2)]">{pb.value.clientTimeDetail}</div></div>
         </div>
       </section>
 

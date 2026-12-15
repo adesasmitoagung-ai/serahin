@@ -71,9 +71,9 @@ export async function PenulisView({ ctx }: { ctx: WorkspaceCtx }) {
 
   const series: [string, string, "g" | "y" | "b"][] = [
     ["Siapa penulisnya", a.author_bio ? (storyLive ? "Tayang" : "Bahan siap") : "Menunggu bio penulis", a.author_bio ? (storyLive ? "g" : "b") : "y"],
-    ["Kenapa buku ini ditulis", a.author_story ? "Bahan siap" : "Menunggu cerita Ibu", a.author_story ? "b" : "y"],
-    ["Perjalanan menulis", storyProd ? `${storyProd} diproduksi` : a.author_story ? "Siap diproduksi" : "Menunggu cerita Ibu", storyProd ? "b" : a.author_story ? "b" : "y"],
-    ["Pandangan Ibu tentang isu terkini", "Riset Laras & Bima", "b"],
+    ["Kenapa buku ini ditulis", a.author_story ? "Bahan siap" : "Menunggu cerita Anda", a.author_story ? "b" : "y"],
+    ["Perjalanan menulis", storyProd ? `${storyProd} diproduksi` : a.author_story ? "Siap diproduksi" : "Menunggu cerita Anda", storyProd ? "b" : a.author_story ? "b" : "y"],
+    ["Pandangan Anda tentang isu terkini", "Riset Laras & Bima", "b"],
     ["Interview & podcast", interviews ? `${interviews} dijadwalkan` : "Belum ada jadwal", interviews ? "g" : "b"],
   ];
 

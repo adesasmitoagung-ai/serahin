@@ -8,17 +8,18 @@ import { ROOMS, TEAM as ALL_TEAM, TWIN, liveState, jobSentence, memberByKind, me
 import { Office, AutoRefresh, Avatar, type DeskVM } from "@/components/office";
 import { runWorkerNow, sendBrief } from "@/app/t/[slug]/actions";
 import { FORMAT_LABEL } from "@/components/content-card";
-import { getPlaybook, intakeStats, fmtDate } from "@/lib/playbooks";
+import { getPlaybook, intakeStats } from "@/lib/playbooks";
 
 const TZ = "Asia/Jakarta";
 const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString("id-ID", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
 const fmtDay = (iso: string) => new Date(iso).toLocaleString("id-ID", { timeZone: TZ, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
+const JOB_STATUS: Record<string, string> = { queued: "menunggu giliran", running: "sedang dikerjakan", done: "selesai", failed: "gagal" };
 const PILLARS = [["Inspirasi", 30], ["Edukasi", 25], ["Cerita", 20], ["Bukti sosial", 15], ["Penjualan", 10]] as const;
 const CHANNELS = [
   ["Instagram", "Awareness, cerita, komunitas", "main"], ["TikTok", "Ditemukan lewat video pendek", "main"],
-  ["Facebook", "Komunitas, audiens 30+", ""], ["LinkedIn", "Kredibilitas penulis", ""], ["YouTube", "Interview & diskusi buku", ""],
-  ["Landing page", "Info buku & pembelian", "sale"], ["WhatsApp", "Pertanyaan & tindak lanjut", "sale"], ["Marketplace", "Transaksi", "sale"],
+  ["Facebook", "Komunitas, audiens 30+", ""], ["LinkedIn", "Kredibilitas pemilik bisnis", ""], ["YouTube", "Video panjang & edukasi", ""],
+  ["Landing page", "Info produk & pembelian", "sale"], ["WhatsApp", "Pertanyaan & tindak lanjut", "sale"], ["Marketplace", "Transaksi", "sale"],
 ] as const;
 
 export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
@@ -35,9 +36,9 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
     loadCapabilityFacts(ctx),
     creditStatus(supabase, T),
     supabase.from("jobs").select("kind, status, created_at, last_error").eq("tenant_id", T).order("created_at", { ascending: false }).limit(40),
-    supabase.from("content_items").select("status, pillar, plan_date, format").eq("tenant_id", T),
+    supabase.from("content_items").select("status, pillar, plan_date, format, credit_estimate, source_mode").eq("tenant_id", T),
     supabase.from("signals").select("source_type").eq("tenant_id", T).limit(5000),
-    supabase.from("kb_documents").select("status, chunk_count").eq("tenant_id", T),
+    supabase.from("kb_documents").select("status, chunk_count, kind").eq("tenant_id", T),
     supabase.from("publications").select("status").eq("tenant_id", T),
     supabase.from("channels").select("id", { count: "exact", head: true }).eq("tenant_id", T),
     supabase.from("tenant_config").select("avatar, research, quotas").eq("tenant_id", T).single(),
@@ -104,21 +105,21 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
     const m = memberByKind(j.kind); const s = jobSentence(j.kind, j.status);
     if (m && s) feed.push({ at: j.created_at, who: m.id, text: s });
   }
-  for (const a of approvals.data ?? []) feed.push({ at: a.created_at, who: a.decision === "approved" ? "yoga" : "sekar", text: a.decision === "approved" ? "menerima naskah yang disetujui Ibu" : "menerima catatan revisi dari Ibu" });
-  for (const b of briefRows.slice(0, 10)) feed.push({ at: b.created_at, who: b.agent, text: "menerima arahan baru dari Ibu" });
+  for (const a of approvals.data ?? []) feed.push({ at: a.created_at, who: a.decision === "approved" ? "yoga" : "sekar", text: a.decision === "approved" ? "menerima naskah yang Anda setujui" : "menerima catatan revisi dari Anda" });
+  for (const b of briefRows.slice(0, 10)) feed.push({ at: b.created_at, who: b.agent, text: "menerima arahan baru dari Anda" });
   feed.sort((a, b) => b.at.localeCompare(a.at));
 
   const target = dailySlots((cfg.data?.quotas ?? {}) as Record<string, unknown>).length;
   const readyToday = itemRows.filter((i) => i.plan_date === today && ["ready", "scheduled", "published"].includes(i.status)).length;
   const hour = Number(new Date().toLocaleString("en-US", { timeZone: TZ, hour: "numeric", hourCycle: "h23" }));
   const greet = hour < 11 ? "Selamat pagi" : hour < 15 ? "Selamat siang" : hour < 19 ? "Selamat sore" : "Selamat malam";
-  const name = branding.display_name || "Ibu";
+  const name = (branding.display_name ?? "").trim();
   const launchDays = branding.launch_date ? Math.ceil((Date.parse(branding.launch_date + "T00:00:00+07:00") - Date.parse(today + "T00:00:00+07:00")) / 864e5) : null;
 
   const line = [
     ["Riset", sig.book + sig.viral + sig.conversation, "topik terkumpul", "laras"],
     ["Naskah", (byStatus.idea ?? 0) + (byStatus.scripting ?? 0) + (byStatus.qc ?? 0), "sedang disiapkan", "sekar"],
-    ["Persetujuan", byStatus.pending_approval ?? 0, "menunggu Ibu", "tari"],
+    ["Persetujuan", byStatus.pending_approval ?? 0, "menunggu Anda", "tari"],
     ["Video", (byStatus.approved ?? 0) + (byStatus.producing ?? 0) + (byStatus.ready ?? 0), "diproduksi / siap", "dimas"],
     ["Tayang", facts.publications.scheduled + facts.publications.published, "terjadwal / tayang", "yoga"],
     ["Closing", facts.contacts?.wa_list ?? 0, "di daftar WhatsApp", "rani"],
@@ -137,6 +138,36 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
   ] as const;
   const studioFailed = sc("failed");
 
+  // Daftar "Perlu Anda lakukan": hanya hal yang menunggu klien, urut dari yang paling mendesak.
+  const canDecide = ["owner", "admin", "approver"].includes(role);
+  const canRelease = ["owner", "admin"].includes(role);
+  const pendingCount = byStatus.pending_approval ?? 0;
+  const pendingCredits = itemRows.filter((i) => i.status === "pending_approval" && i.format === "video_scenes" && i.source_mode !== "naskah")
+    .reduce((n, i) => n + Number(i.credit_estimate ?? 0), 0);
+  const hasProductInfo = (kb.data ?? []).some((d) => d.kind === "product" && d.status === "ready");
+  const failedOther = (byStatus.failed ?? 0) - studioFailed;
+  type Todo = { key: string; tone: "bad" | "warn" | "info"; title: string; detail?: string; href?: string; cta?: string };
+  const todos: Todo[] = [];
+  if (credit.quota != null && credit.used >= credit.quota * 0.9)
+    todos.push({ key: "kredit", tone: credit.used >= credit.quota ? "bad" : "warn", title: credit.used >= credit.quota ? "Kredit bulan ini habis" : "Kredit bulan ini hampir habis",
+      detail: `${fmtCredits(credit.used)} dari ${fmtCredits(credit.quota)} terpakai. Hubungi tim serahin untuk menambah kuota.` });
+  if (pendingCount)
+    todos.push(canDecide
+      ? { key: "setuju", tone: "warn", title: `${pendingCount} konten menunggu persetujuan Anda`, detail: pendingCredits ? `Termasuk video ≈ ${fmtCredits(pendingCredits)} bila semua disetujui.` : "Sudah dicek Tari. Setujui atau beri catatan revisi.", href: `${base}/approval`, cta: "Tinjau" }
+      : { key: "setuju", tone: "info", title: `${pendingCount} konten menunggu keputusan pemilik atau approver`, href: `${base}/approval`, cta: "Lihat" });
+  if (sc("pilih_angle"))
+    todos.push({ key: "angle", tone: "warn", title: `${sc("pilih_angle")} video menunggu Anda memilih angle`, detail: "Arif menyiapkan 3 pilihan sudut cerita. Pilih satu, Sekar langsung menulis naskahnya.", href: `${base}/produksi/buat`, cta: "Pilih angle" });
+  if (sc("butuh_izin"))
+    todos.push({ key: "izin", tone: "warn", title: `${sc("butuh_izin")} video butuh izin biaya`, detail: canRelease ? "Estimasi kreditnya di atas batas per video. Izinkan bila memang dibutuhkan." : "Estimasi kreditnya di atas batas per video. Hanya pemilik atau admin yang bisa mengizinkan.", href: `${base}/produksi/buat`, cta: canRelease ? "Tinjau biaya" : "Lihat" });
+  if (studioFailed || failedOther > 0)
+    todos.push({ key: "gagal", tone: "bad", title: `${studioFailed + Math.max(0, failedOther)} hasil produksi gagal dibuat`, detail: "Kredit tidak dipotong untuk bagian yang gagal. Coba buat ulang.", href: `${base}/produksi?t=gagal`, cta: "Lihat & ulangi" });
+  if (ask.openCritical.length)
+    todos.push({ key: "tanya", tone: "warn", title: `Tim AI butuh ${ask.openCritical.length} jawaban penting dari Anda`, detail: ask.openCritical.slice(0, 2).map((q) => q.label).join(" · "), href: `${base}/pertanyaan`, cta: `Jawab (${ask.pct}% terisi)` });
+  if (!claimRules.error && !claimRules.count)
+    todos.push({ key: "aturan", tone: "info", title: "Aturan klaim belum diisi", detail: "Tim AI tidak menambah larangan sendiri, jadi semua klaim akan lolos pemeriksaan aturan.", href: `${base}/aturan`, cta: "Isi aturan" });
+  if (!hasProductInfo && ctx.active.has("dimas"))
+    todos.push({ key: "produk", tone: "info", title: "Info produk belum diisi", detail: "Dibutuhkan untuk membuat video dari produk Anda.", href: `${base}/kb`, cta: "Isi info produk" });
+
   const month = itemRows.filter((i) => String(i.plan_date) >= monthStart);
   const mixTotal = month.length;
   const pillarCount = (p: string) => month.filter((i) => (i.pillar ?? "").toLowerCase().includes(p.toLowerCase().split(" ")[0])).length;
@@ -145,13 +176,6 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
   return (
     <>
       <AutoRefresh />
-      {/* Claim Library kosong: hanya peringatan, produksi tidak diblok. Isi aturan adalah keputusan tenant. */}
-      {!claimRules.error && !claimRules.count && (
-        <p role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-          <b>Aturan klaim belum diisi.</b> Tim AI tidak menambah larangan sendiri, jadi semua klaim akan lolos pemeriksaan aturan.{" "}
-          <Link href={`${base}/aturan`} className="font-medium underline">Isi aturan klaim</Link>
-        </p>
-      )}
       {/* Hero */}
       <section className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-end">
         <div>
@@ -164,17 +188,17 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
             <span className="eyebrow">Kantor tim pemasaran {tenant.name}</span>
           </div>
           <h1 className="mt-3 text-3xl font-semibold leading-tight text-[var(--ink)] md:text-4xl">
-            {greet}, {name}. {working > 0 ? `${working} karyawan Ibu sedang bekerja.` : `${active} karyawan Ibu sudah siap bekerja.`}
+            {greet}{name ? `, ${name}` : ""}. {working > 0 ? `${working} karyawan AI Anda sedang bekerja.` : `${active} karyawan AI Anda siap bekerja.`}
           </h1>
-          <p className="mt-2 max-w-2xl text-[var(--ink-2)]">Setiap kartu adalah satu karyawan AI dengan tugasnya sendiri. Klik siapa saja untuk melihat apa yang sedang dikerjakan, cara kerjanya, dan memberi arahan langsung.</p>
+          <p className="mt-2 max-w-2xl text-[var(--ink-2)]">Mulai dari daftar <b>Perlu Anda lakukan</b> di bawah. Sisanya dikerjakan tim AI dan diperiksa sebelum tayang.</p>
           <details className="mt-2 max-w-2xl text-sm">
             <summary className="cursor-pointer font-medium text-[var(--brand)]">Bagaimana tim ini bekerja?</summary>
-            <p className="mt-2 rounded-xl border-l-4 border-[var(--brand)] bg-white p-3 text-[var(--ink-2)]">Tim dibagi tiga ruangan seperti agensi: <b>Riset &amp; Strategi</b> menentukan apa yang perlu dibicarakan, <b>Studio Produksi</b> membuat naskah dan video dengan wajah serta suara penulis, dan <b>Distribusi &amp; Penjualan</b> menayangkan, membalas DM/WhatsApp, dan mengarahkan pembaca ke link beli. Semua yang tayang atas nama Ibu menunggu persetujuan Ibu dulu, dan operator manusia dari tim kami mengawasi semuanya.</p>
+            <p className="mt-2 rounded-xl border-l-4 border-[var(--brand)] bg-white p-3 text-[var(--ink-2)]">Tim dibagi tiga ruangan seperti agensi: <b>Riset &amp; Strategi</b> menentukan apa yang perlu dibicarakan, <b>Studio Produksi</b> membuat naskah, gambar, dan video, dan <b>Distribusi &amp; Penjualan</b> menayangkan, membalas DM/WhatsApp, dan mengarahkan pelanggan ke link beli. Semua yang tayang atas nama Anda menunggu persetujuan Anda dulu, dan operator manusia dari tim kami mengawasi semuanya.</p>
           </details>
         </div>
         <div className="grid grid-cols-2 gap-3 rounded-3xl bg-[var(--brand)] p-5 text-white">
           <Kpi v={readyToday} l={`konten selesai hari ini (target ${target || "–"})`} />
-          <Kpi v={byStatus.pending_approval ?? 0} l="menunggu persetujuan Ibu" href={`${base}/approval`} />
+          <Kpi v={byStatus.pending_approval ?? 0} l="menunggu persetujuan Anda" href={`${base}/approval`} />
           <Kpi v={ideasToday.count ?? 0} l="ide konten baru dari riset" />
           <Kpi v={doneToday.count ?? 0} l="tugas diselesaikan hari ini" />
           {launchDays !== null && (
@@ -186,33 +210,35 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
         </div>
       </section>
 
-      {ask.openCritical.length > 0 && (
-        <section className="card flex flex-col gap-4 border-[var(--brand)] md:flex-row md:items-center">
-          <div className="flex -space-x-3">
-            {[...new Set(ask.openCritical.slice(0, 3).flatMap((q) => q.usedBy))].slice(0, 4).map((id) => {
-              const m = id === "twin" ? TWIN : memberById(id);
-              return m ? <Avatar key={id} color={m.color} size={40} /> : null;
-            })}
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="font-semibold">Tim AI butuh {ask.openCritical.length} jawaban penting dari {name} & tim</div>
-            <ul className="mt-1 space-y-0.5 text-sm text-[var(--ink-2)]">
-              {ask.openCritical.slice(0, 3).map((q) => (
-                <li key={q.key}>• {q.label}{q.due ? <span className="text-[var(--ink-3)]"> · sebelum {fmtDate(q.due)}</span> : null}</li>))}
-            </ul>
-          </div>
-          <Link href={`${base}/pertanyaan`} className="btn shrink-0">Jawab sekarang ({ask.pct}% terisi)</Link>
-        </section>
-      )}
-
-      <Office base={base} rooms={ROOMS} desks={desks} twin={twinOn ? twin : null} photo={branding.author_photo_url}
-        canBrief={["owner", "admin", "approver", "editor"].includes(role)} sendBrief={sendBrief.bind(null, slug)} />
+      {/* Yang perlu dilakukan klien: satu daftar, satu tombol per tindakan. */}
+      <section className="card" aria-labelledby="todo-h">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="todo-h" className="text-lg font-semibold">{todos.length ? `Perlu Anda lakukan (${todos.length})` : "Semua beres"}</h2>
+          <span className="text-xs text-[var(--ink-3)]">diperbarui otomatis</span>
+        </div>
+        {todos.length === 0 ? (
+          <p className="mt-1 text-sm text-[var(--ink-3)]">Tidak ada yang menunggu Anda. Tim AI sedang bekerja; hasilnya muncul di sini saat butuh keputusan.</p>
+        ) : (
+          <ul className="mt-3 divide-y divide-[var(--brand-line)]">
+            {todos.map((t) => (
+              <li key={t.key} className="flex flex-wrap items-center gap-3 py-3">
+                <span aria-hidden className={`h-2.5 w-2.5 shrink-0 rounded-full ${t.tone === "bad" ? "bg-red-600" : t.tone === "warn" ? "bg-amber-500" : "bg-[var(--brand)]"}`} />
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium">{t.title}</p>
+                  {t.detail && <p className="text-sm text-[var(--ink-3)]">{t.detail}</p>}
+                </div>
+                {t.href && t.cta && <Link href={t.href} className={t.tone === "info" ? "btn-ghost shrink-0" : "btn shrink-0"}>{t.cta}</Link>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       {/* Production line + feed */}
       <section className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <div className="card">
           <h2 className="text-lg font-semibold">Jalur produksi hari ini</h2>
-          <p className="text-sm text-[var(--ink-3)]">Satu ide berjalan melewati 6 meja sampai menjadi penjualan.</p>
+          <p className="text-sm text-[var(--ink-3)]">Satu ide berjalan dari riset sampai penjualan. Angka = jumlah konten di tiap tahap.</p>
           <ol className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">
             {line.map(([t, v, w, who], i) => (
               <li key={t} className="relative flex min-h-[104px] flex-col rounded-2xl border border-[var(--brand-line)] bg-[var(--ground)] p-3">
@@ -255,7 +281,7 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
           </div>
           {pending.data && pending.data.length > 0 && (
             <div className="mt-5">
-              <div className="flex items-center justify-between"><h3 className="font-semibold">Menunggu persetujuan Ibu</h3><Link href={`${base}/approval`} className="text-sm font-medium text-[var(--brand)]">Lihat semua →</Link></div>
+              <div className="flex items-center justify-between"><h3 className="font-semibold">Menunggu persetujuan Anda</h3><Link href={`${base}/approval`} className="text-sm font-medium text-[var(--brand)]">Lihat semua →</Link></div>
               <div className="mt-2 grid gap-2 md:grid-cols-3">
                 {pending.data.map((p) => (
                   <Link key={p.id} href={`${base}/approval`} className="rounded-2xl border border-[var(--brand-line)] bg-[var(--ground)] p-3 hover:border-[var(--brand)]">
@@ -271,7 +297,7 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
         <div className="card">
           <div className="flex items-baseline justify-between"><h2 className="text-lg font-semibold">Aktivitas tim</h2><span className="text-xs text-[var(--ink-3)]">diperbarui otomatis</span></div>
           {feed.length === 0
-            ? <p className="mt-4 text-sm text-[var(--ink-3)]">Belum ada aktivitas. Begitu isi buku diunggah, Laras mulai mempelajarinya dan aktivitas tim muncul di sini.</p>
+            ? <p className="mt-4 text-sm text-[var(--ink-3)]">Belum ada aktivitas. Begitu dokumen bisnis diunggah ke Knowledge base, tim mulai mempelajarinya dan aktivitas tim muncul di sini.</p>
             : <ul className="mt-3 max-h-96 divide-y divide-[var(--brand-line)] overflow-y-auto">
                 {feed.slice(0, 15).map((f, i) => {
                   const m = memberById(f.who);
@@ -287,18 +313,25 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
         </div>
       </section>
 
+      <Office base={base} rooms={ROOMS} desks={desks} twin={twinOn ? twin : null} photo={branding.author_photo_url}
+        canBrief={["owner", "admin", "approver", "editor"].includes(role)} sendBrief={sendBrief.bind(null, slug)} />
+
+      {/* Materi strategi: dilipat supaya Beranda fokus pada tindakan dan hasil. */}
+      <details className="card">
+        <summary className="cursor-pointer text-lg font-semibold">Strategi & cara kerja tim</summary>
+        <div className="mt-4 space-y-4">
       {/* Reader journey */}
-      <section className="card">
-        <h2 className="text-lg font-semibold">Perjalanan pembaca: dari kenal sampai membeli</h2>
+      <section>
+        <h2 className="text-lg font-semibold">Perjalanan pelanggan: dari kenal sampai membeli</h2>
         <details className="mt-1 text-sm"><summary className="cursor-pointer font-medium text-[var(--brand)]">Kenapa dibagi tiga tahap?</summary>
-          <p className="mt-2 max-w-3xl text-[var(--ink-2)]">Orang jarang membeli buku saat pertama kali melihatnya. Mereka perlu <b>kenal</b> (kutipan dan cerita penulis), lalu <b>merasa terhubung</b> (cuplikan bab, review, live Q&amp;A), baru <b>membeli</b> (penawaran launch, WhatsApp, marketplace). Setiap tahap punya karyawan dan ukuran keberhasilannya sendiri.</p></details>
+          <p className="mt-2 max-w-3xl text-[var(--ink-2)]">Orang jarang membeli saat pertama kali melihat sebuah produk. Mereka perlu <b>kenal</b> (video pendek dan cerita brand), lalu <b>merasa terhubung</b> (edukasi, testimoni, live Q&amp;A), baru <b>membeli</b> (penawaran, WhatsApp, marketplace). Setiap tahap punya karyawan dan ukuran keberhasilannya sendiri.</p></details>
         <div className="mt-4 grid gap-3">
           {([
-            ["tofu", "Kenal", "Ditemukan", "Reels, kutipan buku, perkenalan penulis, cerita di balik buku, liputan media.", "Jangkauan, penonton video, kunjungan profil"],
-            ["mofu", "Terhubung", "Membangun kedekatan", "Cuplikan bab, carousel insight, interview & podcast, review pembaca, live Q&A, landing page.", "Disimpan & dibagikan, klik link, pertanyaan masuk"],
-            ["bofu", "Membeli", "Mendorong pembelian", "Penawaran launch, edisi tanda tangan, testimoni, retargeting, link marketplace, ajakan WhatsApp.", "Klik beli, pembelian, biaya per pembelian"],
-          ] as const).map(([k, s, t, a, kpi], i) => (
-            <div key={k} className="grid gap-3 rounded-2xl border border-[var(--brand-line)] bg-[var(--ground)] p-4 md:grid-cols-[180px_minmax(0,1fr)_220px] md:items-center md:gap-5">
+            ["tofu", "Kenal", "Ditemukan", "Video pendek, cerita di balik brand, perkenalan pemilik, edukasi singkat, liputan media.", "Jangkauan, penonton video, kunjungan profil"],
+            ["mofu", "Terhubung", "Membangun kedekatan", "Carousel insight, interview & podcast, testimoni pelanggan, live Q&A, landing page.", "Disimpan & dibagikan, klik link, pertanyaan masuk"],
+            ["bofu", "Membeli", "Mendorong pembelian", "Penawaran khusus, testimoni, retargeting, link marketplace, ajakan WhatsApp.", "Klik beli, pembelian, biaya per pembelian"],
+          ] as const).map(([k, s, t, a], i) => (
+            <div key={k} className="grid gap-3 rounded-2xl border border-[var(--brand-line)] bg-[var(--ground)] p-4 md:grid-cols-[180px_minmax(0,1fr)] md:items-center md:gap-5">
               <div>
                 <div className="eyebrow">{i + 1} · {s}</div>
                 <h3 className="text-lg font-semibold leading-tight">{t}</h3>
@@ -309,10 +342,6 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
                   {TEAM.filter((m) => m.stage === k).map((m) => <span key={m.id} className="inline-flex items-center gap-1.5 rounded-full border border-[var(--brand-line)] bg-white py-0.5 pl-0.5 pr-2.5 text-xs"><span className="grid h-5 w-5 place-items-center rounded-full text-[10px] font-semibold text-white" style={{ background: m.color }}>{m.name[0]}</span>{m.name}</span>)}
                 </div>
               </div>
-              <ul className="grid gap-1 text-xs">
-                {kpi.split(", ").map((x) => <li key={x} className="flex justify-between gap-2 border-b border-dashed border-[var(--brand-line)] pb-1"><span className="text-[var(--ink-2)]">{x[0].toUpperCase() + x.slice(1)}</span><b className="text-[var(--ink-3)]">–</b></li>)}
-                <li className="pt-0.5 text-[11px] text-[var(--ink-3)]">Terisi otomatis setelah akun terhubung.</li>
-              </ul>
             </div>
           ))}
         </div>
@@ -320,7 +349,7 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
 
       {/* Pillars + channels */}
       <section className="grid gap-4 lg:grid-cols-2">
-        <div className="card">
+        <div className="rounded-2xl border border-[var(--brand-line)] p-4">
           <h2 className="text-lg font-semibold">Campuran konten bulan ini</h2>
           <p className="text-sm text-[var(--ink-3)]">Arif menjaga keseimbangan agar akun tidak terasa seperti iklan terus-menerus.</p>
           <div className="mt-4 grid gap-3">
@@ -341,7 +370,7 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
           </div>
           <p className="mt-3 text-xs text-[var(--ink-3)]">{mixTotal ? `${mixTotal} konten direncanakan bulan ini. Garis tegak = target.` : "Belum ada konten bulan ini. Garis tegak menunjukkan target tiap jenis konten."}</p>
         </div>
-        <div className="card">
+        <div className="rounded-2xl border border-[var(--brand-line)] p-4">
           <h2 className="text-lg font-semibold">Kanal dan tugasnya</h2>
           <p className="text-sm text-[var(--ink-3)]">Tidak semua kanal mengerjakan hal yang sama.</p>
           <div className="mt-2 flex flex-wrap gap-3 text-xs text-[var(--ink-3)]"><span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm border border-[var(--brand)] bg-[var(--brand-soft)]" />Kanal utama</span><span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm border border-[var(--accent)] bg-[#fff8e6]" />Tempat membeli</span></div>
@@ -354,21 +383,23 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
           </div>
         </div>
       </section>
+        </div>
+      </details>
 
       {isOps && (
         <details className="card">
-          <summary className="cursor-pointer font-semibold">Detail operasional (hanya terlihat oleh pemilik/admin)</summary>
+          <summary className="cursor-pointer font-semibold">Riwayat kerja tim AI (hanya terlihat oleh pemilik/admin)</summary>
           <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
             <span className="badge">Kredit terpakai bulan ini: {fmtCredits(credit.used)}{credit.quota != null ? ` dari ${fmtCredits(credit.quota)}` : ""}</span>
-            <form action={runWorkerNow.bind(null, slug)}><button className="btn-ghost">Jalankan antrian sekarang</button></form>
+            <form action={runWorkerNow.bind(null, slug)}><button className="btn-ghost">Minta tim mengerjakan sekarang</button></form>
           </div>
           <div className="mt-3 overflow-x-auto">
             <table className="w-full text-sm">
               <tbody>
                 {facts.jobs.slice(0, 12).map((j, i) => (
                   <tr key={i} className="border-t border-[var(--brand-line)]">
-                    <td className="py-1.5">{j.kind}</td>
-                    <td><span className={`badge ${j.status === "failed" ? "!bg-red-100 !text-red-700" : ""}`}>{j.status}</span></td>
+                    <td className="py-1.5">{memberByKind(j.kind)?.name ? <b>{memberByKind(j.kind)!.name}</b> : null} {jobSentence(j.kind, "queued") ?? j.kind}</td>
+                    <td><span className={`badge ${j.status === "failed" ? "!bg-red-100 !text-red-700" : ""}`}>{JOB_STATUS[j.status] ?? j.status}</span></td>
                     <td className="max-w-md truncate text-xs text-red-600">{j.last_error}</td>
                     <td className="text-right text-xs text-[var(--ink-3)]">{fmtDay(j.created_at)}</td>
                   </tr>

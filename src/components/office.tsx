@@ -126,14 +126,14 @@ export function Office({ base, rooms, desks, twin, photo, canBrief, sendBrief }:
             </div>
             {open.briefs.length > 0 && (
               <>
-                <h3 className="mt-5 text-sm font-semibold">Arahan terakhir dari Ibu</h3>
+                <h3 className="mt-5 text-sm font-semibold">Arahan terakhir dari Anda</h3>
                 <ul className="mt-2 grid gap-2">{open.briefs.map((b, i) => <li key={i} className="rounded-xl border border-[var(--brand-line)] p-3 text-sm">{b.body}<div className="mt-1 text-xs text-[var(--ink-3)]">{b.at}</div></li>)}</ul>
               </>
             )}
             {canBrief && open.status !== "soon" && (
               <form className="mt-5" action={(fd) => start(async () => {
                 const r = await sendBrief(fd);
-                if (r.ok) { setToast(`${open.name} sudah menerima arahan Ibu.`); setOpen(null); router.refresh(); }
+                if (r.ok) { setToast(`${open.name} sudah menerima arahan Anda.`); setOpen(null); router.refresh(); }
                 else setToast(r.error ?? "Gagal mengirim arahan.");
               })}>
                 <input type="hidden" name="agent" value={open.id} />
