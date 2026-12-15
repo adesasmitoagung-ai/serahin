@@ -67,7 +67,10 @@ Prinsip pembagian tim (dipakai untuk menempatkan karyawan baru):
 3. Job baru: tambahkan ke `JobKind` di `src/lib/jobs/queue.ts` dan handler di `handlers.ts`.
 4. Perbarui `.claude/agents/<id>.md` (wilayah kode, backlog).
 5. Karyawan baru yang dijual: masukkan ke `OFFERS` di katalog.
-6. `npm run check:workforce && npm run typecheck && npm run lint`.
+6. Fitur yang dilihat klien: tambah/ubah entri di `CAPABILITIES` (katalog) dengan `status`, `route` (halaman
+   `/t/<slug>/…` tempat dipakai), `job`, dan `needs` (data tenant yang wajib ada). Status per tenant dihitung di
+   `src/lib/workforce/capability-state.ts` dan tampil di Kantor tim serta `/t/<slug>/tim`.
+7. `npm run check:workforce && npm run typecheck && npm run lint`.
 
 ## Memakai agent di Claude Code
 

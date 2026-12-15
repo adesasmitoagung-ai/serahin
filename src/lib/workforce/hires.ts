@@ -12,8 +12,9 @@ export class NotHiredError extends Error {
 
 /** Biaya bulan ini sudah mencapai batas yang diatur tim serahin: job gagal tanpa retry. */
 export class CostCapError extends Error {
-  constructor(capIdr: number, spentIdr: number) {
-    super(`Batas biaya bulan ini tercapai (Rp${Math.round(spentIdr).toLocaleString("id-ID")} dari Rp${Math.round(capIdr).toLocaleString("id-ID")}). Hubungi tim serahin untuk menambah kuota.`);
+  // Pesan ini tersimpan di jobs.last_error yang terbaca klien: jangan memuat angka biaya rupiah.
+  constructor(public capIdr: number, public spentIdr: number) {
+    super("Batas pemakaian bulan ini tercapai. Hubungi tim serahin untuk menambah kuota.");
     this.name = "CostCapError";
   }
 }

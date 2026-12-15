@@ -5,6 +5,15 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- Tim & kemampuan: setiap karyawan AI menampilkan fitur yang bisa dipakai. Kartu di Kantor tim memuat chip kemampuan
+  berstatus Siap / Butuh data / Gangguan / Terkunci / Segera; panel profil memuat daftar lengkap dengan link ke halaman
+  tempat memakainya. Menu baru `tim` (semua karyawan per tim, saran rekrut) dan profil `tim/<id>` (kemampuan, tugas 30
+  hari, tingkat berhasil, kredit terpakai, alur serah terima, tombol rekrut via WhatsApp). Data di `CAPABILITIES`
+  (`catalog.ts`), status dihitung dari data tenant (`capability-state.ts`), dicek oleh `npm run check:workforce`.
+- Biaya provider tidak lagi terlihat klien: Kantor tim dan Riset menampilkan kredit, bukan rupiah. Migrasi `000020`
+  mencabut hak baca kolom biaya (`agent_runs.cost_idr/cost_usd/model/token`, `research_cache.cost_usd`,
+  `tenant_limits.monthly_cost_cap_idr`) dari anggota tenant dan menambah RPC `tenant_credits_used` serta
+  `tenant_research_budget`. Pesan batas biaya di `jobs.last_error` tidak lagi memuat angka rupiah.
 - Workspace dua pintu (tahap 1-2): menu klien dan Kantor tim hanya menampilkan fitur dan karyawan yang aktif di
   `tenant_employees`; fitur milik karyawan yang tidak aktif menjadi 404 di pintu klien. Registri fitur di
   `src/lib/workspace/features.ts`, konteks `loadWorkspace`/`loadFeature` di `src/lib/workspace/context.ts`, dan isi

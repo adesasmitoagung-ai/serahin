@@ -1,4 +1,5 @@
 import type { WorkspaceCtx } from "@/lib/workspace/context";
+import { fmtCredits, researchBudget } from "@/lib/workforce/tenant-capabilities";
 import { runAutoResearch, runBookResearch, submitConversation, submitViral } from "@/app/t/[slug]/actions";
 
 export async function RisetView({ ctx }: { ctx: WorkspaceCtx }) {
@@ -6,16 +7,14 @@ export async function RisetView({ ctx }: { ctx: WorkspaceCtx }) {
   const { supabase, tenant } = ctx;
   const { data: signals } = await supabase.from("signals").select("id, source_type, title, used_count, payload, created_at")
     .eq("tenant_id", tenant.id).order("created_at", { ascending: false }).limit(60);
-  const monthStart = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" }).slice(0, 8) + "01";
-  const [{ data: cfg }, { data: runs }, { data: lastRun }] = await Promise.all([
+  const [{ data: cfg }, budget, { data: lastRun }] = await Promise.all([
     supabase.from("tenant_config").select("research").eq("tenant_id", tenant.id).single(),
-    supabase.from("agent_runs").select("cost_idr").eq("tenant_id", tenant.id).like("agent", "research:%").gte("created_at", monthStart),
+    researchBudget(supabase, tenant.id),
     supabase.from("jobs").select("status, result, last_error, created_at").eq("tenant_id", tenant.id).eq("kind", "research_harvest")
       .order("created_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
   const last = lastRun?.result as { fetched?: number; outliers?: number; viral_signals?: number; conversation_signals?: number; skipped?: string[] } | null;
-  const research = (cfg?.research ?? {}) as { enabled?: boolean; monthly_budget_idr?: number; hashtags?: string[]; keywords?: string[] };
-  const spent = (runs ?? []).reduce((a, r) => a + Number(r.cost_idr ?? 0), 0);
+  const research = (cfg?.research ?? {}) as { enabled?: boolean; hashtags?: string[]; keywords?: string[] };
   const by = (t: string) => (signals ?? []).filter((s) => s.source_type === t).length;
   return (
     <>
@@ -26,7 +25,7 @@ export async function RisetView({ ctx }: { ctx: WorkspaceCtx }) {
           <p className="text-sm text-neutral-600">
             Tarik video TikTok/Reels/Shorts untuk {(research.hashtags ?? []).length} hashtag + {(research.keywords ?? []).length} keyword, cari yang performanya jauh di atas akunnya, ekstrak formatnya, lalu baca komentarnya.
           </p>
-          <p className="text-xs text-neutral-500">Budget bulan ini: Rp{Math.round(spent).toLocaleString("id-ID")} / Rp{(research.monthly_budget_idr ?? 0).toLocaleString("id-ID")} · hasil di-cache 24 jam · {research.enabled ? "aktif" : "nonaktif (aktifkan di Pengaturan)"}</p>
+          <p className="text-xs text-neutral-500">Kuota riset bulan ini: {fmtCredits(budget.used)} dari {fmtCredits(budget.budget)} · hasil di-cache 24 jam · {research.enabled ? "aktif" : "nonaktif (aktifkan di Pengaturan)"}</p>
         </div>
         <button className="btn" disabled={!research.enabled}>Jalankan riset otomatis</button>
         {lastRun && (
