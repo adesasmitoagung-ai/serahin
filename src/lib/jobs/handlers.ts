@@ -46,13 +46,22 @@ const kb_embed: Handler = async (tx, job) => {
 };
 
 // ------------------------------------------------------------------ research (3 sources)
+const MIN_KB_CHARS = 2000;
+
 const book_research: Handler = async (tx, job) => {
   const chunks = await tx`
     select id, content, source_ref from public.kb_chunks
     order by used_count, random() limit ${Number(job.payload.chunks ?? 6)}`;
   if (!chunks.length) throw new Error("Knowledge base kosong. Upload naskah dulu.");
+  // Never invent topics from a stub: a tiny document (e.g. an upload test) yields hallucinated "book" topics.
+  const [{ total }] = await tx`select coalesce(sum(length(content)), 0)::int as total from public.kb_chunks`;
+  if (total < MIN_KB_CHARS) {
+    throw new Error(`Isi pengetahuan baru ${total} karakter. Laras menunggu dokumen asli (minimal ${MIN_KB_CHARS} karakter) agar topik tidak dikarang.`);
+  }
+  const sample = chunks.reduce((n, c) => n + String(c.content).length, 0);
+  const topics = Math.max(2, Math.min(10, Math.floor(sample / 700)));
   const prompt = chunks.map((c, i) => `[${i}] (${c.source_ref ?? "naskah"})\n${c.content}`).join("\n\n---\n\n");
-  const out = await runAgent(tx, "book_researcher", `Potongan naskah:\n\n${prompt}\n\nBuat 6–10 topik.`, job.id);
+  const out = await runAgent(tx, "book_researcher", `Potongan naskah:\n\n${prompt}\n\nBuat paling banyak ${topics} topik, hanya yang benar-benar didukung isi potongan di atas.`, job.id);
   let saved = 0;
   for (const t of out.topics) {
     const chunk = chunks[t.chunk_ref];
