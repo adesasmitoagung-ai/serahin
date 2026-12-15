@@ -1,13 +1,13 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/admin/auth";
-import { FEATURES, STAGES, STUDIO_MODES } from "@/lib/workspace/features";
+import { FEATURES, STAGES, STUDIO_MODES, STUDIO_TOOLS } from "@/lib/workspace/features";
 import { BUSINESS_LABEL, isBusinessKind } from "@/lib/workspace/vocab";
 
 type State = { ok: boolean; msg?: string; at?: number };
 const done = (ok: boolean, msg: string): State => ({ ok, msg, at: Date.now() });
 /** Hanya kunci dari katalog di kode; fitur terkunci (Beranda, Info bisnis, Pengaturan) tidak bisa diatur. */
-const KEYS = new Set([...FEATURES.filter((f) => !f.locked).map((f) => f.key), ...STUDIO_MODES.map((m) => m.key)]);
+const KEYS = new Set([...FEATURES.filter((f) => !f.locked).map((f) => f.key), ...STUDIO_MODES.map((m) => m.key), ...STUDIO_TOOLS.map((m) => m.key)]);
 
 /** Hanya baris yang berubah (nilai baru beda dari `prev:<key>`) yang dikirim. */
 function changes(fd: FormData, prefix: string): [string, string][] {
