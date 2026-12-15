@@ -59,12 +59,16 @@ export function buildAss(scenes: { seconds: number; text: string }[], aiLabel: b
 }
 
 /** Argumen ffmpeg (dipisah supaya bisa diuji tanpa menjalankan ffmpeg). */
-export function ffmpegArgs(dir: string, durations: number[], fontDir = FONT_DIR): string[] {
+export function ffmpegArgs(dir: string, durations: number[], fontDir = FONT_DIR, motion = false): string[] {
   const n = durations.length;
   const inputs = durations.flatMap((d, i) => ["-loop", "1", "-t", String(d), "-i", join(dir, `img${i}`)]);
   const audio = durations.flatMap((_, i) => ["-i", join(dir, `voice${i}.wav`)]);
-  const v = durations.map((d, i) =>
-    `[${i}:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1,fps=30,format=yuv420p,trim=duration=${d},setpts=PTS-STARTPTS[v${i}]`);
+  // motion: zoom pelan (Ken Burns) untuk foto asli, bergantian masuk/keluar supaya tidak monoton.
+  const zoom = (i: number) => (i % 2 === 0 ? "min(1+0.0012*on,1.12)" : "max(1.12-0.0012*on,1)");
+  const v = durations.map((d, i) => motion
+    ? `[${i}:v]scale=${W * 2}:${H * 2}:force_original_aspect_ratio=increase,crop=${W * 2}:${H * 2},setsar=1,fps=30,` +
+      `zoompan=z='${zoom(i)}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${W}x${H}:fps=30,format=yuv420p,trim=duration=${d},setpts=PTS-STARTPTS[v${i}]`
+    : `[${i}:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1,fps=30,format=yuv420p,trim=duration=${d},setpts=PTS-STARTPTS[v${i}]`);
   const a = durations.map((d, i) => `[${n + i}:a]aresample=48000,aformat=channel_layouts=mono,apad=whole_dur=${d}[a${i}]`);
   const graph = [
     ...v, ...a,
@@ -80,7 +84,7 @@ export function ffmpegArgs(dir: string, durations: number[], fontDir = FONT_DIR)
   ];
 }
 
-export async function composeVideo(scenes: ComposeScene[], opts: { aiLabel: boolean }): Promise<{ mp4: Buffer; seconds: number }> {
+export async function composeVideo(scenes: ComposeScene[], opts: { aiLabel: boolean; motion?: boolean }): Promise<{ mp4: Buffer; seconds: number }> {
   const bin = ffmpegPath();
   if (!bin) throw new Error("ffmpeg tidak tersedia di fungsi ini");
   if (!scenes.length) throw new Error("tidak ada scene");
@@ -90,7 +94,7 @@ export async function composeVideo(scenes: ComposeScene[], opts: { aiLabel: bool
     await Promise.all(scenes.flatMap((s, i) => [writeFile(join(dir, `img${i}`), s.image), writeFile(join(dir, `voice${i}.wav`), s.audio)]));
     await writeFile(join(dir, "text.ass"), buildAss(scenes.map((s, i) => ({ seconds: durations[i], text: s.text })), opts.aiLabel));
     await new Promise<void>((resolve, reject) => {
-      execFile(bin, ffmpegArgs(dir, durations), { timeout: 200_000, maxBuffer: 4 * 1024 * 1024 }, (err, _out, stderr) => {
+      execFile(bin, ffmpegArgs(dir, durations, FONT_DIR, !!opts.motion), { timeout: 200_000, maxBuffer: 4 * 1024 * 1024 }, (err, _out, stderr) => {
         if (err) reject(new Error(`ffmpeg: ${String(stderr || err.message).slice(-400)}`));
         else resolve();
       });

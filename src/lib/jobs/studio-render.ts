@@ -8,6 +8,7 @@ import { composeVideo } from "@/lib/media/compose";
 import { usdToIdr } from "@/lib/media/gateway";
 import { employeeIdForRun } from "@/lib/workforce/catalog";
 import { enqueue } from "./queue";
+import { photosOf } from "./studio";
 
 /**
  * Studio Video PR 4: render mode hemat untuk video yang sudah disetujui.
@@ -29,7 +30,7 @@ function imagePrompt(s: Scene, brand: { name: string; primary?: string }) {
 
 export async function renderScenes(tx: Tx, job: Job) {
   const id = String(job.payload.item_id);
-  const [item] = await tx`select id, status, revision, script, character_id, source_mode from public.content_items
+  const [item] = await tx`select id, status, revision, script, character_id, source_mode, studio from public.content_items
                           where id = ${id} and format = 'video_scenes'`;
   if (!item) return { skipped: "bukan video Studio" };
   if (item.source_mode === "naskah") return { skipped: "naskah saja" };
@@ -38,6 +39,14 @@ export async function renderScenes(tx: Tx, job: Job) {
   if (!scenes.length) throw new Error("naskah belum punya scene");
   // Cek key suara dulu supaya tidak ada gambar berbayar yang terbuang.
   if (!(await ttsConfigured())) throw new Error(TTS_MISSING);
+  // Mode foto: gambar scene = foto dari Perpustakaan aset tenant ini (RLS worker = tenant job), tanpa render berbayar.
+  const fromLibrary = item.source_mode === "foto";
+  const photoIds = fromLibrary ? photosOf(item.studio ?? {}).map((p) => p.id).filter((x) => /^[0-9a-f-]{36}$/.test(String(x))) : [];
+  const library = photoIds.length
+    ? await tx`select id, storage_path from public.media_library where id = any(${photoIds}::uuid[])` : [];
+  const photoPaths = photoIds.map((pid) => library.find((r) => r.id === pid)?.storage_path as string | undefined)
+    .filter((p): p is string => !!p && p.startsWith(`${job.tenant_id}/library/`));
+  if (fromLibrary && !photoPaths.length) throw new Error("Foto untuk video ini tidak ditemukan di Perpustakaan aset (mungkin sudah dihapus).");
 
   if (job.payload.force) {
     await tx`update public.assets set status = 'failed', meta = meta || ${tx.json({ superseded: true })}
@@ -68,11 +77,21 @@ export async function renderScenes(tx: Tx, job: Job) {
     await tx`insert into public.agent_runs (tenant_id, job_id, agent, employee_id, model, input_tokens, output_tokens, cost_usd, cost_idr, duration_ms, ok, error)
              values (app.current_tenant(), ${job.id}, 'voice_render', ${employeeIdForRun("voice_render")}, ${audio.model},
                      ${audio.chars}, 0, ${audio.usd}, ${usdToIdr(audio.usd)}, 0, true, null)`;
+    if (fromLibrary) {
+      await tx`insert into public.assets (tenant_id, content_item_id, kind, provider, status, position, scene_index, storage_path, meta)
+               values (app.current_tenant(), ${id}, 'image', 'library', 'ready', ${i}, ${i}, ${photoPaths[i % photoPaths.length]},
+                       ${tx.json({ revision: item.revision, from: "media_library" })})`;
+      continue;
+    }
     const prompt = imagePrompt(s, brand);
     const taskId = await submitImage(prompt, "9:16");
     await tx`insert into public.assets (tenant_id, content_item_id, kind, provider, provider_job_id, status, position, scene_index, meta)
              values (app.current_tenant(), ${id}, 'image', 'apimart', ${taskId}, 'rendering', ${i}, ${i},
                      ${tx.json({ prompt, model: imageModel(), revision: item.revision })})`;
+  }
+  if (fromLibrary) {
+    await enqueue(tx, "compose_video", { item_id: id });
+    return { scenes: scenes.length, voice, photos: photoPaths.length };
   }
   await enqueue(tx, "media_poll", { item_id: id, n: 0 }, 20);
   return { scenes: scenes.length, voice };
@@ -80,7 +99,7 @@ export async function renderScenes(tx: Tx, job: Job) {
 
 export async function composeStudioVideo(tx: Tx, job: Job) {
   const id = String(job.payload.item_id);
-  const [item] = await tx`select id, status, revision, script from public.content_items where id = ${id} and format = 'video_scenes'`;
+  const [item] = await tx`select id, status, revision, script, source_mode from public.content_items where id = ${id} and format = 'video_scenes'`;
   if (!item || item.status !== "producing") return { skipped: item?.status ?? "tidak ada" };
   const scenes = ((item.script?.scenes ?? []) as Scene[]);
   const rows = await tx`select kind, scene_index, storage_path, url, meta from public.assets
@@ -97,7 +116,7 @@ export async function composeStudioVideo(tx: Tx, job: Job) {
     parts.push({ image, audio, audioSeconds: Number(voice.meta?.seconds ?? 3), text: scenes[i].on_screen_text ?? "" });
   }
   const [cfg] = await tx`select video_ai_label from public.tenant_config where tenant_id = app.current_tenant()`;
-  const { mp4, seconds } = await composeVideo(parts, { aiLabel: !!cfg?.video_ai_label });
+  const { mp4, seconds } = await composeVideo(parts, { aiLabel: !!cfg?.video_ai_label, motion: item.source_mode === "foto" });
   const path = await putObject(job.tenant_id, `studio/${id}/r${item.revision}-video.mp4`, mp4, "video/mp4");
   await tx`insert into public.assets (tenant_id, content_item_id, kind, provider, status, storage_path, meta)
            values (app.current_tenant(), ${id}, 'video', 'compose', 'ready', ${path},

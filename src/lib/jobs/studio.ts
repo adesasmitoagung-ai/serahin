@@ -26,7 +26,22 @@ const GOAL: Record<string, string> = {
 export const sceneCount = (seconds: number) => Math.max(2, Math.round(seconds / 7.5));
 /** Kredit mode hemat per scene: 1 gambar (30) + suara narator (5); penyusunan tidak ditagih. 30 detik = 140. */
 export const CREDITS_PER_SCENE = 35;
-export const creditEstimate = (mode: string | null, seconds: number) => (mode === "naskah" ? 0 : sceneCount(seconds) * CREDITS_PER_SCENE);
+/** Mode foto: gambar dari Perpustakaan aset (gratis), hanya suara narator yang ditagih. 30 detik = 20. */
+export const CREDITS_PER_PHOTO_SCENE = 5;
+export const creditEstimate = (mode: string | null, seconds: number) =>
+  mode === "naskah" ? 0 : sceneCount(seconds) * (mode === "foto" ? CREDITS_PER_PHOTO_SCENE : CREDITS_PER_SCENE);
+
+type Photo = { id: string; title: string; kind: string };
+/** Foto pilihan klien (mode foto): scene ke-i memakai foto ke-(i mod n). */
+export const photosOf = (studio: Record<string, unknown>) => (Array.isArray(studio.photos) ? (studio.photos as Photo[]) : []);
+function photoPlan(photos: Photo[], scenes: number) {
+  if (!photos.length) return "";
+  return [
+    `Video ini disusun dari FOTO ASLI klien (bukan gambar AI). Scene ke-i memakai foto berikut, berurutan:`,
+    ...Array.from({ length: scenes }, (_, i) => `- Scene ${i + 1}: "${photos[i % photos.length].title}" (${photos[i % photos.length].kind})`),
+    `Tulis voiceover dan teks layar yang cocok dengan isi foto tiap scene. Kolom visual = keterangan foto itu; jangan meminta gambar lain.`,
+  ].join("\n");
+}
 
 async function itemOf(tx: Tx, id: string) {
   const [item] = await tx`select * from public.content_items where id = ${id} and format = 'video_scenes'`;
@@ -132,6 +147,7 @@ export async function writeScenes(tx: Tx, job: Job) {
     `Angle terpilih: ${angle.title}\nHook: ${angle.hook}\nAlasan: ${angle.why ?? ""}`,
     item.studio.brief ? `Arahan klien: ${item.studio.brief}` : "",
     character ? `Karakter/narator: ${character.name}. ${character.description}` : "",
+    item.source_mode === "foto" ? photoPlan(photosOf(item.studio), sceneCount(seconds)) : "",
     `Potongan knowledge base tenant (satu-satunya sumber fakta, sebut nomornya di chunk_refs):\n${numbered(chunks)}`,
     rulesText(rules, whitelist),
     item.reject_note ? `REVISI. Catatan dari reviewer/QC yang WAJIB diperbaiki:\n${item.reject_note}` : "",

@@ -5,6 +5,13 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- **Studio: Perpustakaan aset + Video dari foto** (migrasi `20261215000030`): halaman baru Produksi → Perpustakaan aset
+  untuk mengunggah foto, sampul, logo milik tenant (gratis, tanpa kredit; file di `tenant-files/<tenant_id>/library/`).
+  Mode Studio "Dari foto yang diunggah" (`studio.foto`) kini siap: pilih 1–10 foto, Arif/Sekar/Tari menulis naskah per
+  scene yang cocok dengan fotonya, lalu Dimas menyusun video dengan gerak zoom pelan + suara narator + teks layar, tanpa
+  gambar AI (≈5 kredit/scene, hanya suara). Bawaan tetap "segera": nyalakan per tenant di Pusat Kendali → Katalog fitur.
+  Mode foto cukup memakai dokumen KB apa pun yang siap (misalnya naskah buku), tidak wajib Info produk.
+
 - **Gemini sebagai AI teks cadangan**: penyedia `gemini` (Google AI Studio, endpoint kompatibel OpenAI) memakai key
   `GEMINI_API_KEY` yang sudah ada. Pasang rute `gemini:…` di Model & tarif → Model cadangan, maka riset, naskah, dan QC
   tetap jalan saat APIMart gagal atau saldonya habis. Tanpa migrasi.

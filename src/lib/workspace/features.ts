@@ -69,7 +69,7 @@ export type StudioMode = { key: string; id: string; label: string; hint: string;
 export const STUDIO_MODES: StudioMode[] = [
   { key: "studio.produk", id: "produk", label: "Dari info produk", hint: "Naskah per scene dari Knowledge base, dirender jadi video (gambar AI + suara)", stage: "aktif", ready: true },
   { key: "studio.naskah", id: "naskah", label: "Naskah saja", hint: "Naskah per scene tanpa render, untuk direkam sendiri", stage: "aktif", ready: true },
-  { key: "studio.foto", id: "foto", label: "Dari foto yang diunggah", hint: "Foto produk Anda dijadikan video bergerak dengan suara", stage: "segera", ready: false },
+  { key: "studio.foto", id: "foto", label: "Dari foto yang diunggah", hint: "Foto asli dari Perpustakaan aset dijadikan video bergerak + suara narator, tanpa gambar AI", stage: "segera", ready: true },
   { key: "studio.model", id: "model", label: "Model AI", hint: "Model atau karakter buatan AI yang membawakan produk", stage: "segera", ready: false },
   { key: "studio.remake", id: "remake", label: "Remake video referensi", hint: "Tiru struktur video viral, ganti karakter dan produk", stage: "segera", ready: false },
   { key: "studio.gabungan", id: "gabungan", label: "Gabungan", hint: "Struktur dari video referensi, fakta dari Knowledge base", stage: "segera", ready: false },
