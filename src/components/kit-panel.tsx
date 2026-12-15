@@ -1,4 +1,5 @@
 import { memberById } from "@/lib/team";
+import type { Vocab } from "@/lib/workspace/vocab";
 import { Avatar } from "@/components/office";
 import { CopyButton } from "@/components/copy-button";
 import type { TMessageKit } from "@/lib/agents/contracts";
@@ -6,10 +7,10 @@ import type { TMessageKit } from "@/lib/agents/contracts";
 export type KitRow = { agent: string; kind: string; body: unknown; created_at: string } | undefined;
 
 /** Latest deliverable of one AI employee, copy-ready, with a button to rewrite it. */
-export function KitPanel({ employee, title, empty, row, busy, run }: {
-  employee: string; title: string; empty: string; row: KitRow; busy: boolean; run: () => Promise<void>;
+export function KitPanel({ employee, vocab, title, empty, row, busy, run }: {
+  employee: string; vocab: Vocab; title: string; empty: string; row: KitRow; busy: boolean; run: () => Promise<void>;
 }) {
-  const m = memberById(employee)!;
+  const m = memberById(employee, vocab)!;
   const kit = row?.body as TMessageKit | undefined;
   return (
     <section className="card">

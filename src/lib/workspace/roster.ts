@@ -1,6 +1,7 @@
 import type { supabaseServer } from "@/lib/supabase/server";
 import { employee } from "@/lib/workforce/catalog";
 import { ROOMS, TEAM, type Room } from "@/lib/team";
+import { VOCAB, say, type Vocab } from "./vocab";
 
 /**
  * Susunan tim per divisi untuk sidebar & Beranda. Satu sumber untuk semua tenant:
@@ -37,14 +38,14 @@ function statusOf(legacy: string, kinds: string[], soon: boolean, f: RosterFacts
 }
 
 /** Karyawan aktif dikelompokkan per divisi. Tanpa `facts` (mis. pratinjau admin) status dikosongkan. */
-export function teamRoster(active: ReadonlySet<string>, facts?: RosterFacts): RosterGroup[] {
+export function teamRoster(active: ReadonlySet<string>, facts?: RosterFacts, v: Vocab = VOCAB.umum): RosterGroup[] {
   return ROOMS.map((r) => ({
-    room: r.id, name: r.name, desc: r.desc,
+    room: r.id, name: r.name, desc: say(r.desc, v),
     people: TEAM.filter((m) => m.room === r.id).flatMap((m) => {
       const e = employee(m.id);
       if (!e || !active.has(e.id)) return [];
       const s = facts ? statusOf(m.id, m.kinds, e.status === "soon", facts) : null;
-      return [{ id: e.id, name: m.name, role: m.role, color: m.color, status: s?.status ?? null, note: s?.note ?? null }];
+      return [{ id: e.id, name: m.name, role: say(m.role, v), color: m.color, status: s?.status ?? null, note: s?.note ?? null }];
     }),
   })).filter((g) => g.people.length > 0);
 }

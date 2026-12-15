@@ -199,6 +199,9 @@ export async function saveBranding(slug: string, formData: FormData) {
   const launch = String(formData.get("launch_date") ?? "");
   b.launch_date = /^\d{4}-\d{2}-\d{2}$/.test(launch) ? launch : null;
   b.launch_label = String(formData.get("launch_label") ?? "").trim().slice(0, 60);
+  const { isBusinessKind } = await import("@/lib/workspace/vocab");
+  const business = formData.get("business");
+  if (isBusinessKind(business)) b.business = business;
 
   const photo = formData.get("author_photo") as File | null;
   if (photo && photo.size) {

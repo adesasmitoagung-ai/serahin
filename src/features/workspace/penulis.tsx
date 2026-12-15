@@ -164,9 +164,9 @@ export async function PenulisView({ ctx }: { ctx: WorkspaceCtx }) {
 
       {(busy.data ?? []).length > 0 && <AutoRefresh every={8000} />}
       <div className="grid gap-4 print:hidden xl:grid-cols-2">
-        <KitPanel employee="citra" title="Pitch media, podcast & creator" row={kit("citra")} busy={isBusy("outreach_kit")} run={runKit.bind(null, slug, "outreach_kit")}
+        <KitPanel vocab={ctx.vocab} employee="citra" title="Pitch media, podcast & creator" row={kit("citra")} busy={isBusy("outreach_kit")} run={runKit.bind(null, slug, "outreach_kit")}
           empty="Pitch personal untuk tiap kontak di daftar, plus template per jenis dan pesan follow-up. Tambahkan kontak dulu agar pitch-nya personal." />
-        <KitPanel employee="wulan" title="Program komunitas" row={kit("wulan")} busy={isBusy("community_kit")} run={runKit.bind(null, slug, "community_kit")}
+        <KitPanel vocab={ctx.vocab} employee="wulan" title="Program komunitas" row={kit("wulan")} busy={isBusy("community_kit")} run={runKit.bind(null, slug, "community_kit")}
           empty="Topik reading circle dari isi buku, run-sheet Meet the Author di acara launch, pertanyaan live Q&A, dan undangan komunitas." />
       </div>
 
