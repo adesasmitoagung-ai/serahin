@@ -2,6 +2,8 @@ import Link from "next/link";
 import type { WorkspaceCtx } from "@/lib/workspace/context";
 import { dailySlots } from "@/lib/agents/slots";
 import { employee } from "@/lib/workforce/catalog";
+import { capabilitiesFor } from "@/lib/workforce/capability-state";
+import { creditStatus, fmtCredits, loadCapabilityFacts } from "@/lib/workforce/tenant-capabilities";
 import { ROOMS, TEAM as ALL_TEAM, TWIN, liveState, jobSentence, memberByKind, memberById, type Facts } from "@/lib/team";
 import { Office, AutoRefresh, Avatar, type DeskVM } from "@/components/office";
 import { runWorkerNow, sendBrief } from "@/app/t/[slug]/actions";
@@ -28,7 +30,9 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
   const monthStart = today.slice(0, 8) + "01";
   const T = tenant.id;
 
-  const [jobs, items, signals, kb, pubs, channels, cfg, approvals, briefs, runs, pending, intake, outputs, contacts, doneToday, ideasToday] = await Promise.all([
+  const [capFacts, credit, jobs, items, signals, kb, pubs, channels, cfg, approvals, briefs, pending, intake, outputs, contacts, doneToday, ideasToday] = await Promise.all([
+    loadCapabilityFacts(ctx),
+    creditStatus(supabase, T),
     supabase.from("jobs").select("kind, status, created_at, last_error").eq("tenant_id", T).order("created_at", { ascending: false }).limit(40),
     supabase.from("content_items").select("status, pillar, plan_date").eq("tenant_id", T),
     supabase.from("signals").select("source_type").eq("tenant_id", T).limit(5000),
@@ -38,7 +42,6 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
     supabase.from("tenant_config").select("avatar, research, quotas").eq("tenant_id", T).single(),
     supabase.from("approvals").select("decision, created_at").eq("tenant_id", T).order("created_at", { ascending: false }).limit(10),
     supabase.from("briefs").select("agent, body, created_at").eq("tenant_id", T).order("created_at", { ascending: false }).limit(30),
-    supabase.from("agent_runs").select("cost_idr").eq("tenant_id", T).gte("created_at", monthStart),
     supabase.from("content_items").select("id, hook, format, platforms, pillar").eq("tenant_id", T).eq("status", "pending_approval").order("created_at").limit(3),
     supabase.from("intake_answers").select("question_key, answer").eq("tenant_id", T),
     supabase.from("agent_outputs").select("agent").eq("tenant_id", T).limit(500),
@@ -84,6 +87,7 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
   const briefRows = briefs.data ?? [];
   const vm = (m: (typeof ALL_TEAM)[number] | typeof TWIN, room: string): DeskVM => ({
     id: m.id, name: m.name, role: m.role, room, color: m.color, job: m.job, how: m.how, ...liveState(m, facts),
+    caps: employee(m.id) ? capabilitiesFor(employee(m.id)!.id, capFacts) : undefined, profile: employee(m.id)?.id,
     briefs: briefRows.filter((b) => b.agent === m.id).slice(0, 3).map((b) => ({ body: b.body, at: fmtDay(b.created_at) })),
   });
   const desks = TEAM.map((m) => vm(m, m.room));
@@ -121,7 +125,6 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
   const month = itemRows.filter((i) => String(i.plan_date) >= monthStart);
   const mixTotal = month.length;
   const pillarCount = (p: string) => month.filter((i) => (i.pillar ?? "").toLowerCase().includes(p.toLowerCase().split(" ")[0])).length;
-  const cost = (runs.data ?? []).reduce((a, r) => a + Number(r.cost_idr ?? 0), 0);
   const isOps = ["owner", "admin"].includes(role);
 
   return (
@@ -180,7 +183,7 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
         </section>
       )}
 
-      <Office rooms={ROOMS} desks={desks} twin={twinOn ? twin : null} photo={branding.author_photo_url}
+      <Office base={base} rooms={ROOMS} desks={desks} twin={twinOn ? twin : null} photo={branding.author_photo_url}
         canBrief={["owner", "admin", "approver", "editor"].includes(role)} sendBrief={sendBrief.bind(null, slug)} />
 
       {/* Production line + feed */}
@@ -304,7 +307,7 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
         <details className="card">
           <summary className="cursor-pointer font-semibold">Detail operasional (hanya terlihat oleh pemilik/admin)</summary>
           <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
-            <span className="badge">Biaya AI bulan ini: Rp{Math.round(cost).toLocaleString("id-ID")}</span>
+            <span className="badge">Kredit terpakai bulan ini: {fmtCredits(credit.used)}{credit.quota != null ? ` dari ${fmtCredits(credit.quota)}` : ""}</span>
             <form action={runWorkerNow.bind(null, slug)}><button className="btn-ghost">Jalankan antrian sekarang</button></form>
           </div>
           <div className="mt-3 overflow-x-auto">

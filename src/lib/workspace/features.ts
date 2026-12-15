@@ -20,6 +20,7 @@ export type Feature = {
 /** Urutan mengikuti perjalanan pembaca: tim → konten → launch → pembaca → media. */
 export const FEATURES: Feature[] = [
   { path: "", label: "Kantor tim", group: "utama", owners: [] },
+  { path: "tim", label: "Tim & kemampuan", group: "utama", owners: [] },
   { path: "pertanyaan", label: "Pertanyaan untuk tim", group: "utama", owners: [], badge: "pertanyaan" },
   { path: "approval", label: "Persetujuan", group: "utama", owners: ["sekar", "tari"], badge: "persetujuan" },
   { path: "rencana", label: "Kalender konten", group: "utama", also: ["jadwal"], owners: ["arif", "nathan"] },

@@ -144,6 +144,110 @@ export const OFFERS: Offer[] = [
   { id: "tim-konten", name: "Tim Konten (bundel)", unlocks: ["laras", "bima", "arif", "sekar", "tari", "dimas", "nathan"], public: true },
 ];
 
+/**
+ * Kemampuan (fitur) setiap karyawan yang dilihat klien di Kantor tim dan halaman Tim & kemampuan.
+ * - status: live = bisa dipakai sekarang; beta = jalan sebagian; soon = belum dibangun (tampil tanpa tombol aksi).
+ * - route: halaman tenant tempat kemampuan dipakai, relatif dari /t/<slug>/ ("" = Kantor tim).
+ * - job: job kind yang menjalankan kemampuan ini (milik karyawan itu sendiri atau job platform).
+ * - needs: data tenant yang harus ada dulu supaya kemampuan siap (lihat capability-state.ts).
+ * Dicek oleh `npm run check:workforce`: job dan route harus benar-benar ada.
+ */
+export type CapabilityStatus = "live" | "beta" | "soon";
+export type CapabilityNeed = "kb" | "research" | "contacts" | "signals" | "approved" | "avatar" | "channels";
+export type Capability = {
+  id: string;
+  label: string;
+  desc: string;
+  status: CapabilityStatus;
+  route?: string;
+  job?: string;
+  needs?: CapabilityNeed[];
+};
+
+export const CAPABILITIES: Record<string, Capability[]> = {
+  reyhan: [
+    { id: "diagnosa", label: "Diagnosa bisnis & masalah", desc: "Tanya jawab singkat untuk memahami bisnis, target, dan hambatan penjualan.", status: "soon" },
+    { id: "susun_tim", label: "Susunan tim AI & hitung hemat biaya", desc: "Rekomendasi karyawan AI yang cocok beserta perbandingan biaya dengan karyawan manusia.", status: "soon" },
+    { id: "rencana_90", label: "Urutan rekrut 90 hari", desc: "Siapa direkrut lebih dulu supaya hasil cepat terasa.", status: "soon" },
+  ],
+  nadia: [
+    { id: "rangkum_chat", label: "Rangkum pertanyaan & keberatan", desc: "Tempel percakapan DM/WhatsApp, Nadia mengelompokkan pertanyaan, keberatan, dan bahasa asli calon pembeli.", status: "live", route: "riset", job: "conversation_miner" },
+    { id: "hapus_pii", label: "Hapus data pribadi otomatis", desc: "Nama, nomor, dan alamat dibuang sebelum disimpan.", status: "live" },
+    { id: "tarik_inbox", label: "Tarik chat langsung dari WhatsApp & DM", desc: "Percakapan masuk otomatis tanpa perlu ditempel.", status: "soon" },
+  ],
+  hazna: [
+    { id: "tahap_lead", label: "Tahap Cold/Warm/Hot/Customer", desc: "Membaca chat calon pembeli lalu memberi tahap, skor, dan alasannya.", status: "live", route: "leads", job: "lead_classify", needs: ["contacts"] },
+    { id: "draf_balasan", label: "Draf balasan & langkah berikutnya", desc: "Usulan balasan dan tindakan berikutnya untuk setiap calon pembeli.", status: "live", route: "leads", job: "lead_classify", needs: ["contacts"] },
+    { id: "kit_wa", label: "Kit balasan WhatsApp & DM", desc: "FAQ, jawaban keberatan, kalimat closing, dan broadcast siap pakai.", status: "live", route: "leads", job: "wa_kit" },
+    { id: "balas_otomatis", label: "Balas otomatis 24 jam", desc: "Membalas chat langsung lewat WhatsApp Business API.", status: "soon" },
+  ],
+  aiza: [
+    { id: "urutan_followup", label: "Urutan pesan follow-up", desc: "Pesan bertahap untuk calon pembeli yang diam, tanpa spam.", status: "live", route: "leads", job: "follow_up_kit" },
+    { id: "minta_ulasan", label: "Permintaan ulasan setelah membeli", desc: "Pesan meminta review dan testimoni pada waktu yang tepat.", status: "live", route: "leads", job: "follow_up_kit" },
+    { id: "kirim_template", label: "Kirim template WhatsApp otomatis", desc: "Follow-up terkirim sendiri sesuai jadwal.", status: "soon" },
+  ],
+  laras: [
+    { id: "pelajari_kb", label: "Mempelajari knowledge base", desc: "Membaca dokumen, katalog, dan FAQ yang diunggah supaya semua karyawan paham bisnis Anda.", status: "live", route: "kb", job: "kb_embed" },
+    { id: "topik_kb", label: "Topik & kutipan kuat dari knowledge base", desc: "Menemukan topik yang dicari audiens beserta kutipan pendukungnya.", status: "live", route: "riset", job: "book_research", needs: ["kb"] },
+  ],
+  bima: [
+    { id: "pantau_tren", label: "Pantau video yang sedang naik", desc: "Memindai Reels, TikTok, dan Shorts di niche Anda secara terjadwal.", status: "live", route: "riset", job: "research_harvest", needs: ["research"] },
+    { id: "bedah_format", label: "Bedah format viral", desc: "Mencatat hook, struktur, dan durasi yang berhasil, lalu mengusulkan versi Anda sendiri.", status: "live", route: "riset", job: "viral_scout" },
+  ],
+  arif: [
+    { id: "rencana_harian", label: "Rencana konten harian", desc: "Ide per slot dan platform yang dibagi ke pilar konten dan tahap funnel.", status: "live", route: "rencana", job: "plan_day", needs: ["signals"] },
+    { id: "arahan", label: "Menerima arahan langsung", desc: "Beri fokus mingguan, Arif menyesuaikan rencana.", status: "live", route: "" },
+  ],
+  sekar: [
+    { id: "naskah", label: "Hook, naskah & teks layar", desc: "Naskah dengan hook di 2 detik pertama, memakai gaya bicara Anda.", status: "live", route: "produksi", job: "write_script" },
+    { id: "caption", label: "Caption per platform", desc: "Caption berbeda untuk Instagram, TikTok, Facebook, dan YouTube.", status: "live", route: "approval", job: "write_script" },
+  ],
+  tari: [
+    { id: "cek_kualitas", label: "Cek kutipan, nada & klaim", desc: "Memastikan kutipan akurat, nada konsisten, dan tidak ada klaim berlebihan sebelum sampai ke Anda.", status: "live", route: "approval", job: "qc" },
+    { id: "saring_pii", label: "Saring data pribadi", desc: "Konten yang memuat data pribadi tidak diteruskan.", status: "live", route: "approval", job: "qc" },
+  ],
+  dimas: [
+    { id: "video_twin", label: "Video AI Twin", desc: "Video dengan wajah dan suara Anda (berlabel AI) dari naskah yang sudah disetujui.", status: "live", route: "produksi", job: "produce", needs: ["avatar", "approved"] },
+    { id: "gambar_carousel", label: "Gambar & carousel", desc: "Desain gambar dan slide untuk setiap konten.", status: "live", route: "produksi", job: "render_visuals" },
+    { id: "video_contoh", label: "Video AI contoh", desc: "Video pendek buatan AI untuk mencoba gaya visual.", status: "beta", route: "produksi", job: "sample_video" },
+  ],
+  nathan: [
+    { id: "siap_tayang", label: "Caption, jam tayang & kode atribusi", desc: "Setiap konten siap tayang lengkap dengan jam terbaik dan kode pelacak penjualan.", status: "live", route: "jadwal", job: "build_publications" },
+    { id: "export_csv", label: "Export ke aplikasi scheduler", desc: "Unduh jadwal tayang dalam format CSV.", status: "live", route: "jadwal" },
+    { id: "tayang_otomatis", label: "Tayang otomatis ke Instagram, TikTok & YouTube", desc: "Posting langsung tanpa scheduler pihak ketiga.", status: "soon", needs: ["channels"] },
+  ],
+  citra: [
+    { id: "pitch_media", label: "Pitch media, podcast & creator", desc: "Pitch personal dan press kit dari pengetahuan bisnis Anda.", status: "live", route: "penulis", job: "outreach_kit" },
+    { id: "daftar_media", label: "Daftar & tindak lanjut kontak media", desc: "Mencatat siapa yang sudah dihubungi dan jadwal wawancara.", status: "live", route: "penulis" },
+  ],
+  wulan: [
+    { id: "program_komunitas", label: "Program komunitas", desc: "Topik diskusi, live Q&A, dan acara yang membuat audiens merasa dilibatkan.", status: "live", route: "penulis", job: "community_kit" },
+  ],
+  wildan: [
+    { id: "halaman_jualan", label: "Halaman jualan per produk", desc: "Landing page per produk atau kampanye yang menyambung ke WhatsApp atau checkout.", status: "soon" },
+    { id: "pixel", label: "Pemasangan Meta Pixel & Conversions API", desc: "Setiap klik dan lead tercatat untuk optimasi iklan.", status: "soon" },
+  ],
+  bayu: [
+    { id: "susun_meta", label: "Susun kampanye Meta Ads", desc: "Struktur kampanye, audiens, dan materi iklan Facebook & Instagram.", status: "soon" },
+    { id: "optimasi_meta", label: "Optimasi harian", desc: "Mematikan iklan boros dan menaikkan yang menghasilkan. Perubahan budget menunggu persetujuan Anda.", status: "soon" },
+  ],
+  galih: [
+    { id: "susun_google", label: "Susun kampanye Google Ads", desc: "Search, Performance Max, dan Display sesuai tujuan bisnis.", status: "soon" },
+    { id: "optimasi_google", label: "Optimasi kata kunci & budget", desc: "Perubahan budget menunggu persetujuan Anda.", status: "soon" },
+  ],
+  brham: [
+    { id: "laporan_mingguan", label: "Laporan mingguan konten & iklan", desc: "Hasil Meta, TikTok, dan Google dalam satu laporan.", status: "soon" },
+    { id: "rekomendasi", label: "Rekomendasi materi terbaik", desc: "Materi mana yang paling menghasilkan penjualan lewat kode atribusi.", status: "soon" },
+  ],
+  niko: [
+    { id: "artikel_seo", label: "Artikel SEO terjadwal", desc: "Artikel terbit otomatis ke WordPress untuk traffic organik.", status: "soon" },
+    { id: "audit_web", label: "Audit & perapian website", desc: "Kecepatan, struktur, dan data Search Console.", status: "soon" },
+  ],
+};
+
+/** Kemampuan satu karyawan (id baru atau id lama). */
+export const capabilitiesOf = (id: string): Capability[] => CAPABILITIES[employee(id)?.id ?? id] ?? [];
+
 const byId = new Map(EMPLOYEES.map((e) => [e.id, e]));
 const byLegacy = new Map(EMPLOYEES.filter((e) => e.legacyId).map((e) => [e.legacyId!, e]));
 const byJob = new Map(EMPLOYEES.flatMap((e) => e.jobs.map((j) => [j, e] as const)));

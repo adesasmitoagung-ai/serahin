@@ -5,7 +5,7 @@
  */
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
-import { EMPLOYEES, OFFERS, PLATFORM_JOBS } from "../src/lib/workforce/catalog";
+import { CAPABILITIES, EMPLOYEES, OFFERS, PLATFORM_JOBS } from "../src/lib/workforce/catalog";
 import { agents } from "../src/lib/agents/registry";
 import { FEATURES } from "../src/lib/workspace/features";
 
@@ -70,8 +70,26 @@ for (const f of FEATURES) for (const o of f.owners) {
   if (!ids.has(o)) fail(`fitur "${f.label}" (${f.path || "/"}) punya pemilik "${o}" yang tidak ada di katalog`);
 }
 
+// 7. kemampuan: setiap karyawan punya daftar; job milik karyawan itu (atau platform); route ada di dashboard tenant
+const tenantApp = join(root, "src/app/t/[slug]");
+for (const id of Object.keys(CAPABILITIES)) if (!ids.has(id)) fail(`CAPABILITIES menyebut karyawan tidak dikenal "${id}"`);
+for (const e of EMPLOYEES) {
+  const caps = CAPABILITIES[e.id] ?? [];
+  if (!caps.length) fail(`${e.id}: belum punya daftar kemampuan di CAPABILITIES`);
+  if (e.status !== "soon" && !caps.some((c) => c.status !== "soon")) fail(`${e.id}: status ${e.status} tapi tidak punya kemampuan live/beta`);
+  if (e.status === "soon" && caps.some((c) => c.status !== "soon")) fail(`${e.id}: status soon tapi punya kemampuan live/beta`);
+  const seen = new Set<string>();
+  for (const c of caps) {
+    if (seen.has(c.id)) fail(`${e.id}: id kemampuan dobel "${c.id}"`);
+    seen.add(c.id);
+    if (c.job && !e.jobs.includes(c.job) && !(PLATFORM_JOBS as readonly string[]).includes(c.job)) fail(`${e.id}.${c.id}: job "${c.job}" bukan milik ${e.id}`);
+    if (c.route !== undefined && c.route !== "" && !existsSync(join(tenantApp, c.route, "page.tsx"))) fail(`${e.id}.${c.id}: halaman /t/[slug]/${c.route} tidak ada`);
+    if (c.status === "soon" && c.route) fail(`${e.id}.${c.id}: kemampuan soon tidak boleh punya route`);
+  }
+}
+
 if (errors.length) {
   console.error(`Katalog karyawan AI tidak konsisten (${errors.length}):\n- ${errors.join("\n- ")}`);
   process.exit(1);
 }
-console.log(`OK: ${EMPLOYEES.length} karyawan, ${Object.keys(agents).length} agent, ${kinds.length} job, ${OFFERS.length} penawaran, zero-overlap terjaga.`);
+console.log(`OK: ${EMPLOYEES.length} karyawan, ${Object.keys(agents).length} agent, ${kinds.length} job, ${OFFERS.length} penawaran, ${Object.values(CAPABILITIES).flat().length} kemampuan, zero-overlap terjaga.`);
