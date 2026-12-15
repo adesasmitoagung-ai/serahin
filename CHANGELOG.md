@@ -5,6 +5,11 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- **Karakter & narator** (tanpa migrasi): halaman baru `produksi/karakter` (menu "Karakter & narator") untuk membuat,
+  mengubah, menyembunyikan, dan menghapus karakter Studio: nama, gaya/penampilan (dibaca Sekar saat menulis naskah), dan
+  suara narator dari daftar suara TTS (dipakai saat render). Memakai tabel `studio_characters` yang sudah ada; hanya
+  pemilik/admin yang mengubah (RLS). Racik Video punya tautan "+ Kelola karakter". Menu "Hasil produksi" berganti nama
+  jadi "Ruang Video".
 - **Ruang Video: dashboard Studio + keputusan massal** (tanpa migrasi): halaman Studio jadi Ruang Video dengan
   ringkasan kredit bulan ini, batas per video, jumlah yang menunggu keputusan (plus perkiraan kreditnya), dan konten
   tayang bulan ini. Tab mengikuti alur: Sedang diracik → Tunggu keputusan → Diproduksi → Siap tayang, plus Perlu

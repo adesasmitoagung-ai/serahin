@@ -19,7 +19,7 @@ const label = (list: Opt[], id: string) => list.find((x) => x.id === id)?.label 
  * Wizard Racik Video 5 langkah + panel Resep video yang ikut berubah.
  * Semua input ada dalam satu form (langkah lain hanya disembunyikan), jadi data tidak hilang saat pindah langkah.
  */
-export function StudioWizard({ action, modes, goals, docs, photos, characters, cap, initialMode, libraryHref }: {
+export function StudioWizard({ action, modes, goals, docs, photos, characters, cap, initialMode, libraryHref, charactersHref }: {
   action: (prev: State, fd: FormData) => Promise<State>;
   modes: WizardMode[];
   goals: Opt[];
@@ -29,6 +29,7 @@ export function StudioWizard({ action, modes, goals, docs, photos, characters, c
   cap: number;
   initialMode?: string;
   libraryHref: string;
+  charactersHref: string;
 }) {
   const [state, formAction, pending] = useActionState(action, { ok: false });
   const firstOn = modes.find((m) => m.on && m.id === initialMode)?.id ?? modes.find((m) => m.on)?.id ?? "";
@@ -157,7 +158,7 @@ export function StudioWizard({ action, modes, goals, docs, photos, characters, c
             </div>
           </fieldset>
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="text-sm font-medium">Karakter / narator
+            <label className="text-sm font-medium"><span className="flex justify-between gap-2">Karakter / narator <a href={charactersHref} className="text-xs font-normal text-[var(--brand)] underline">+ Kelola karakter</a></span>
               <select name="character" className="input" defaultValue="">
                 <option value="">Tanpa karakter khusus</option>
                 {characters.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
