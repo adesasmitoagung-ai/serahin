@@ -36,16 +36,16 @@ export const TEAM: Member[] = [
   { id: "nadia", name: "Nadia", role: "Conversation Miner", room: "riset", color: "#8a63d2", stage: "mofu", kinds: ["conversation_miner"],
     job: "Merangkum pertanyaan dan keberatan calon pembaca dari DM dan WhatsApp menjadi ide konten. Data pribadi selalu dihapus.",
     how: ["Mengelompokkan pertanyaan yang sering muncul", "Mencatat alasan orang ragu membeli", "Mengubahnya menjadi ide konten untuk Arif"] },
-  { id: "arif", name: "Arif", role: "Content Strategist", room: "riset", color: "#0f766e", stage: "tofu", kinds: ["plan_day"],
+  { id: "arif", name: "Arif", role: "Content Strategist", room: "riset", color: "#0f766e", stage: "tofu", kinds: ["plan_day", "studio_angles"],
     job: "Menyusun rencana konten harian dengan 5 pilar (inspirasi, edukasi, cerita, bukti sosial, penjualan) untuk setiap platform.",
     how: ["Menggabungkan topik dari buku, tren, dan percakapan", "Membagi ke tahap kenal, terhubung, dan membeli", "Menyerahkan brief ke Sekar (Scriptwriter)"] },
-  { id: "sekar", name: "Sekar", role: "Scriptwriter", room: "studio", color: "#d9480f", stage: "tofu", kinds: ["write_script"],
+  { id: "sekar", name: "Sekar", role: "Scriptwriter", room: "studio", color: "#d9480f", stage: "tofu", kinds: ["write_script", "write_scenes"],
     job: "Menulis hook, naskah, teks layar, dan caption yang berbeda untuk setiap platform, dengan gaya bicara penulis.",
     how: ["Mengambil brief dan kutipan dari buku", "Menulis naskah dengan hook di 2 detik pertama", "Menyerahkan ke Tari untuk QC"] },
   { id: "tari", name: "Tari", role: "QC & Brand Guard", room: "studio", color: "#5c7cfa", stage: "mofu", kinds: ["qc"],
     job: "Memastikan kutipan sesuai buku, nada konsisten, tidak ada klaim berlebihan, dan musik serta footage aman hak cipta.",
     how: ["Mencocokkan kutipan dengan naskah asli", "Mengecek nada dan kalimat terlarang", "Meneruskan ke penulis untuk persetujuan"] },
-  { id: "dimas", name: "Dimas", role: "Video Producer", room: "studio", color: "#c2255c", stage: "tofu", kinds: ["produce", "video_poll", "render_visuals", "media_poll"],
+  { id: "dimas", name: "Dimas", role: "Video Producer", room: "studio", color: "#c2255c", stage: "tofu", kinds: ["produce", "video_poll", "render_visuals", "media_poll", "render_scene", "compose_video"],
     job: "Membuat video dengan AI Twin (wajah dan suara penulis) atau rekaman asli, lengkap dengan subtitle dan label AI.",
     how: ["Mengambil naskah yang sudah disetujui", "Membuat video AI Twin atau mengedit rekaman asli", "Menambah subtitle dan label AI, format 9:16 dan 16:9"] },
   { id: "yoga", name: "Nathan", role: "Multi-Platform Publisher", room: "distribusi", color: "#1098ad", stage: "tofu", kinds: ["build_publications"],
@@ -132,7 +132,7 @@ export function liveState(m: Member | typeof TWIN, f: Facts): Live {
     }
     case "tari": {
       if (running(["qc"]) || it("qc")) return { status: "work", text: `Mengecek ${n(Math.max(it("qc"), 1))} naskah dengan isi buku`, progress: 60, metrics: [[n(it("qc")), "sedang dicek"], [n(it("pending_approval")), "lolos, menunggu persetujuan"], [n(it("rejected")), "dikembalikan"]] };
-      if (it("pending_approval")) return { status: "wait", text: `${n(it("pending_approval"))} naskah lolos cek, menunggu persetujuan Ibu`, progress: 90, metrics: [["0", "sedang dicek"], [n(it("pending_approval")), "menunggu persetujuan"], [n(it("rejected")), "dikembalikan"]] };
+      if (it("pending_approval")) return { status: "wait", text: `${n(it("pending_approval"))} naskah lolos cek, menunggu persetujuan Anda`, progress: 90, metrics: [["0", "sedang dicek"], [n(it("pending_approval")), "menunggu persetujuan"], [n(it("rejected")), "dikembalikan"]] };
       return { status: "wait", text: "Menunggu naskah dari Sekar", progress: 0, metrics: [["0", "sedang dicek"], ["0", "menunggu persetujuan"], [n(it("rejected")), "dikembalikan"]] };
     }
     case "dimas": {
@@ -197,6 +197,10 @@ export function jobSentence(kind: string, status: string): string | null {
     follow_up_kit: ["menyusun urutan pesan follow-up", "menyelesaikan urutan pesan follow-up", "belum berhasil menyusun follow-up"],
     outreach_kit: ["menulis pitch media & creator", "menyelesaikan pitch media & creator", "belum berhasil menulis pitch"],
     community_kit: ["merancang program komunitas", "menyelesaikan program komunitas", "belum berhasil merancang program"],
+    studio_angles: ["menyiapkan 3 pilihan angle video", "menyiapkan 3 pilihan angle video untuk Anda pilih", "belum berhasil menyiapkan angle video"],
+    write_scenes: ["menulis naskah video per scene", "menyelesaikan naskah video per scene", "belum berhasil menulis naskah video"],
+    render_scene: ["membuat suara narator dan gambar per scene", "mengirim suara dan gambar scene ke studio", "belum berhasil membuat suara atau gambar scene"],
+    compose_video: ["menyusun video dari scene", "video selesai disusun dan siap diunduh", "belum berhasil menyusun video"],
   };
   const row = t[kind];
   if (!row) return null;

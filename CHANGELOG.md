@@ -11,6 +11,16 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
   **+ Buat video** selalu terlihat di atas menu. "Launch & pre-order" hanya tampil bila tenant mengisi tanggal launch.
   Di HP menu menjadi satu baris geser. Alamat halaman tidak berubah.
 
+- Beranda (Kantor tim) lebih mudah dipahami klien:
+  - Kotak **"Perlu Anda lakukan"** paling atas: persetujuan (dengan estimasi kredit video), pilih angle, izin biaya,
+    hasil gagal, pertanyaan penting, aturan klaim kosong, info produk kosong, dan kredit hampir habis. Satu tombol
+    per tindakan; menyesuaikan peran (editor melihat info, bukan tombol putuskan). Bila kosong: "Semua beres".
+  - Urutan baru: sapaan + angka utama → Perlu Anda lakukan → jalur produksi & aktivitas → tim AI → "Strategi & cara
+    kerja tim" (dilipat). Kolom angka yang selalu "–" dihapus.
+  - Teks netral untuk semua jenis bisnis: sapaan memakai nama dari branding (tanpa "Ibu"), "pembaca" menjadi
+    "pelanggan", deskripsi kanal dan tahap tidak lagi khusus buku.
+  - Riwayat kerja tim AI memakai bahasa sehari-hari (nama karyawan + kalimat tugas + status), termasuk job Studio.
+
 - Tampilan Studio Video di Pusat Kendali dan dashboard tenant:
   - **Pusat Kendali → Ringkasan:** peringatan suara narator (merah bila belum ada key suara, kuning bila hanya Gemini
     = mode uji coba), peringatan video yang menunggu izin biaya, dan kolom "Video Studio / bln" di tabel tenant.
