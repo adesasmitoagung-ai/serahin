@@ -37,7 +37,7 @@ export async function BuatVideoView({ ctx, initialMode }: { ctx: WorkspaceCtx; i
   const isAdmin = ["owner", "admin"].includes(role);
   const [{ data: docs }, { data: chars }, { data: open }, { data: cfg }, { count: ruleCount }] = await Promise.all([
     supabase.from("kb_documents").select("id, title, kind").eq("tenant_id", tenant.id).eq("status", "ready").order("created_at", { ascending: false }),
-    supabase.from("studio_characters").select("id, name").eq("tenant_id", tenant.id).eq("active", true).order("name"),
+    supabase.from("studio_characters").select("id, name, photo_id").eq("tenant_id", tenant.id).eq("active", true).order("name"),
     supabase.from("content_items").select("id, status, hook, goal, source_mode, studio, credit_estimate, qc_score, created_at")
       .eq("tenant_id", tenant.id).eq("format", "video_scenes").in("status", Object.keys(STEP)).order("created_at", { ascending: false }).limit(10),
     supabase.from("tenant_config").select("video_cost_cap").eq("tenant_id", tenant.id).maybeSingle(),
@@ -129,7 +129,7 @@ export async function BuatVideoView({ ctx, initialMode }: { ctx: WorkspaceCtx; i
           goals={GOALS}
           docs={list.map((d) => ({ id: d.id, label: d.title, hint: KB_KIND_LABEL[d.kind as KbKind] ?? d.kind }))}
           photos={photos.map((p) => ({ id: p.id, title: p.title, kind: p.kind, kindLabel: libraryKindLabel(p.kind), view: p.view }))}
-          characters={(chars ?? []).map((c) => ({ id: c.id, label: c.name }))}
+          characters={(chars ?? []).map((c) => ({ id: c.id, label: c.photo_id ? `${c.name} · berwajah` : c.name }))}
           cap={cap}
           initialMode={initialMode}
           libraryHref={`${base}/produksi/aset`}

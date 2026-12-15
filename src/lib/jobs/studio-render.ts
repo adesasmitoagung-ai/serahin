@@ -2,7 +2,7 @@ import "server-only";
 import type { Tx } from "@/lib/db/agent";
 import { loadTenantContext } from "@/lib/agents/run";
 import { imageModel, submitImage } from "@/lib/media/gateway";
-import { getObject, putObject } from "@/lib/media/store";
+import { getObject, putObject, signedObjectUrl } from "@/lib/media/store";
 import { defaultVoice, isVoice, synthesize, ttsConfigured, TTS_MISSING } from "@/lib/media/tts";
 import { composeVideo } from "@/lib/media/compose";
 import { usdToIdr } from "@/lib/media/gateway";
@@ -19,12 +19,14 @@ import { photosOf } from "./studio";
 type Job = { id: string; tenant_id: string; payload: Record<string, unknown> };
 type Scene = { visual: string; image_prompt?: string; voiceover: string; on_screen_text?: string };
 
-function imagePrompt(s: Scene, brand: { name: string; primary?: string }) {
+function imagePrompt(s: Scene, brand: { name: string; primary?: string }, face = false) {
   return [
     s.image_prompt || s.visual,
     "Vertical 9:16 photo for Indonesian social media, realistic, natural light, clean composition.",
     brand.primary ? `Subtle accent color ${brand.primary}.` : "",
-    "No readable text, no captions, no logos, no watermark, no real person's face.",
+    face
+      ? "The presenter is the AI-generated person in the reference image: keep the same face, hair, and identity. No readable text, no captions, no logos, no watermark."
+      : "No readable text, no captions, no logos, no watermark, no real person's face.",
   ].filter(Boolean).join(" ");
 }
 
@@ -64,8 +66,13 @@ export async function renderScenes(tx: Tx, job: Job) {
   const ctx = await loadTenantContext(tx);
   const brand = { name: ctx.name, ...((ctx.raw.branding ?? {}) as { primary?: string }) };
   const [character] = item.character_id
-    ? await tx`select voice from public.studio_characters where id = ${String(item.character_id)}` : [];
+    ? await tx`select c.voice, m.storage_path as face from public.studio_characters c
+               left join public.media_library m on m.id = c.photo_id
+               where c.id = ${String(item.character_id)}` : [];
   const voice = isVoice(character?.voice) ? character.voice : defaultVoice();
+  // Model AI: wajah karakter (aset tenant ini) jadi acuan tiap gambar scene supaya orangnya konsisten.
+  const face = typeof character?.face === "string" && character.face.startsWith(`${job.tenant_id}/library/`)
+    ? await signedObjectUrl(job.tenant_id, character.face, 3600) : null;
 
   for (let i = 0; i < scenes.length; i++) {
     const s = scenes[i];
@@ -83,11 +90,11 @@ export async function renderScenes(tx: Tx, job: Job) {
                        ${tx.json({ revision: item.revision, from: "media_library" })})`;
       continue;
     }
-    const prompt = imagePrompt(s, brand);
-    const taskId = await submitImage(prompt, "9:16");
+    const prompt = imagePrompt(s, brand, !!face);
+    const taskId = await submitImage(prompt, "9:16", face ? [face] : []);
     await tx`insert into public.assets (tenant_id, content_item_id, kind, provider, provider_job_id, status, position, scene_index, meta)
              values (app.current_tenant(), ${id}, 'image', 'apimart', ${taskId}, 'rendering', ${i}, ${i},
-                     ${tx.json({ prompt, model: imageModel(), revision: item.revision })})`;
+                     ${tx.json({ prompt, model: imageModel(), revision: item.revision, face: !!face })})`;
   }
   if (fromLibrary) {
     await enqueue(tx, "compose_video", { item_id: id });

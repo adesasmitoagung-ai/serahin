@@ -51,7 +51,7 @@ export const FEATURES: Feature[] = [
   { key: "pertanyaan", path: "pertanyaan", label: "Jawab pertanyaan tim", hint: "Pertanyaan tim AI yang butuh jawaban pemilik", group: "hari_ini", owners: [], stage: "aktif", badge: "pertanyaan" },
   { key: "produksi", path: "produksi", label: "Ruang Video", hint: "Studio video: racik, putuskan, dan unduh hasil produksi", group: "konten", owners: ["sekar", "dimas"], stage: "aktif" },
   { key: "aset", path: "produksi/aset", label: "Perpustakaan aset", hint: "Foto, sampul, dan logo milik Anda untuk video dari foto", group: "konten", owners: ["dimas"], stage: "aktif" },
-  { key: "karakter", path: "produksi/karakter", label: "Karakter & narator", hint: "Narator tetap untuk video: gaya bicara dan suara", group: "konten", owners: ["dimas"], stage: "aktif" },
+  { key: "karakter", path: "produksi/karakter", label: "Karakter & Model AI", hint: "Narator tetap untuk video: wajah AI, gaya bicara, dan suara", group: "konten", owners: ["dimas"], stage: "aktif" },
   { key: "rencana", path: "rencana", label: "Kalender konten", hint: "Rencana dan jadwal tayang", group: "konten", also: ["jadwal"], owners: ["arif", "nathan"], stage: "aktif" },
   { key: "riset", path: "riset", label: "Riset & ide", hint: "Topik dari dokumen, tren, dan percakapan", group: "konten", owners: ["laras", "bima"], stage: "aktif" },
   { key: "leads", path: "leads", label: "Leads & closing", hint: "Calon pembeli dari DM dan WhatsApp sampai closing", group: "jualan", also: ["pembaca"], owners: ["nadia", "hazna", "aiza"], stage: "aktif", badge: "lead_panas" },
@@ -82,6 +82,7 @@ export const STUDIO_MODES: StudioMode[] = [
 /** Alat Studio di luar pilihan cara produksi video (mis. di Perpustakaan aset). Aturan tahapnya sama. */
 export const STUDIO_TOOLS: StudioMode[] = [
   { key: "studio.gambar_referensi", id: "gambar_referensi", label: "Gambar dari referensi", hint: "Gambar baru dari foto Perpustakaan aset sebagai acuan (produk, sampul, gaya); hasil masuk Perpustakaan aset", stage: "segera", ready: true },
+  { key: "studio.model_ai", id: "model_ai", label: "Model AI (wajah buatan)", hint: "Kandidat wajah model buatan AI untuk karakter + variasi sudut; wajah terpilih dipakai konsisten di video", stage: "segera", ready: true },
 ];
 
 /** Halaman khusus Pusat Kendali. Tidak bisa dinyalakan untuk tenant. */

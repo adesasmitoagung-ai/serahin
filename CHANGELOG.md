@@ -5,6 +5,12 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- **Model AI (wajah buatan)** (migrasi `20261215000032`): di halaman Karakter & Model AI, pemilik/admin meminta 1–4
+  kandidat wajah model buatan AI dari gambaran teks (≈30 kredit/kandidat), membuat variasi sudut dari kandidat terpilih,
+  lalu menjadikannya wajah karakter (atau memilih foto model sendiri dari Perpustakaan aset, jenis baru "Model / wajah").
+  Saat video dirender, wajah karakter dikirim sebagai acuan ke tiap gambar scene supaya orangnya konsisten. Gerbang
+  katalog fitur `studio.model_ai` (bawaan "segera"); RPC `model_generate` memakai job `library_image`; trigger menolak
+  wajah dari aset tenant lain. Tes `97_model_ai_test.sql`. Butuh saldo generator gambar untuk benar-benar membuat wajah.
 - **Karakter & narator** (tanpa migrasi): halaman baru `produksi/karakter` (menu "Karakter & narator") untuk membuat,
   mengubah, menyembunyikan, dan menghapus karakter Studio: nama, gaya/penampilan (dibaca Sekar saat menulis naskah), dan
   suara narator dari daftar suara TTS (dipakai saat render). Memakai tabel `studio_characters` yang sudah ada; hanya
