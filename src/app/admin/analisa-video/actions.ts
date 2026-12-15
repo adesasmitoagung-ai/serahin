@@ -39,16 +39,6 @@ export async function setInsightStatus(analysisId: string, insightId: string, st
   revalidatePath(`${BASE}/${analysisId}`);
 }
 
-export async function applyInsightToKb(analysisId: string, insightId: string, formData: FormData) {
-  const { supabase } = await requireAdmin();
-  const tenant = String(formData.get("tenant") ?? "");
-  if (!tenant) redirect(`${BASE}/${analysisId}?e=${encodeURIComponent("Pilih workspace tujuan dulu")}`);
-  const { error } = await supabase.rpc("admin_apply_video_insight_kb", { p_insight: insightId, p_tenant: tenant });
-  if (error) redirect(`${BASE}/${analysisId}?e=${encodeURIComponent(error.message)}`);
-  revalidatePath(`${BASE}/${analysisId}`);
-  redirect(`${BASE}/${analysisId}?ok=${encodeURIComponent("Masuk ke knowledge base workspace itu. Karyawan AI-nya mulai mempelajarinya.")}`);
-}
-
 /** Process what is already queued now, without waiting for the worker's next tick. */
 export async function runQueue() {
   await requireAdmin();

@@ -58,17 +58,6 @@ export async function submitConversation(slug: string, formData: FormData) {
   await enqueue(slug, "conversation_miner", { transcript: String(formData.get("transcript") ?? "").slice(0, 30000) });
   revalidateWorkspace(slug, "riset");
 }
-/** One AI sample clip (APIMart Veo 3.1 Lite) from a short brief; it appears on the Produksi page. */
-export async function sampleVideo(slug: string, formData: FormData) {
-  const { role } = await requireTenant(slug);
-  if (role !== "owner" && role !== "admin") throw new Error("Hanya owner/admin yang bisa membuat contoh video.");
-  await enqueue(slug, "sample_video", {
-    title: String(formData.get("title") ?? "Contoh video").slice(0, 200),
-    brief: String(formData.get("brief") ?? "").slice(0, 2000),
-  });
-  revalidateWorkspace(slug, "produksi");
-}
-
 export async function planDay(slug: string, formData: FormData) {
   await enqueue(slug, "plan_day", { date: String(formData.get("date")) });
   revalidateWorkspace(slug, "rencana");
@@ -168,7 +157,6 @@ export async function saveConfig(slug: string, formData: FormData) {
       redirect(`${workspaceBase(formData, slug)}/pengaturan?e=${encodeURIComponent(`JSON tidak valid di "${key}"`)}`);
     }
   }
-  patch.ai_label_text = String(formData.get("ai_label_text") ?? "");
   patch.timezone = String(formData.get("timezone") ?? "Asia/Jakarta");
   const { error } = await supabase.from("tenant_config").update(patch).eq("tenant_id", tenant.id);
   redirect(`${workspaceBase(formData, slug)}/pengaturan?${error ? `e=${encodeURIComponent(error.message)}` : "ok=1"}`);

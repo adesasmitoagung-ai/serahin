@@ -5,7 +5,7 @@ import type { VideoSource } from "./fetch";
 
 /**
  * What the model is asked to return for one video, and how it maps to serahin's four uses:
- * selling an AI employee, a service (offer), a digital product, or knowledge for a tenant's KB.
+ * selling an AI employee, a service (offer), a digital product, or knowledge notes for serahin's own research (never pushed into a tenant's KB).
  */
 const str = (max: number) => z.string().trim().max(max).catch("");
 const score = z.coerce.number().min(0).max(100).catch(50);

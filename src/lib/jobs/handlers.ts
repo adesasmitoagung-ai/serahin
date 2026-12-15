@@ -298,23 +298,6 @@ async function startSnapgen(tx: Tx, v: VideoCfg, itemId: string, prompt: string)
   return { videoId, provider: "snapgen", model };
 }
 
-/**
- * One sample clip from a free-text brief (e.g. a client demo before the manuscript arrives).
- * Lands on the Produksi page like any other asset; nothing is published.
- */
-const sample_video: Handler = async (tx, job) => {
-  const brief = String(job.payload.brief ?? "").slice(0, 2000);
-  const title = String(job.payload.title ?? "Contoh video").slice(0, 200);
-  if (brief.length < 20) throw new Error("Brief contoh video terlalu pendek.");
-  const ctx = await loadTenantContext(tx);
-  const [item] = await tx`
-    insert into public.content_items (tenant_id, plan_date, format, platforms, pillar, hook, angle, status, script)
-    values (app.current_tenant(), (now() at time zone 'Asia/Jakarta')::date, 'video_ai', ${["tiktok", "instagram"]}, 'contoh', ${title}, ${brief}, 'producing',
-            ${tx.json({ visual_brief: brief, hook: title, sample: true })})
-    returning id`;
-  return startTextVideo(tx, ctx, item.id, videoPrompt({ brief, hook: title, voiceover: String(job.payload.voiceover ?? "") }));
-};
-
 // ------------------------------------------------------------------ visuals (feed image, carousel, Stories)
 type Brand = { primary?: string; accent?: string; ground?: string };
 
@@ -486,7 +469,7 @@ const build_publications: Handler = async (tx, job) => {
   const [item] = await tx`select * from public.content_items where id = ${id}`;
   const [tenant] = await tx`select slug, code_prefix from public.tenants where id = app.current_tenant()`;
   const ctx = await loadTenantContext(tx);
-  const cfg = ctx.raw as { slots: Record<string, string[]>; timezone: string; ai_label_text: string };
+  const cfg = ctx.raw as { slots: Record<string, string[]>; timezone: string };
   const offer = ctx.offer as { buy_url?: string; wa_number?: string };
   const s = item.script as { captions: Record<string, string>; hashtags: string[]; cta: string };
   const made: string[] = [];
@@ -499,9 +482,8 @@ const build_publications: Handler = async (tx, job) => {
     const wa = waLink(offer.wa_number, code);
     const base = platform === "youtube"
       ? `${s.captions.youtube_title}\n\n${s.captions.youtube_description}` : s.captions[platform] ?? s.captions.instagram;
-    const label = item.ai_generated && item.format === "video_avatar" ? `\n\n${cfg.ai_label_text}` : "";
     const caption = [base, url ? `Beli: ${url}` : "", wa ? `Tanya via WA: ${wa}` : "", (s.hashtags ?? []).map((h) => (h.startsWith("#") ? h : `#${h}`)).join(" ")]
-      .filter(Boolean).join("\n\n") + label;
+      .filter(Boolean).join("\n\n");
     // Next free slot for this platform on/after the plan date.
     const daySlots = cfg.slots?.[platform] ?? ["12:00"];
     const taken = await tx`select scheduled_at from public.publications where platform=${platform} and scheduled_at >= ${zonedToUtc(item.plan_date instanceof Date ? item.plan_date.toISOString().slice(0, 10) : String(item.plan_date), "00:00", cfg.timezone)}`;
@@ -627,5 +609,5 @@ export const handlers: Record<string, Handler> = {
   wa_kit: kitHandler("wa_kit"), follow_up_kit: kitHandler("follow_up_kit"),
   outreach_kit: kitHandler("outreach_kit"), community_kit: kitHandler("community_kit"),
   kb_embed, book_research, viral_scout, conversation_miner,
-  plan_day, write_script, qc, produce, video_poll, render_visuals, media_poll, build_publications, research_harvest, sample_video,
+  plan_day, write_script, qc, produce, video_poll, render_visuals, media_poll, build_publications, research_harvest,
 };

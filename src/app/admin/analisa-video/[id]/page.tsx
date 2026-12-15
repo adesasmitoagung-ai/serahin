@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin, rupiah } from "@/lib/admin/auth";
 import type { Analysis } from "@/lib/video-analysis/prompt";
-import { applyInsightToKb, setInsightStatus } from "../actions";
+import { setInsightStatus } from "../actions";
 
 type Insight = { id: string; kind: string; title: string; detail: Record<string, unknown>; score: number; status: string; applied_tenant: string | null };
 
@@ -10,7 +10,7 @@ const KINDS: { kind: string; label: string; hint: string }[] = [
   { kind: "karyawan_ai", label: "Jualan karyawan AI", hint: "Angle konten atau iklan untuk menjual karyawan AI serahin." },
   { kind: "layanan", label: "Layanan / paket", hint: "Paket yang bisa ditawarkan ke klien." },
   { kind: "produk_digital", label: "Produk digital", hint: "Ide produk yang bisa dijual serahin sendiri." },
-  { kind: "kb", label: "Tambahan knowledge base", hint: "Pengetahuan siap pakai. Kirim ke KB workspace yang cocok." },
+  { kind: "kb", label: "Catatan pengetahuan", hint: "Untuk riset internal tim serahin. Tidak dikirim ke knowledge base klien: KB klien hanya diisi klien sendiri." },
 ];
 
 const s = (v: unknown) => (v === undefined || v === null ? "" : String(v));
@@ -18,16 +18,12 @@ const s = (v: unknown) => (v === undefined || v === null ? "" : String(v));
 export default async function AnalisaDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; e?: string }> }) {
   const [{ id }, { ok, e }] = await Promise.all([params, searchParams]);
   const { supabase } = await requireAdmin();
-  const [{ data: row }, { data: tenants }] = await Promise.all([
-    supabase.from("video_analyses").select("id, url, platform, note, status, source, analysis, route, model, input_tokens, output_tokens, cost_idr, credits_equiv, created_at, video_insights(id, kind, title, detail, score, status, applied_tenant)")
-      .eq("id", id).maybeSingle(),
-    supabase.rpc("admin_tenant_options"),
-  ]);
+  const { data: row } = await supabase.from("video_analyses").select("id, url, platform, note, status, source, analysis, route, model, input_tokens, output_tokens, cost_idr, credits_equiv, created_at, video_insights(id, kind, title, detail, score, status, applied_tenant)")
+    .eq("id", id).maybeSingle();
   if (!row) notFound();
   const a = (row.analysis ?? null) as Analysis | null;
   const src = (row.source ?? {}) as { title?: string; caption?: string; author?: string; views?: number | null; likes?: number | null; durationS?: number | null };
   const insights = ((row.video_insights ?? []) as Insight[]).sort((x, y) => y.score - x.score);
-  const tenantName = new Map(((tenants ?? []) as { id: string; name: string }[]).map((t) => [t.id, t.name]));
 
   return (
     <main className="mx-auto max-w-5xl space-y-5 p-6">
@@ -87,20 +83,11 @@ export default async function AnalisaDetail({ params, searchParams }: { params: 
                     <div className="flex flex-wrap items-center gap-2">
                       <b>{i.title}</b>
                       <span className="badge">skor {i.score}</span>
-                      {i.status === "dipakai" && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-800">dipakai{i.applied_tenant ? ` di ${tenantName.get(i.applied_tenant) ?? "workspace"}` : ""}</span>}
+                      {i.status === "dipakai" && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-800">dipakai</span>}
                     </div>
                     <InsightBody kind={kind} d={i.detail} />
                     <div className="mt-2 flex flex-wrap items-center gap-2">
-                      {kind === "kb" && i.status !== "dipakai" && (
-                        <form action={applyInsightToKb.bind(null, row.id, i.id)} className="flex items-center gap-2">
-                          <select name="tenant" required className="input mt-0 w-auto py-1 text-xs" defaultValue="">
-                            <option value="" disabled>Pilih workspace</option>
-                            {((tenants ?? []) as { id: string; name: string }[]).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                          </select>
-                          <button className="btn px-3 py-1 text-xs">Kirim ke KB</button>
-                        </form>
-                      )}
-                      {kind !== "kb" && i.status !== "dipakai" && (
+                      {i.status !== "dipakai" && (
                         <form action={setInsightStatus.bind(null, row.id, i.id, "dipakai")}><button className="btn-ghost px-3 py-1 text-xs">Tandai dipakai</button></form>
                       )}
                       {i.status !== "diabaikan"

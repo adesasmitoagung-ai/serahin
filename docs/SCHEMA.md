@@ -84,7 +84,7 @@ Fungsi pembantu: `app.is_member`, `app.has_role`, `app.current_tenant`, `app.is_
   `admin_set_tenant_config`, `admin_tenant_video`, `admin_set_tenant_video`, `admin_tenant_options`), kredit
   (`admin_tenant_credits`, `admin_set_tenant_credit_quota`, `admin_platform_settings`, `admin_set_platform_setting`),
   karyawan (`admin_employee_usage`, `admin_save_employee_version`, `admin_employee_runs`, `admin_employee_hires`),
-  analisa video (`admin_set_video_insight_status`, `admin_apply_video_insight_kb`), kesehatan (`admin_health`,
+  analisa video (`admin_set_video_insight_status`; `admin_apply_video_insight_kb` dihapus di `000022`), kesehatan (`admin_health`,
   `admin_provider_costs`).
 - Kredit: `app.credit_rates`, `app.run_credits`, `app.run_kind`, `app.tenant_cost_status`.
 

@@ -28,7 +28,7 @@ export const FEATURES: Feature[] = [
   { path: "launch", label: "Launch & pre-order", group: "utama", owners: [] },
   { path: "leads", label: "Leads & Closing", group: "utama", also: ["pembaca"], owners: ["nadia", "hazna", "aiza"], badge: "lead_panas" },
   { path: "penulis", label: "Penulis & PR", group: "utama", also: ["media"], owners: ["citra", "wulan"] },
-  { path: "kb", label: "Isi buku", group: "bahan", owners: [] },
+  { path: "kb", label: "Knowledge base", group: "bahan", owners: [] },
   { path: "aturan", label: "Aturan klaim", group: "bahan", owners: [] },
   { path: "riset", label: "Riset", group: "bahan", owners: ["laras", "bima"] },
   { path: "pengaturan", label: "Pengaturan", group: "bahan", owners: [] },

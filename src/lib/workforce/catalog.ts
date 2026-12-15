@@ -84,7 +84,7 @@ export const EMPLOYEES: Employee[] = [
     agents: ["qc"], jobs: ["qc"], receivesFrom: ["sekar"], handsTo: ["dimas"], integrations: [] },
   { id: "dimas", name: "Dimas", role: "Video Producer (AI Twin)", team: "konten", color: "#c2255c", status: "live",
     job: "Membuat video AI Twin (wajah & suara pemilik, berlabel AI) atau mengolah rekaman asli dari naskah yang sudah disetujui.",
-    agents: [], jobs: ["produce", "video_poll", "render_visuals", "media_poll", "sample_video"], receivesFrom: ["tari"], handsTo: ["nathan"], integrations: ["HeyGen API v3", "Generator gambar (APIMart)", "Video AI Veo 3.1 Lite (APIMart)"] },
+    agents: [], jobs: ["produce", "video_poll", "render_visuals", "media_poll"], receivesFrom: ["tari"], handsTo: ["nathan"], integrations: ["HeyGen API v3", "Generator gambar (APIMart)", "Video AI Veo 3.1 Lite (APIMart)"] },
   { id: "nathan", name: "Nathan", role: "Multi-Platform Publisher", team: "konten", color: "#1098ad", status: "live", legacyId: "yoga",
     job: "Menyiapkan caption per platform, jam tayang terbaik, dan kode atribusi untuk setiap posting.",
     agents: [], jobs: ["build_publications"], receivesFrom: ["dimas"], handsTo: ["brham"], integrations: ["Export CSV scheduler", "YouTube Data API (rencana)", "Instagram/TikTok API (rencana)"] },
@@ -209,7 +209,6 @@ export const CAPABILITIES: Record<string, Capability[]> = {
   dimas: [
     { id: "video_twin", label: "Video AI Twin", desc: "Video dengan wajah dan suara Anda (berlabel AI) dari naskah yang sudah disetujui.", status: "live", route: "produksi", job: "produce", needs: ["avatar", "approved"] },
     { id: "gambar_carousel", label: "Gambar & carousel", desc: "Desain gambar dan slide untuk setiap konten.", status: "live", route: "produksi", job: "render_visuals" },
-    { id: "video_contoh", label: "Video AI contoh", desc: "Video pendek buatan AI untuk mencoba gaya visual.", status: "beta", route: "produksi", job: "sample_video" },
   ],
   nathan: [
     { id: "siap_tayang", label: "Caption, jam tayang & kode atribusi", desc: "Setiap konten siap tayang lengkap dengan jam terbaik dan kode pelacak penjualan.", status: "live", route: "jadwal", job: "build_publications" },
