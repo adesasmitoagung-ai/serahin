@@ -1,33 +1,26 @@
 import Link from "next/link";
-import { requireTenant } from "@/lib/tenant";
+import { loadWorkspace } from "@/lib/workspace/context";
+import { FEATURES, featureVisible, type Feature } from "@/lib/workspace/features";
 import { themeVars } from "@/lib/theme";
 import { NavLinks, type NavItem } from "@/components/nav-links";
 import { getPlaybook, intakeStats } from "@/lib/playbooks";
 
-/** Menu follows the reader's journey: team → content → launch → readers → media. */
-const SUPPORT: NavItem[] = [
-  { path: "kb", label: "Isi buku" }, { path: "riset", label: "Riset" }, { path: "pengaturan", label: "Pengaturan" },
-];
-
 export default async function TenantLayout({ children, params }: { children: React.ReactNode; params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const { supabase, tenant, role, branding } = await requireTenant(slug);
+  const { supabase, tenant, role, branding, active } = await loadWorkspace(slug, "klien");
   const [{ data: ans }, { count: pending }, { count: hot }] = await Promise.all([
     supabase.from("intake_answers").select("question_key, answer").eq("tenant_id", tenant.id),
     supabase.from("content_items").select("id", { count: "exact", head: true }).eq("tenant_id", tenant.id).eq("status", "pending_approval"),
     supabase.from("contacts").select("id", { count: "exact", head: true }).eq("tenant_id", tenant.id).eq("segment", "lead").eq("stage", "hot"),
   ]);
   const open = intakeStats(getPlaybook(), Object.fromEntries((ans ?? []).map((r) => [r.question_key, r.answer]))).openCritical.length;
-  const NAV: NavItem[] = [
-    { path: "", label: "Kantor tim" },
-    { path: "pertanyaan", label: "Pertanyaan untuk tim", badge: open },
-    { path: "approval", label: "Persetujuan", badge: pending ?? 0 },
-    { path: "rencana", label: "Kalender konten", also: ["jadwal"] },
-    { path: "produksi", label: "Studio" },
-    { path: "launch", label: "Launch & pre-order" },
-    { path: "leads", label: "Leads & Closing", also: ["pembaca"], badge: hot ?? 0 },
-    { path: "penulis", label: "Penulis & PR", also: ["media"] },
-  ];
+  const badges: Record<NonNullable<Feature["badge"]>, number> = { pertanyaan: open, persetujuan: pending ?? 0, lead_panas: hot ?? 0 };
+  // Menu hanya memuat fitur milik karyawan AI yang aktif di tenant ini (tabel tenant_employees).
+  const nav = (group: Feature["group"]): NavItem[] => FEATURES
+    .filter((f) => f.group === group && featureVisible(f, active))
+    .map((f) => ({ path: f.path, label: f.label, also: f.also, badge: f.badge ? badges[f.badge] : undefined }));
+  const NAV = nav("utama");
+  const SUPPORT = nav("bahan");
   const photo = branding.author_photo_url;
   return (
     <div data-theme-root className="min-h-screen bg-[var(--ground)] md:flex" style={themeVars(branding) as React.CSSProperties}>

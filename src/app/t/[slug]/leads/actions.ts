@@ -1,6 +1,6 @@
 "use server";
-import { revalidatePath } from "next/cache";
 import { requireTenant } from "@/lib/tenant";
+import { revalidateWorkspace } from "@/lib/workspace/revalidate";
 import { normPhone } from "@/lib/playbooks";
 import { parseChat, guessProspect } from "@/lib/leads/chat-parse";
 
@@ -67,7 +67,7 @@ export async function importChat(slug: string, _prev: FormState, fd: FormData): 
   }
   await supabase.from("jobs").insert({ tenant_id: tenant.id, kind: "lead_classify", payload: { contact_id: id } });
   await kick();
-  revalidatePath(`/t/${slug}`, "layout");
+  revalidateWorkspace(slug, "", "layout");
   return { ok: true, msg: `${name}: ${rows.length} pesan masuk. Hazna sedang membaca chatnya…`, at: Date.now() };
 }
 
@@ -79,7 +79,7 @@ export async function setStage(slug: string, id: string, fd: FormData) {
   await supabase.from("contacts").update({
     stage, stage_by: "team", stage_at: new Date().toISOString(), status: stage === "customer" ? "deal" : "contacted",
   }).eq("id", id).eq("tenant_id", tenant.id).eq("segment", "lead");
-  revalidatePath(`/t/${slug}/leads`);
+  revalidateWorkspace(slug, "leads");
 }
 
 /** Add the latest messages of a lead (paste) and re-read the whole conversation. */
@@ -102,5 +102,5 @@ export async function addMessages(slug: string, id: string, fd: FormData) {
     .eq("tenant_id", tenant.id).eq("kind", "lead_classify").in("status", ["queued", "running"]).contains("payload", { contact_id: id });
   if (!count) await supabase.from("jobs").insert({ tenant_id: tenant.id, kind: "lead_classify", payload: { contact_id: id } });
   await kick();
-  revalidatePath(`/t/${slug}/leads`);
+  revalidateWorkspace(slug, "leads");
 }

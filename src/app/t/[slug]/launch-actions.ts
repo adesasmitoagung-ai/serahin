@@ -1,6 +1,6 @@
 "use server";
-import { revalidatePath } from "next/cache";
 import { requireTenant } from "@/lib/tenant";
+import { revalidateWorkspace } from "@/lib/workspace/revalidate";
 import { getPlaybook, normPhone } from "@/lib/playbooks";
 
 export type FormState = { ok: boolean; msg?: string; at?: number };
@@ -45,7 +45,7 @@ export async function saveAnswers(slug: string, _prev: FormState, fd: FormData):
     if (a.event_date && /^\d{4}-\d{2}-\d{2}$/.test(a.event_date)) branding.launch_date = a.event_date;
     await supabase.from("tenant_config").update({ offer, branding }).eq("tenant_id", tenant.id);
   }
-  revalidatePath(`/t/${slug}`, "layout");
+  revalidateWorkspace(slug, "", "layout");
   return { ok: true, msg: "Tersimpan. Tim AI langsung memakai jawaban ini.", at: Date.now() };
 }
 
@@ -54,7 +54,7 @@ export async function toggleStep(slug: string, key: string, done: boolean) {
   if (!getPlaybook().steps.some((s) => s.key === key)) return;
   if (done) await supabase.from("playbook_progress").upsert({ tenant_id: tenant.id, step_key: key, done: true, done_by: user.id });
   else await supabase.from("playbook_progress").delete().eq("tenant_id", tenant.id).eq("step_key", key);
-  revalidatePath(`/t/${slug}/launch`);
+  revalidateWorkspace(slug, "launch");
 }
 
 export async function addContact(slug: string, _prev: FormState, fd: FormData): Promise<FormState> {
@@ -74,7 +74,7 @@ export async function addContact(slug: string, _prev: FormState, fd: FormData): 
     source: "manual", created_by: user.id,
   });
   if (error) return { ok: false, msg: error.code === "23505" ? "Nomor ini sudah ada di daftar." : "Belum tersimpan." };
-  revalidatePath(`/t/${slug}`, "layout");
+  revalidateWorkspace(slug, "", "layout");
   return { ok: true, msg: `${name} ditambahkan.`, at: Date.now() };
 }
 
@@ -88,24 +88,24 @@ export async function updateContact(slug: string, id: string, fd: FormData) {
   if (fd.has("review_url")) { const u = String(fd.get("review_url")).trim(); patch.review_url = /^https?:\/\//.test(u) ? u.slice(0, 500) : null; }
   if (patch.quote && !patch.status) patch.status = "reviewed";
   await supabase.from("contacts").update(patch).eq("tenant_id", tenant.id).eq("id", id);
-  revalidatePath(`/t/${slug}`, "layout");
+  revalidateWorkspace(slug, "", "layout");
 }
 
 export async function deleteContact(slug: string, id: string) {
   const { supabase, tenant } = await requireTenant(slug);
   await supabase.from("contacts").delete().eq("tenant_id", tenant.id).eq("id", id);
-  revalidatePath(`/t/${slug}`, "layout");
+  revalidateWorkspace(slug, "", "layout");
 }
 
 export async function checkIn(slug: string, id: string) {
   const { supabase } = await requireTenant(slug);
   await supabase.rpc("event_checkin", { p_contact: id });
-  revalidatePath(`/t/${slug}/launch`);
+  revalidateWorkspace(slug, "launch");
 }
 export async function markSigned(slug: string, id: string) {
   const { supabase, tenant } = await requireTenant(slug);
   await supabase.from("contacts").update({ status: "signed" }).eq("tenant_id", tenant.id).eq("id", id);
-  revalidatePath(`/t/${slug}/launch`);
+  revalidateWorkspace(slug, "launch");
 }
 
 /** Walk-in guest on event day: register + queue number in one tap. */
@@ -124,7 +124,7 @@ export async function walkIn(slug: string, _prev: FormState, fd: FormData): Prom
   const { data: q } = await supabase.rpc("event_checkin", { p_contact: data.id });
   if (phone && fd.get("wa_optin") === "on")
     await supabase.from("contacts").insert({ tenant_id: tenant.id, segment: "wa_list", name, phone, wa_optin: true, source: "walk_in", created_by: user.id });
-  revalidatePath(`/t/${slug}/launch`);
+  revalidateWorkspace(slug, "launch");
   return { ok: true, msg: `${name} dapat nomor antrian ${q}.`, at: Date.now() };
 }
 
@@ -137,14 +137,14 @@ export async function inviteMember(slug: string, _prev: FormState, fd: FormData)
   if (!["admin", "editor", "approver"].includes(r)) return { ok: false, msg: "Peran tidak dikenal." };
   const { error } = await supabase.from("tenant_invites").insert({ tenant_id: tenant.id, email, role: r, invited_by: user.id });
   if (error) return { ok: false, msg: error.code === "23505" ? "Email ini sudah diundang." : "Undangan belum tersimpan." };
-  revalidatePath(`/t/${slug}/pengaturan`);
+  revalidateWorkspace(slug, "pengaturan");
   return { ok: true, msg: `Undangan untuk ${email} siap. Minta dia masuk lewat halaman login dengan email ini.`, at: Date.now() };
 }
 
 export async function revokeInvite(slug: string, id: string) {
   const { supabase, tenant } = await requireTenant(slug);
   await supabase.from("tenant_invites").delete().eq("tenant_id", tenant.id).eq("id", id);
-  revalidatePath(`/t/${slug}/pengaturan`);
+  revalidateWorkspace(slug, "pengaturan");
 }
 
 const KITS = new Set(["wa_kit", "follow_up_kit", "outreach_kit", "community_kit"]);
@@ -159,5 +159,5 @@ export async function runKit(slug: string, kind: string) {
   const { after } = await import("next/server");
   const { runWorker } = await import("@/lib/jobs/worker");
   after(async () => { try { await runWorker(2, 240_000); } catch (e) { console.error("worker", e); } });
-  revalidatePath(`/t/${slug}`, "layout");
+  revalidateWorkspace(slug, "", "layout");
 }

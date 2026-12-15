@@ -1,8 +1,8 @@
 "use server";
 import { after } from "next/server";
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireTenant } from "@/lib/tenant";
+import { revalidateWorkspace, workspaceBase } from "@/lib/workspace/revalidate";
 import { extractText } from "@/lib/kb/extract";
 import { runWorker } from "@/lib/jobs/worker";
 
@@ -24,39 +24,39 @@ export async function uploadKb(slug: string, formData: FormData) {
   const { supabase, tenant, user } = await requireTenant(slug);
   const file = formData.get("file") as File | null;
   const kind = String(formData.get("kind") ?? "book");
-  if (!file || !file.size) redirect(`/t/${slug}/kb?e=${encodeURIComponent("Pilih file dulu")}`);
+  if (!file || !file.size) redirect(`${workspaceBase(formData, slug)}/kb?e=${encodeURIComponent("Pilih file dulu")}`);
   let text = "";
   try {
     text = await extractText(file);
   } catch (e) {
-    redirect(`/t/${slug}/kb?e=${encodeURIComponent((e as Error).message)}`);
+    redirect(`${workspaceBase(formData, slug)}/kb?e=${encodeURIComponent((e as Error).message)}`);
   }
   // Keep the original file in tenant-scoped storage: "<tenant_id>/kb/<file>".
   await supabase.storage.from("tenant-files").upload(`${tenant.id}/kb/${Date.now()}-${file.name}`, file, { upsert: false });
   const { data: doc, error } = await supabase.from("kb_documents")
     .insert({ tenant_id: tenant.id, title: file.name, kind, content_text: text, created_by: user.id })
     .select("id").single();
-  if (error) redirect(`/t/${slug}/kb?e=${encodeURIComponent(error.message)}`);
+  if (error) redirect(`${workspaceBase(formData, slug)}/kb?e=${encodeURIComponent(error.message)}`);
   await supabase.from("jobs").insert({ tenant_id: tenant.id, kind: "kb_embed", payload: { document_id: doc.id } });
   kick();
-  revalidatePath(`/t/${slug}/kb`);
+  revalidateWorkspace(slug, "kb");
 }
 
 export async function runBookResearch(slug: string) {
   await enqueue(slug, "book_research", { chunks: 6 });
-  revalidatePath(`/t/${slug}/riset`);
+  revalidateWorkspace(slug, "riset");
 }
 export async function runAutoResearch(slug: string) {
   await enqueue(slug, "research_harvest", {});
-  revalidatePath(`/t/${slug}/riset`);
+  revalidateWorkspace(slug, "riset");
 }
 export async function submitViral(slug: string, formData: FormData) {
   await enqueue(slug, "viral_scout", { notes: String(formData.get("notes") ?? "").slice(0, 20000) });
-  revalidatePath(`/t/${slug}/riset`);
+  revalidateWorkspace(slug, "riset");
 }
 export async function submitConversation(slug: string, formData: FormData) {
   await enqueue(slug, "conversation_miner", { transcript: String(formData.get("transcript") ?? "").slice(0, 30000) });
-  revalidatePath(`/t/${slug}/riset`);
+  revalidateWorkspace(slug, "riset");
 }
 /** One AI sample clip (APIMart Veo 3.1 Lite) from a short brief; it appears on the Produksi page. */
 export async function sampleVideo(slug: string, formData: FormData) {
@@ -66,12 +66,12 @@ export async function sampleVideo(slug: string, formData: FormData) {
     title: String(formData.get("title") ?? "Contoh video").slice(0, 200),
     brief: String(formData.get("brief") ?? "").slice(0, 2000),
   });
-  revalidatePath(`/t/${slug}/produksi`);
+  revalidateWorkspace(slug, "produksi");
 }
 
 export async function planDay(slug: string, formData: FormData) {
   await enqueue(slug, "plan_day", { date: String(formData.get("date")) });
-  revalidatePath(`/t/${slug}/rencana`);
+  revalidateWorkspace(slug, "rencana");
 }
 
 export async function decide(slug: string, ids: string[], decision: "approved" | "rejected", note?: string) {
@@ -101,8 +101,8 @@ export async function decide(slug: string, ids: string[], decision: "approved" |
     if (note) await supabase.from("jobs").insert(okIds.map((id) => ({ tenant_id: tenant.id, kind: "write_script", payload: { item_id: id } })));
   }
   kick();
-  revalidatePath(`/t/${slug}/approval`);
-  revalidatePath(`/t/${slug}/produksi`);
+  revalidateWorkspace(slug, "approval");
+  revalidateWorkspace(slug, "produksi");
 }
 
 export async function rerenderVisuals(slug: string, id: string) {
@@ -112,8 +112,8 @@ export async function rerenderVisuals(slug: string, id: string) {
   if (!item) return;
   await supabase.from("jobs").insert({ tenant_id: tenant.id, kind: "render_visuals", payload: { item_id: id, force: true } });
   kick();
-  revalidatePath(`/t/${slug}/approval`);
-  revalidatePath(`/t/${slug}/produksi`);
+  revalidateWorkspace(slug, "approval");
+  revalidateWorkspace(slug, "produksi");
 }
 
 export async function approveOne(slug: string, id: string) { await decide(slug, [id], "approved"); }
@@ -138,13 +138,13 @@ export async function attachManualAsset(slug: string, assetId: string, formData:
     await supabase.from("jobs").insert({ tenant_id: tenant.id, kind: "build_publications", payload: { item_id: asset.content_item_id } });
     kick();
   }
-  revalidatePath(`/t/${slug}/produksi`);
+  revalidateWorkspace(slug, "produksi");
 }
 
 export async function markScheduled(slug: string, ids: string[]) {
   const { supabase, tenant } = await requireTenant(slug);
   await supabase.from("publications").update({ status: "scheduled" }).in("id", ids).eq("tenant_id", tenant.id);
-  revalidatePath(`/t/${slug}/jadwal`);
+  revalidateWorkspace(slug, "jadwal");
 }
 export async function markPublished(slug: string, id: string, formData: FormData) {
   const { supabase, tenant } = await requireTenant(slug);
@@ -152,7 +152,7 @@ export async function markPublished(slug: string, id: string, formData: FormData
   const { data: pub } = await supabase.from("publications").update({ status: "published", external_post_id: ext })
     .eq("id", id).eq("tenant_id", tenant.id).select("content_item_id").single();
   if (pub) await supabase.from("content_items").update({ status: "published" }).eq("id", pub.content_item_id);
-  revalidatePath(`/t/${slug}/jadwal`);
+  revalidateWorkspace(slug, "jadwal");
 }
 
 export async function saveConfig(slug: string, formData: FormData) {
@@ -165,19 +165,19 @@ export async function saveConfig(slug: string, formData: FormData) {
     try {
       patch[key] = JSON.parse(raw);
     } catch {
-      redirect(`/t/${slug}/pengaturan?e=${encodeURIComponent(`JSON tidak valid di "${key}"`)}`);
+      redirect(`${workspaceBase(formData, slug)}/pengaturan?e=${encodeURIComponent(`JSON tidak valid di "${key}"`)}`);
     }
   }
   patch.ai_label_text = String(formData.get("ai_label_text") ?? "");
   patch.timezone = String(formData.get("timezone") ?? "Asia/Jakarta");
   const { error } = await supabase.from("tenant_config").update(patch).eq("tenant_id", tenant.id);
-  redirect(`/t/${slug}/pengaturan?${error ? `e=${encodeURIComponent(error.message)}` : "ok=1"}`);
+  redirect(`${workspaceBase(formData, slug)}/pengaturan?${error ? `e=${encodeURIComponent(error.message)}` : "ok=1"}`);
 }
 
 export async function runWorkerNow(slug: string) {
   await requireTenant(slug);
   kick();
-  revalidatePath(`/t/${slug}`);
+  revalidateWorkspace(slug);
 }
 
 const AGENT_IDS = new Set(["laras", "bima", "nadia", "arif", "sekar", "tari", "dimas", "yoga", "rani", "fajar", "citra", "wulan", "reza", "twin"]);
@@ -190,14 +190,14 @@ export async function sendBrief(slug: string, formData: FormData): Promise<{ ok:
   if (!AGENT_IDS.has(agent) || !body) return { ok: false, error: "Arahan kosong." };
   const { error } = await supabase.from("briefs").insert({ tenant_id: tenant.id, agent, body, created_by: user.id });
   if (error) return { ok: false, error: "Arahan belum tersimpan. Coba lagi." };
-  revalidatePath(`/t/${slug}`);
+  revalidateWorkspace(slug);
   return { ok: true };
 }
 
 /** Workspace look: preset, colours, display name, launch date, author photo. */
 export async function saveBranding(slug: string, formData: FormData) {
   const { supabase, tenant, role } = await requireTenant(slug);
-  if (!["owner", "admin"].includes(role)) redirect(`/t/${slug}/pengaturan?e=${encodeURIComponent("Hanya pemilik/admin yang bisa mengubah tampilan.")}`);
+  if (!["owner", "admin"].includes(role)) redirect(`${workspaceBase(formData, slug)}/pengaturan?e=${encodeURIComponent("Hanya pemilik/admin yang bisa mengubah tampilan.")}`);
   const { isHex, PRESETS } = await import("@/lib/theme");
   const { data: cur } = await supabase.from("tenant_config").select("branding").eq("tenant_id", tenant.id).single();
   const b: Record<string, unknown> = { ...((cur?.branding as Record<string, unknown>) ?? {}) };
@@ -215,15 +215,15 @@ export async function saveBranding(slug: string, formData: FormData) {
   const photo = formData.get("author_photo") as File | null;
   if (photo && photo.size) {
     if (!["image/jpeg", "image/png", "image/webp"].includes(photo.type) || photo.size > 3_000_000)
-      redirect(`/t/${slug}/pengaturan?e=${encodeURIComponent("Foto harus JPG/PNG/WebP dan maksimal 3 MB.")}`);
+      redirect(`${workspaceBase(formData, slug)}/pengaturan?e=${encodeURIComponent("Foto harus JPG/PNG/WebP dan maksimal 3 MB.")}`);
     const path = `${tenant.id}/branding/author-${Date.now()}.${photo.type.split("/")[1]}`;
     const up = await supabase.storage.from("tenant-files").upload(path, photo, { contentType: photo.type, upsert: false });
-    if (up.error) redirect(`/t/${slug}/pengaturan?e=${encodeURIComponent("Foto belum terunggah: " + up.error.message)}`);
+    if (up.error) redirect(`${workspaceBase(formData, slug)}/pengaturan?e=${encodeURIComponent("Foto belum terunggah: " + up.error.message)}`);
     // Long-lived signed URL stored with the config: no per-request signing on the hot path.
     const signed = await supabase.storage.from("tenant-files").createSignedUrl(path, 60 * 60 * 24 * 365);
     if (signed.data?.signedUrl) { b.author_photo_path = path; b.author_photo_url = signed.data.signedUrl; }
   }
   const { error } = await supabase.from("tenant_config").update({ branding: b }).eq("tenant_id", tenant.id);
-  revalidatePath(`/t/${slug}`, "layout");
-  redirect(`/t/${slug}/pengaturan?${error ? `e=${encodeURIComponent(error.message)}` : "ok=1"}`);
+  revalidateWorkspace(slug, "", "layout");
+  redirect(`${workspaceBase(formData, slug)}/pengaturan?${error ? `e=${encodeURIComponent(error.message)}` : "ok=1"}`);
 }
