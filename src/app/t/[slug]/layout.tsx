@@ -1,18 +1,22 @@
 import Link from "next/link";
 import { loadWorkspace } from "@/lib/workspace/context";
-import { GROUP_LABEL, canMakeVideo, tenantMenu, type Feature } from "@/lib/workspace/features";
+import { GROUP_LABEL, canMakeVideo, featureFor, featureVisible, tenantMenu, type Feature } from "@/lib/workspace/features";
 import { themeVars } from "@/lib/theme";
 import { NavLinks, type NavItem } from "@/components/nav-links";
 import { getPlaybook, intakeStats } from "@/lib/playbooks";
+import { rosterFacts, teamRoster } from "@/lib/workspace/roster";
+import { TeamSidebar } from "@/components/team-sidebar";
 
 export default async function TenantLayout({ children, params }: { children: React.ReactNode; params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const { supabase, tenant, role, branding, active, features } = await loadWorkspace(slug, "klien");
-  const [{ data: ans }, { count: pending }, { count: hot }] = await Promise.all([
+  const [{ data: ans }, { count: pending }, { count: hot }, facts] = await Promise.all([
     supabase.from("intake_answers").select("question_key, answer").eq("tenant_id", tenant.id),
     supabase.from("content_items").select("id", { count: "exact", head: true }).eq("tenant_id", tenant.id).eq("status", "pending_approval"),
     supabase.from("contacts").select("id", { count: "exact", head: true }).eq("tenant_id", tenant.id).eq("segment", "lead").eq("stage", "hot"),
+    rosterFacts(supabase, tenant.id),
   ]);
+  const roster = teamRoster(active, facts);
   const open = intakeStats(getPlaybook(), Object.fromEntries((ans ?? []).map((r) => [r.question_key, r.answer]))).openCritical.length;
   const badges: Record<NonNullable<Feature["badge"]>, number> = { pertanyaan: open, persetujuan: pending ?? 0, lead_panas: hot ?? 0 };
   // Menu hanya memuat fitur milik karyawan AI yang aktif, yang dinyalakan di Pusat Kendali (katalog fitur),
@@ -49,6 +53,8 @@ export default async function TenantLayout({ children, params }: { children: Rea
             </div>
           ))}
         </div>
+        {/* Tim AI per divisi beserta status kerjanya (dari job & konten nyata). */}
+        <div className="mt-6 hidden border-t border-[var(--brand-line)] pt-4 md:block"><TeamSidebar groups={roster} base={featureVisible(featureFor("tim")!, active, features) ? `/t/${slug}` : undefined} /></div>
         <div className="mt-6 hidden text-xs text-[var(--ink-3)] md:block">Didukung <b className="text-[var(--brand)]">serahin.ai</b></div>
       </aside>
       <main className="min-w-0 flex-1 space-y-6 p-4 md:p-8 print:p-0">{children}</main>

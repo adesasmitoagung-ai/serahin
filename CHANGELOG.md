@@ -5,6 +5,15 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- **Dashboard tenant lebih mudah dipahami** (satu tampilan untuk semua tenant):
+  - Sidebar menampilkan **Tim AI per divisi** (Riset & Strategi, Studio Produksi, Distribusi & Penjualan), hanya karyawan
+    yang aktif di tenant itu, masing-masing dengan status **Bekerja / Menunggu Anda / Siaga / Segera**. Status diambil dari
+    job yang sedang berjalan dan konten yang menunggu keputusan pemilik di tenant itu sendiri (tanpa simulasi).
+  - Beranda: strip **Cara kerja** 4 langkah (Anda isi bahan → riset & menulis → Anda menyetujui → produksi & tayang) dengan
+    angka nyata dan penanda langkah yang sedang menunggu Anda; tiap angka utama kini punya keterangan "apa artinya".
+  - Pusat Kendali → tenant → **Lihat sebagai tenant** kini menampilkan sidebar divisi yang sama persis (komponen bersama).
+  - Tautan ke menu yang dimatikan untuk tenant tidak ditampilkan. Tanpa migrasi database.
+
 - Skill pengembangan untuk Claude Code di `.claude/skills/` (alat bantu tim pengembang, tidak tampil ke tenant):
   - **marketing-psychology** (coreyhaines31/marketingskills, MIT): model psikologi pembeli dan pemakaiannya yang etis,
     untuk tulisan dashboard, halaman harga, dan landing page. Disalin utuh dari satu commit.

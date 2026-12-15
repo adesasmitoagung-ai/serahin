@@ -9,6 +9,7 @@ import { Office, AutoRefresh, Avatar, type DeskVM } from "@/components/office";
 import { runWorkerNow, sendBrief } from "@/app/t/[slug]/actions";
 import { FORMAT_LABEL } from "@/components/content-card";
 import { getPlaybook, intakeStats } from "@/lib/playbooks";
+import { featureFor, featureVisible } from "@/lib/workspace/features";
 
 const TZ = "Asia/Jakarta";
 const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString("id-ID", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
@@ -168,6 +169,21 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
   if (!hasProductInfo && ctx.active.has("dimas"))
     todos.push({ key: "produk", tone: "info", title: "Info produk belum diisi", detail: "Dibutuhkan untuk membuat video dari produk Anda.", href: `${base}/kb`, cta: "Isi info produk" });
 
+  const inWork = (byStatus.idea ?? 0) + (byStatus.scripting ?? 0) + (byStatus.qc ?? 0) + (byStatus.pilih_angle ?? 0);
+  const shipped = (byStatus.ready ?? 0) + (byStatus.scheduled ?? 0) + (byStatus.published ?? 0);
+  const inProd = (byStatus.approved ?? 0) + (byStatus.producing ?? 0);
+  const open = (seg: string) => { const f = featureFor(seg); return !!f && featureVisible(f, ctx.active, ctx.features); };
+  const flow = [
+    { t: "Anda isi bahan", who: "Anda", d: "Dokumen bisnis, info produk, dan jawaban pertanyaan tim.", href: open("kb") ? `${base}/kb` : null,
+      done: facts.kbDocs > 0, now: facts.kbDocs === 0, state: facts.kbDocs ? `${facts.kbDocs} dokumen dipelajari` : "Belum ada dokumen. Mulai di sini." },
+    { t: "Riset & menulis", who: "Tim AI", d: "Mencari topik, menyusun rencana, menulis naskah, lalu dicek.", href: open("rencana") ? `${base}/rencana` : null,
+      done: inWork + pendingCount + inProd + shipped > 0, now: false, state: inWork ? `${inWork} konten sedang disiapkan` : "Menunggu bahan atau rencana berikutnya" },
+    { t: "Anda menyetujui", who: "Anda", d: "Tidak ada yang tayang atau diproduksi tanpa persetujuan Anda.", href: open("approval") ? `${base}/approval` : null,
+      done: pendingCount === 0 && inProd + shipped > 0, now: pendingCount > 0, state: pendingCount ? `${pendingCount} menunggu keputusan Anda` : "Tidak ada yang menunggu" },
+    { t: "Produksi & tayang", who: "Tim AI", d: "Video dibuat, diberi label AI, lalu dijadwalkan per platform.", href: open("produksi") ? `${base}/produksi` : null,
+      done: shipped > 0, now: false, state: inProd || shipped ? `${inProd} diproduksi · ${shipped} siap/tayang` : "Belum ada yang diproduksi" },
+  ];
+
   const month = itemRows.filter((i) => String(i.plan_date) >= monthStart);
   const mixTotal = month.length;
   const pillarCount = (p: string) => month.filter((i) => (i.pillar ?? "").toLowerCase().includes(p.toLowerCase().split(" ")[0])).length;
@@ -197,10 +213,10 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
           </details>
         </div>
         <div className="grid grid-cols-2 gap-3 rounded-3xl bg-[var(--brand)] p-5 text-white">
-          <Kpi v={readyToday} l={`konten selesai hari ini (target ${target || "–"})`} />
-          <Kpi v={byStatus.pending_approval ?? 0} l="menunggu persetujuan Anda" href={`${base}/approval`} />
-          <Kpi v={ideasToday.count ?? 0} l="ide konten baru dari riset" />
-          <Kpi v={doneToday.count ?? 0} l="tugas diselesaikan hari ini" />
+          <Kpi v={readyToday} l={`konten selesai hari ini (target ${target || "–"})`} hint="Video & posting yang sudah lolos cek dan siap tayang hari ini." />
+          <Kpi v={byStatus.pending_approval ?? 0} l="menunggu persetujuan Anda" hint={(byStatus.pending_approval ?? 0) ? "Tidak ada yang tayang sebelum Anda setujui. Klik untuk memeriksa." : "Tidak ada yang menunggu keputusan Anda."} href={`${base}/approval`} />
+          <Kpi v={ideasToday.count ?? 0} l="ide konten baru dari riset" hint="Topik baru dari bahan bisnis, tren, dan percakapan pelanggan." />
+          <Kpi v={doneToday.count ?? 0} l="tugas diselesaikan hari ini" hint="Pekerjaan tim AI yang tuntas sejak pukul 00.00 WIB." />
           {launchDays !== null && (
             <div className="col-span-2 flex items-center justify-between border-t border-white/25 pt-3">
               <span className="text-sm text-white/85">{branding.launch_label || "Menuju launch"}</span>
@@ -208,6 +224,25 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
             </div>
           )}
         </div>
+      </section>
+
+      {/* Cara kerja: 4 langkah dengan angka nyata, supaya klien tahu posisinya dan langkah berikutnya. */}
+      <section aria-labelledby="flow-h">
+        <h2 id="flow-h" className="sr-only">Cara kerja tim AI</h2>
+        <ol className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+          {flow.map((f, i) => (
+            <li key={f.t}>
+              <FlowCard href={f.href} className={`flex h-full gap-3 rounded-2xl border bg-white p-3 ${f.href ? "hover:border-[var(--brand)]" : ""} ${f.now ? "border-amber-300 ring-2 ring-amber-100" : "border-[var(--brand-line)]"}`}>
+                <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-semibold ${f.done ? "bg-[var(--brand)] text-white" : f.now ? "bg-amber-500 text-white" : "bg-[var(--ground)] text-[var(--ink-3)]"}`}>{f.done ? "✓" : i + 1}</span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold">{f.t} <span className="font-normal text-[var(--ink-3)]">· {f.who}</span></span>
+                  <span className="block text-xs text-[var(--ink-2)]">{f.d}</span>
+                  <span className={`mt-1 block text-xs font-medium ${f.now ? "text-amber-800" : "text-[var(--ink-3)]"}`}>{f.state}</span>
+                </span>
+              </FlowCard>
+            </li>
+          ))}
+        </ol>
       </section>
 
       {/* Yang perlu dilakukan klien: satu daftar, satu tombol per tindakan. */}
@@ -413,7 +448,17 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
   );
 }
 
-function Kpi({ v, l, href }: { v: string | number; l: string; href?: string }) {
-  const body = <div><b className="block text-3xl font-semibold">{v}</b><span className="text-sm text-white/85">{l}</span></div>;
+function FlowCard({ href, className, children }: { href: string | null; className: string; children: React.ReactNode }) {
+  return href ? <Link href={href} className={className}>{children}</Link> : <div className={className}>{children}</div>;
+}
+
+function Kpi({ v, l, hint, href }: { v: string | number; l: string; hint: string; href?: string }) {
+  const body = (
+    <div>
+      <b className="block text-3xl font-semibold">{v}</b>
+      <span className="block text-sm text-white/90">{l}</span>
+      <span className="mt-0.5 block text-[11px] leading-snug text-white/70">{hint}</span>
+    </div>
+  );
   return href ? <Link href={href} className="rounded-xl hover:bg-white/10">{body}</Link> : body;
 }
