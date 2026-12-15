@@ -5,6 +5,11 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- **Ruang Video: dashboard Studio + keputusan massal** (tanpa migrasi): halaman Studio jadi Ruang Video dengan
+  ringkasan kredit bulan ini, batas per video, jumlah yang menunggu keputusan (plus perkiraan kreditnya), dan konten
+  tayang bulan ini. Tab mengikuti alur: Sedang diracik → Tunggu keputusan → Diproduksi → Siap tayang, plus Perlu
+  tindakan. Di Tunggu keputusan, konten yang lolos cek Tari sudah tercentang: setujui atau tolak sekaligus, atau per
+  kartu (Setujui, Revisi dengan catatan untuk Sekar, Tolak). Tanpa pilihan tab, halaman langsung membuka yang menunggu.
 - **Studio: Gambar dari referensi** (migrasi `20261215000031`): di Perpustakaan aset, pilih 1–4 foto sebagai acuan +
   arahan + rasio + jumlah (1–4), Dimas membuat gambar baru lewat generator gambar dan menyimpannya kembali ke
   Perpustakaan aset dengan tanda "AI" (≈30 kredit/gambar). Foto referensi wajib milik tenant itu sendiri. Gerbang fitur

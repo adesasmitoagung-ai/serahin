@@ -116,6 +116,20 @@ export async function approveAllPassing(slug: string) {
   if (ids.length) await decide(slug, ids, "approved");
 }
 
+const UUID = /^[0-9a-f-]{36}$/;
+const pickedIds = (fd: FormData) => [...new Set(fd.getAll("id").map(String).filter((x) => UUID.test(x)))].slice(0, 100);
+/** Galeri Studio: setujui atau tolak banyak konten sekaligus (yang dicentang). */
+export async function approveSelected(slug: string, fd: FormData) {
+  const ids = pickedIds(fd);
+  if (ids.length) await decide(slug, ids, "approved");
+}
+export async function rejectSelected(slug: string, fd: FormData) {
+  const ids = pickedIds(fd);
+  if (ids.length) await decide(slug, ids, "rejected");
+}
+/** Tolak tanpa revisi (catatan kosong = konten ditutup, tidak ditulis ulang). */
+export async function dropOne(slug: string, id: string) { await decide(slug, [id], "rejected"); }
+
 export async function attachManualAsset(slug: string, assetId: string, formData: FormData) {
   const { supabase, tenant } = await requireTenant(slug);
   const url = String(formData.get("url") ?? "").trim();
