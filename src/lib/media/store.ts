@@ -71,3 +71,18 @@ export async function getObject(tenantId: string, path: string): Promise<Buffer>
   if (!res.ok) throw new Error(`Baca file ${res.status}`);
   return Buffer.from(await res.arrayBuffer());
 }
+
+/** URL sementara (signed) untuk file milik tenant, mis. foto referensi yang dikirim ke generator gambar. */
+export async function signedObjectUrl(tenantId: string, path: string, seconds = 3600): Promise<string> {
+  if (!path.startsWith(`${tenantId}/`) || path.includes("..")) throw new Error("file bukan milik workspace ini");
+  const secret = await storageKey();
+  const res = await fetch(`${env.supabaseUrl()}/storage/v1/object/sign/tenant-files/${path}`, {
+    method: "POST",
+    headers: { apikey: secret, authorization: `Bearer ${secret}`, "content-type": "application/json" },
+    body: JSON.stringify({ expiresIn: seconds }),
+    signal: AbortSignal.timeout(30_000),
+  });
+  const body = (await res.json().catch(() => ({}))) as { signedURL?: string };
+  if (!res.ok || !body.signedURL) throw new Error(`Tanda tangan file ${res.status}`);
+  return `${env.supabaseUrl()}/storage/v1${body.signedURL}`;
+}

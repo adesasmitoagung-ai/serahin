@@ -4,7 +4,7 @@ import type { LibraryItem } from "./library";
 
 /** Daftar aset tenant + URL bertanda tangan (satu panggilan). RLS membatasi ke tenant sendiri. */
 export async function listLibrary(supabase: SupabaseClient, tenantId: string, limit = 200): Promise<LibraryItem[]> {
-  const { data } = await supabase.from("media_library").select("id, kind, title, storage_path, created_at")
+  const { data } = await supabase.from("media_library").select("id, kind, title, source, storage_path, created_at")
     .eq("tenant_id", tenantId).order("created_at", { ascending: false }).limit(limit);
   const rows = data ?? [];
   const signed = new Map<string, string>();

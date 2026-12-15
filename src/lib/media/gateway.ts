@@ -21,11 +21,18 @@ async function key() {
 
 export type Aspect = "1:1" | "4:5" | "9:16" | "16:9";
 
-export async function submitImage(prompt: string, aspect: Aspect): Promise<string> {
+/** Nama field gambar referensi di API gambar (bisa diganti env tanpa ubah kode bila gateway memakai nama lain). */
+const REF_FIELD = process.env.MEDIA_IMAGE_REF_FIELD ?? "image_urls";
+
+/** refs: URL HTTPS sementara (signed) ke foto referensi milik tenant; kosong = gambar dari teks saja. */
+export async function submitImage(prompt: string, aspect: Aspect, refs: string[] = []): Promise<string> {
   const res = await fetch(`${BASE}/images/generations`, {
     method: "POST",
     headers: { authorization: `Bearer ${await key()}`, "content-type": "application/json" },
-    body: JSON.stringify({ model: imageModel(), prompt: prompt.slice(0, 3800), size: aspect, resolution: "2K", n: 1 }),
+    body: JSON.stringify({
+      model: imageModel(), prompt: prompt.slice(0, 3800), size: aspect, resolution: "2K", n: 1,
+      ...(refs.length ? { [REF_FIELD]: refs.slice(0, 4) } : {}),
+    }),
     signal: AbortSignal.timeout(60_000),
   });
   const body = await res.json().catch(() => ({}));

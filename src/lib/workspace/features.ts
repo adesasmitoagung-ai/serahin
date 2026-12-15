@@ -77,6 +77,11 @@ export const STUDIO_MODES: StudioMode[] = [
   { key: "studio.premium", id: "premium", label: "Klip AI sinematik (premium)", hint: "Klip video AI per scene, kredit lebih besar", stage: "mati", ready: false },
 ];
 
+/** Alat Studio di luar pilihan cara produksi video (mis. di Perpustakaan aset). Aturan tahapnya sama. */
+export const STUDIO_TOOLS: StudioMode[] = [
+  { key: "studio.gambar_referensi", id: "gambar_referensi", label: "Gambar dari referensi", hint: "Gambar baru dari foto Perpustakaan aset sebagai acuan (produk, sampul, gaya); hasil masuk Perpustakaan aset", stage: "segera", ready: true },
+];
+
 /** Halaman khusus Pusat Kendali. Tidak bisa dinyalakan untuk tenant. */
 export const INTERNAL: { label: string; href: string; hint: string }[] = [
   { label: "Tenant: biaya & batas", href: "/admin/tenant", hint: "Biaya modal, batas biaya, mesin video, catatan internal" },

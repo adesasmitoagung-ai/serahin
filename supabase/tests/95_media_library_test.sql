@@ -71,7 +71,8 @@ do $$ begin
 end $$;
 reset role;
 do $$ begin
-  if has_table_privilege('agent_runtime', 'public.media_library', 'insert')
+  -- Insert worker dibuka 000031 khusus hasil AI (diuji di 96); hapus/ubah tetap tidak.
+  if has_table_privilege('agent_runtime', 'public.media_library', 'update')
      or has_table_privilege('agent_runtime', 'public.media_library', 'delete')
      or has_table_privilege('anon', 'public.media_library', 'select')
     then raise exception 'FAIL: hak tabel media_library terlalu lebar'; end if;
