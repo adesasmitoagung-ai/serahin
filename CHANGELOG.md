@@ -5,6 +5,12 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- Menu dashboard klien lebih sederhana: dikelompokkan **Hari ini** (Beranda, Persetujuan, Jawab pertanyaan tim),
+  **Konten** (Hasil produksi, Kalender konten, Riset & ide), **Penjualan** (Leads & closing, Launch & pre-order,
+  Brand & PR), dan **Bisnis & pengaturan** (Info bisnis & dokumen, Aturan klaim, Tim AI, Pengaturan). Tombol
+  **+ Buat video** selalu terlihat di atas menu. "Launch & pre-order" hanya tampil bila tenant mengisi tanggal launch.
+  Di HP menu menjadi satu baris geser. Alamat halaman tidak berubah.
+
 - Beranda (Kantor tim) lebih mudah dipahami klien:
   - Kotak **"Perlu Anda lakukan"** paling atas: persetujuan (dengan estimasi kredit video), pilih angle, izin biaya,
     hasil gagal, pertanyaan penting, aturan klaim kosong, info produk kosong, dan kredit hampir habis. Satu tombol

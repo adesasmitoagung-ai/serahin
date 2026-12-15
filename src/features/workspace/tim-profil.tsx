@@ -44,7 +44,7 @@ export async function TimProfilView({ ctx, id }: { ctx: WorkspaceCtx; id: string
 
   return (
     <>
-      <Link href={`${base}/tim`} className="text-sm text-[var(--ink-3)] hover:text-[var(--brand)]">← Tim & kemampuan</Link>
+      <Link href={`${base}/tim`} className="text-sm text-[var(--ink-3)] hover:text-[var(--brand)]">← Tim AI</Link>
       <section className="flex flex-col gap-4 md:flex-row md:items-center">
         <Avatar color={e.color} size={80} />
         <div className="min-w-0 flex-1">

@@ -95,7 +95,7 @@ export async function PenulisView({ ctx }: { ctx: WorkspaceCtx }) {
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-3 print:hidden">
-        <div><div className="eyebrow">Penulis & PR</div><h1 className="text-2xl font-semibold">Membangun sosok di balik buku</h1>
+        <div><div className="eyebrow">Brand & PR</div><h1 className="text-2xl font-semibold">Membangun sosok di balik brand</h1>
           <p className="text-sm text-[var(--ink-3)]">Tujuannya: saat orang melihat nama {author}, mereka mengenal sosok dan perspektifnya, bukan hanya judul buku.</p></div>
         <div className="flex gap-2"><CopyButton text={release} label="Salin siaran pers" /><PrintButton /></div>
       </div>
