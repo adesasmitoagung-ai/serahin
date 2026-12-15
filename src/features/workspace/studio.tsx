@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { WorkspaceCtx } from "@/lib/workspace/context";
 import { attachManualAsset, rerenderVisuals } from "@/app/t/[slug]/actions";
-import { ContentPreview, Captions, DownloadLinks, FORMAT_LABEL, SceneList, type Script } from "@/components/content-card";
+import { ContentPreview, Captions, DownloadLinks, FORMAT_LABEL, SceneList, StudioProgress, type Script } from "@/components/content-card";
+import { AutoRefresh } from "@/components/office";
 import { MEDIA_COLS, byItem, resolveMedia, type MediaRow } from "@/lib/media/urls";
 
 const TABS = [
@@ -27,8 +28,12 @@ export async function StudioView({ ctx, searchParams }: { ctx: WorkspaceCtx; sea
     : { data: [] };
   const media = byItem(await resolveMedia(supabase, (rows ?? []) as MediaRow[]));
 
+  // Selama ada video yang sedang diproduksi di layar, muat ulang berkala supaya progresnya bergerak.
+  const busy = shown.some((i) => ["approved", "producing"].includes(i.status));
+
   return (
     <>
+      {busy && <AutoRefresh every={15000} />}
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="eyebrow">Studio</div>
@@ -61,7 +66,9 @@ export async function StudioView({ ctx, searchParams }: { ctx: WorkspaceCtx; sea
           const manual = m.find((x) => x.provider === "manual" && x.status !== "ready");
           return (
             <article key={i.id} className="card flex flex-col gap-3">
-              <ContentPreview format={i.format} script={s} media={m} />
+              {i.format === "video_scenes" && !m.some((x) => x.status === "ready" && x.view) && i.status !== "ready"
+                ? <StudioProgress script={s} media={all} status={i.status} />
+                : <ContentPreview format={i.format} script={s} media={m} />}
               <div className="flex flex-wrap gap-1.5 text-xs">
                 <span className="badge">{FORMAT_LABEL[i.format] ?? i.format}</span>
                 {pubs[0] && <span className="badge">Tayang {new Date(pubs[0].scheduled_at!).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", weekday: "short", hour: "2-digit", minute: "2-digit" })}</span>}

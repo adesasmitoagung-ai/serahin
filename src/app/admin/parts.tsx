@@ -15,6 +15,10 @@ export type CreditRow = {
   tenant_id: string; quota: number | null; credits_month: number; credits_text: number; credits_research: number;
   credits_image: number; credits_video: number; cost_idr_month: number; value_idr_month: number;
 };
+export type StudioUsage = {
+  tenant_id: string; videos_month: number; ready_month: number; in_progress: number; waiting_permission: number;
+  failed: number; credits_voice: number; credits_image: number;
+};
 export type EmployeeUsage = { employee_id: string; hired: number; trial: number; runs_30d: number; failed_30d: number; cost_idr_30d: number; credits_30d: number };
 export type HealthRow = { tenant_id: string; tenant_name: string; failed_7d: number; stuck: number; last_error: string | null };
 
@@ -28,6 +32,8 @@ export const PROVIDERS: { id: string; label: string; use: string; keys: Provider
   { id: "apify", label: "Apify", use: "Riset konten viral TikTok dan Instagram", keys: ["APIFY_TOKEN"] },
   { id: "youtube", label: "YouTube Data API", use: "Riset Shorts", keys: ["YOUTUBE_API_KEY"] },
   { id: "supabase", label: "Supabase Storage", use: "Simpan gambar dan video permanen", keys: ["SUPABASE_SECRET_KEY"] },
+  { id: "google-tts", label: "Google Text-to-Speech", use: "Suara narator video Studio (Chirp 3: HD)", keys: ["GOOGLE_TTS_API_KEY"] },
+  { id: "gemini-tts", label: "Gemini (AI Studio)", use: "Suara narator cadangan, mode uji coba", keys: ["GEMINI_API_KEY"] },
 ];
 
 export function keyStatus(keys: KeyRow[], names: ProviderKey[]): { text: string; tone: "ok" | "warn" | "bad" } {
@@ -111,13 +117,14 @@ export const tableWrap = "overflow-x-auto rounded-xl border border-[var(--brand-
 export const th = TH;
 export const td = "px-3.5 py-3 border-t border-[#EEF0EE] align-middle";
 
-export function TenantTable({ rows, creditRows = [] }: { rows: TenantRow[]; creditRows?: CreditRow[] }) {
+export function TenantTable({ rows, creditRows = [], studio }: { rows: TenantRow[]; creditRows?: CreditRow[]; studio?: StudioUsage[] }) {
   return (
     <div className={tableWrap}>
       <table className="w-full text-sm">
         <thead><tr>
           <th className={TH}>Tenant</th><th className={TH}>Karyawan AI</th><th className={TH}>Kredit bulan ini</th>
-          <th className={TH}>Biaya AI / bln</th><th className={TH}>Margin est.</th><th className={TH}>Kerja 30 hari</th><th className={TH}>Status</th>
+          <th className={TH}>Biaya AI / bln</th><th className={TH}>Margin est.</th><th className={TH}>Kerja 30 hari</th>
+          {studio && <th className={TH}>Video Studio / bln</th>}<th className={TH}>Status</th>
         </tr></thead>
         <tbody>
           {rows.map((t) => {
@@ -139,13 +146,31 @@ export function TenantTable({ rows, creditRows = [] }: { rows: TenantRow[]; cred
                 <td className={`${td} tabular-nums`}>{rupiah(t.cost_idr_month)}</td>
                 <td className={`${td} tabular-nums ${margin < 0 ? "text-red-700" : "text-[#0F766E]"}`}>{c ? rupiah(margin) : "-"}</td>
                 <td className={`${td} tabular-nums`}>{t.runs_30d}</td>
+                {studio && <td className={`${td} tabular-nums`}><StudioCell u={studio.find((x) => x.tenant_id === t.id)} /></td>}
                 <td className={td}><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${s.cls}`}>{s.text}</span></td>
               </tr>
             );
           })}
-          {!rows.length && <tr><td colSpan={7} className={`${td} text-[var(--ink-3)]`}>Belum ada tenant. <Link href="/admin/tenant/baru" className="text-[var(--brand)] underline">Onboard tenant pertama</Link>.</td></tr>}
+          {!rows.length && <tr><td colSpan={studio ? 8 : 7} className={`${td} text-[var(--ink-3)]`}>Belum ada tenant. <Link href="/admin/tenant/baru" className="text-[var(--brand)] underline">Onboard tenant pertama</Link>.</td></tr>}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+/** Ringkas: video Studio bulan ini (siap), plus yang menunggu izin biaya atau gagal. */
+export function StudioCell({ u }: { u?: StudioUsage }) {
+  if (!u || (!u.videos_month && !u.in_progress && !u.waiting_permission)) return <span className="text-[var(--ink-3)]">-</span>;
+  return (
+    <div>
+      <span className="font-semibold">{u.videos_month}</span> <span className="text-xs text-[var(--ink-3)]">({u.ready_month} siap)</span>
+      {(u.waiting_permission > 0 || u.failed > 0) && (
+        <div className="text-xs">
+          {u.waiting_permission > 0 && <span className="text-amber-700">{u.waiting_permission} butuh izin</span>}
+          {u.waiting_permission > 0 && u.failed > 0 && " · "}
+          {u.failed > 0 && <span className="text-red-700">{u.failed} gagal</span>}
+        </div>
+      )}
     </div>
   );
 }

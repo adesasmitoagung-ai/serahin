@@ -7,6 +7,7 @@ import { creditStatus, fmtCredits, loadCapabilityFacts } from "@/lib/workforce/t
 import { ROOMS, TEAM as ALL_TEAM, TWIN, liveState, jobSentence, memberByKind, memberById, type Facts } from "@/lib/team";
 import { Office, AutoRefresh, Avatar, type DeskVM } from "@/components/office";
 import { runWorkerNow, sendBrief } from "@/app/t/[slug]/actions";
+import { FORMAT_LABEL } from "@/components/content-card";
 import { getPlaybook, intakeStats, fmtDate } from "@/lib/playbooks";
 
 const TZ = "Asia/Jakarta";
@@ -34,7 +35,7 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
     loadCapabilityFacts(ctx),
     creditStatus(supabase, T),
     supabase.from("jobs").select("kind, status, created_at, last_error").eq("tenant_id", T).order("created_at", { ascending: false }).limit(40),
-    supabase.from("content_items").select("status, pillar, plan_date").eq("tenant_id", T),
+    supabase.from("content_items").select("status, pillar, plan_date, format").eq("tenant_id", T),
     supabase.from("signals").select("source_type").eq("tenant_id", T).limit(5000),
     supabase.from("kb_documents").select("status, chunk_count").eq("tenant_id", T),
     supabase.from("publications").select("status").eq("tenant_id", T),
@@ -123,6 +124,19 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
     ["Closing", facts.contacts?.wa_list ?? 0, "di daftar WhatsApp", "rani"],
   ] as const;
 
+  // Video Studio: posisi tiap video di jalur angle → naskah → persetujuan → produksi → siap.
+  const studioRows = itemRows.filter((i) => i.format === "video_scenes");
+  const sc = (...st: string[]) => studioRows.filter((i) => st.includes(i.status)).length;
+  const studioLine = [
+    ["Pilih angle", sc("pilih_angle"), "menunggu pilihan Anda", "pilih"],
+    ["Naskah & cek", sc("idea", "scripting", "qc"), "Sekar menulis, Tari memeriksa", ""],
+    ["Butuh izin biaya", sc("butuh_izin"), "di atas batas kredit per video", "izin"],
+    ["Persetujuan", sc("pending_approval"), "menunggu keputusan", "setuju"],
+    ["Produksi", sc("approved", "producing"), "suara + gambar + susun video", ""],
+    ["Siap tayang", sc("ready", "scheduled", "published"), "bisa diunduh di Studio", ""],
+  ] as const;
+  const studioFailed = sc("failed");
+
   const month = itemRows.filter((i) => String(i.plan_date) >= monthStart);
   const mixTotal = month.length;
   const pillarCount = (p: string) => month.filter((i) => (i.pillar ?? "").toLowerCase().includes(p.toLowerCase().split(" ")[0])).length;
@@ -209,13 +223,43 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
               </li>
             ))}
           </ol>
+          <div className="mt-5 rounded-2xl border border-[var(--brand-line)] p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-semibold">Video Studio</h3>
+              <Link href={`${base}/produksi/buat`} className="text-sm font-medium text-[var(--brand)]">+ Buat video</Link>
+            </div>
+            {studioRows.length === 0 ? (
+              <p className="mt-1 text-sm text-[var(--ink-3)]">Belum ada video Studio. Pilih tujuan dan durasi, tim AI menyiapkan angle, naskah per scene, suara narator, dan videonya.</p>
+            ) : (
+              <>
+                <ol className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+                  {studioLine.map(([t, v, w, act]) => {
+                    const hot = v > 0 && act !== "";
+                    const href = act === "setuju" ? `${base}/approval?f=video` : act ? `${base}/produksi/buat` : `${base}/produksi${t === "Produksi" ? "?t=proses" : ""}`;
+                    return (
+                      <li key={t}>
+                        <Link href={href} className={`flex h-full flex-col rounded-xl border p-2.5 hover:border-[var(--brand)] ${hot ? "border-amber-300 bg-amber-50" : "border-[var(--brand-line)] bg-[var(--ground)]"}`}>
+                          <span className="text-xs font-semibold">{t}</span>
+                          <b className={`text-xl ${v > 0 ? (hot ? "text-amber-800" : "text-[var(--brand)]") : "text-[var(--ink)]"}`}>{v}</b>
+                          <span className="mt-auto text-[11px] leading-snug text-[var(--ink-3)]">{w}</span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ol>
+                {studioFailed > 0 && (
+                  <p className="mt-2 text-sm text-red-700">{studioFailed} video gagal diproduksi. <Link href={`${base}/produksi?t=gagal`} className="underline">Lihat dan render ulang</Link>.</p>
+                )}
+              </>
+            )}
+          </div>
           {pending.data && pending.data.length > 0 && (
             <div className="mt-5">
               <div className="flex items-center justify-between"><h3 className="font-semibold">Menunggu persetujuan Ibu</h3><Link href={`${base}/approval`} className="text-sm font-medium text-[var(--brand)]">Lihat semua →</Link></div>
               <div className="mt-2 grid gap-2 md:grid-cols-3">
                 {pending.data.map((p) => (
                   <Link key={p.id} href={`${base}/approval`} className="rounded-2xl border border-[var(--brand-line)] bg-[var(--ground)] p-3 hover:border-[var(--brand)]">
-                    <div className="text-xs text-[var(--ink-3)]">{p.format} · {(p.platforms as string[]).join(", ")}</div>
+                    <div className="text-xs text-[var(--ink-3)]">{FORMAT_LABEL[p.format] ?? p.format} · {(p.platforms as string[]).join(", ")}</div>
                     <div className="mt-1 line-clamp-3 font-medium">{p.hook}</div>
                     <span className="badge mt-2">{p.pillar}</span>
                   </Link>

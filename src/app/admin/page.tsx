@@ -5,7 +5,7 @@ import { employee } from "@/lib/workforce/catalog";
 import { Avatar } from "./nav";
 import {
   ErrorNote, PageHeader, Pill, ProviderTable, Section, Stat, TenantTable,
-  type CostRow, type CreditRow, type EmployeeUsage, type HealthRow, type KeyRow, type TenantRow,
+  type CostRow, type CreditRow, type EmployeeUsage, type HealthRow, type KeyRow, type StudioUsage, type TenantRow,
 } from "./parts";
 import { REQUEST_STATUS, type RequestRow } from "./permintaan/shared";
 
@@ -14,11 +14,12 @@ const DOT = { warn: "bg-[#D97706]", bad: "bg-red-600", ok: "bg-[#0F766E]" };
 
 export default async function Ringkasan() {
   const { supabase } = await requireAdmin();
-  const [t, k, c, h, cr, eu, rq] = await Promise.all([
+  const [t, k, c, h, cr, eu, rq, su] = await Promise.all([
     supabase.rpc("admin_tenants"), supabase.rpc("admin_provider_keys"),
     supabase.rpc("admin_provider_costs"), supabase.rpc("admin_health"),
     supabase.rpc("admin_tenant_credits"), supabase.rpc("admin_employee_usage"),
     supabase.from("change_requests").select("id, title, area, kind, status, created_at").order("created_at", { ascending: false }).limit(4),
+    supabase.rpc("admin_studio_usage"),
   ]);
   const error = t.error ?? k.error ?? c.error ?? h.error ?? cr.error ?? eu.error;
   const tenants = (t.data ?? []) as TenantRow[];
@@ -27,6 +28,8 @@ export default async function Ringkasan() {
   const health = (h.data ?? []) as HealthRow[];
   const creditRows = (cr.data ?? []) as CreditRow[];
   const usage = ((eu.data ?? []) as EmployeeUsage[]).filter((e) => e.runs_30d > 0).sort((a, b) => b.runs_30d - a.runs_30d).slice(0, 5);
+  // Pemakaian Studio: kolom tampil begitu fungsi databasenya ada (migrasi 026).
+  const studio = su.error ? undefined : ((su.data ?? []) as StudioUsage[]);
   const requests = (rq.data ?? []) as Pick<RequestRow, "id" | "title" | "area" | "kind" | "status" | "created_at">[];
 
   const cost = tenants.reduce((n, x) => n + Number(x.cost_idr_month), 0);
@@ -37,8 +40,21 @@ export default async function Ringkasan() {
 
   const alerts: Alert[] = [];
   // SnapGen is an optional video engine: an empty key is not a problem until a tenant is switched to it.
-  const empty = keys.filter((x) => x.name !== "SNAPGEN_API_KEY" && keySource(x.name, x.configured) === "kosong");
+  // Suara narator punya dua kunci (Google TTS utama, Gemini cadangan): dinilai bersama di bawah, bukan satu per satu.
+  const VOICE_KEYS = ["GOOGLE_TTS_API_KEY", "GEMINI_API_KEY"];
+  const empty = keys.filter((x) => x.name !== "SNAPGEN_API_KEY" && !VOICE_KEYS.includes(x.name) && keySource(x.name, x.configured) === "kosong");
   if (empty.length) alerts.push({ tone: "warn", title: `${empty.length} kunci integrasi belum diisi`, body: empty.map((x) => x.label).join(", "), href: "/admin/integrasi" });
+  const has = (n: string) => { const r = keys.find((x) => x.name === n); return !!r && keySource(r.name, r.configured) !== "kosong" && r.last_test_ok !== false; };
+  if (keys.some((x) => x.name === "GOOGLE_TTS_API_KEY") && !has("GOOGLE_TTS_API_KEY")) {
+    alerts.push(has("GEMINI_API_KEY")
+      ? { tone: "warn", title: "Suara narator Studio: mode uji coba (Gemini)", body: "Kuota gratis terbatas dan data tier gratis bisa dipakai Google. Isi key Google Text-to-Speech sebelum dipakai klien berbayar.", href: "/admin/integrasi" }
+      : { tone: "bad", title: "Suara narator Studio belum aktif", body: "Video Studio yang disetujui akan tertahan. Isi key Google Text-to-Speech atau Gemini.", href: "/admin/integrasi" });
+  }
+  if (studio?.some((x) => x.waiting_permission > 0)) {
+    const w = studio.filter((x) => x.waiting_permission > 0);
+    alerts.push({ tone: "warn", title: `${w.reduce((n, x) => n + x.waiting_permission, 0)} video Studio menunggu izin biaya`,
+      body: `${w.map((x) => tenants.find((tt) => tt.id === x.tenant_id)?.name ?? "Tenant").join(", ")}: estimasi kredit di atas batas per video, perlu dilepas owner/admin tenant.` });
+  }
   for (const x of keys.filter((x) => x.configured && x.last_test_ok === false))
     alerts.push({ tone: "bad", title: `Tes kunci gagal: ${x.label}`, body: x.last_error ?? "Ganti kuncinya di Integrasi & API Key.", href: "/admin/integrasi" });
   for (const x of creditRows.filter((x) => x.quota && Number(x.credits_month) >= x.quota * 0.8)) {
@@ -101,7 +117,7 @@ export default async function Ringkasan() {
       </div>
 
       <Section title="Tenant" aside={<Link href="/admin/tenant" className="hover:underline">Lihat semua tenant</Link>}>
-        <TenantTable rows={tenants} creditRows={creditRows} />
+        <TenantTable rows={tenants} creditRows={creditRows} studio={studio} />
       </Section>
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
