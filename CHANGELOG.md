@@ -5,6 +5,11 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- Workspace dua pintu (tahap 1-2): menu klien dan Kantor tim hanya menampilkan fitur dan karyawan yang aktif di
+  `tenant_employees`; fitur milik karyawan yang tidak aktif menjadi 404 di pintu klien. Registri fitur di
+  `src/lib/workspace/features.ts`, konteks `loadWorkspace`/`loadFeature` di `src/lib/workspace/context.ts`, dan isi
+  13 halaman tenant dipindah ke `src/features/workspace/` supaya bisa dipakai pintu Pusat Kendali (tahap 3).
+  Tanpa migrasi.
 - Dokumentasi: `AGENTS.md` berisi aturan proyek untuk Cursor, Codex, dan Claude Code; `docs/SCHEMA.md`
   (ringkasan database); changelog ini.
 - PR #23 (terbuka): Laras tidak lagi membuat topik dari dokumen uji; `book_research` menolak jalan bila isi

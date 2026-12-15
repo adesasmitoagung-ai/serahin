@@ -33,7 +33,7 @@ export function Avatar({ color, photo, size = 52 }: { color: string; photo?: str
 }
 
 export function Office({ rooms, desks, twin, photo, canBrief, sendBrief }: {
-  rooms: RoomVM[]; desks: DeskVM[]; twin: DeskVM; photo?: string; canBrief: boolean;
+  rooms: RoomVM[]; desks: DeskVM[]; twin: DeskVM | null; photo?: string; canBrief: boolean;
   sendBrief: (fd: FormData) => Promise<{ ok: boolean; error?: string }>;
 }) {
   const [open, setOpen] = useState<DeskVM | null>(null);
@@ -77,7 +77,7 @@ export function Office({ rooms, desks, twin, photo, canBrief, sendBrief }: {
                 <span className="rounded-full bg-[var(--brand-soft)] px-2 py-0.5 text-xs font-medium text-[var(--brand-ink)]">{list.length + (r.id === "studio" ? 1 : 0)} karyawan</span>
               </div>
               <p className="mb-3 text-xs text-[var(--ink-3)]">{r.desc}</p>
-              <div className="grid gap-2.5">{list.map((d) => desk(d))}{r.id === "studio" && desk(twin, true)}</div>
+              <div className="grid gap-2.5">{list.map((d) => desk(d))}{r.id === "studio" && twin && desk(twin, true)}</div>
             </section>
           );
         })}

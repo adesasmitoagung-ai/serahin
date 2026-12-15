@@ -7,6 +7,7 @@ import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { EMPLOYEES, OFFERS, PLATFORM_JOBS } from "../src/lib/workforce/catalog";
 import { agents } from "../src/lib/agents/registry";
+import { FEATURES } from "../src/lib/workspace/features";
 
 const root = join(__dirname, "..");
 const errors: string[] = [];
@@ -62,6 +63,11 @@ for (const e of EMPLOYEES) {
 }
 if (existsSync(dir)) for (const f of readdirSync(dir)) {
   if (f.endsWith(".md") && !ids.has(f.slice(0, -3))) fail(`.claude/agents/${f} tidak punya karyawan di katalog`);
+}
+
+// 6. menu tenant: pemilik setiap fitur harus karyawan di katalog
+for (const f of FEATURES) for (const o of f.owners) {
+  if (!ids.has(o)) fail(`fitur "${f.label}" (${f.path || "/"}) punya pemilik "${o}" yang tidak ada di katalog`);
 }
 
 if (errors.length) {
