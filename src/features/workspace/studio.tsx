@@ -36,7 +36,7 @@ export async function StudioView({ ctx, searchParams }: { ctx: WorkspaceCtx; sea
       {busy && <AutoRefresh every={15000} />}
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="eyebrow">Studio</div>
+          <div className="eyebrow">Hasil produksi</div>
           <h1 className="text-2xl font-semibold">Hasil produksi tim AI</h1>
           <p className="mt-1 text-sm text-[var(--ink-3)]">Gambar, slide, dan video yang sudah disetujui. Unduh file, salin caption, lalu tayangkan sesuai jadwal Nathan.</p>
         </div>

@@ -5,6 +5,12 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- Menu dashboard klien lebih sederhana: dikelompokkan **Hari ini** (Beranda, Persetujuan, Jawab pertanyaan tim),
+  **Konten** (Hasil produksi, Kalender konten, Riset & ide), **Penjualan** (Leads & closing, Launch & pre-order,
+  Brand & PR), dan **Bisnis & pengaturan** (Info bisnis & dokumen, Aturan klaim, Tim AI, Pengaturan). Tombol
+  **+ Buat video** selalu terlihat di atas menu. "Launch & pre-order" hanya tampil bila tenant mengisi tanggal launch.
+  Di HP menu menjadi satu baris geser. Alamat halaman tidak berubah.
+
 - Tampilan Studio Video di Pusat Kendali dan dashboard tenant:
   - **Pusat Kendali → Ringkasan:** peringatan suara narator (merah bila belum ada key suara, kuning bila hanya Gemini
     = mode uji coba), peringatan video yang menunggu izin biaya, dan kolom "Video Studio / bln" di tabel tenant.

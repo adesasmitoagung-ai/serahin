@@ -4,10 +4,10 @@ import { usePathname } from "next/navigation";
 
 export type NavItem = { path: string; label: string; also?: string[]; badge?: number };
 
-export function NavLinks({ base, items, small = false }: { base: string; items: NavItem[]; small?: boolean }) {
+export function NavLinks({ base, items, small = false, compact = false }: { base: string; items: NavItem[]; small?: boolean; compact?: boolean }) {
   const path = usePathname();
   return (
-    <nav className={`flex gap-1 overflow-x-auto md:flex-col ${small ? "" : "mt-5"}`}>
+    <nav className={`flex gap-1 overflow-x-auto md:flex-col ${small || compact ? "mt-1" : "mt-4"}`}>
       {items.map(({ path: p, label, also = [], badge }) => {
         const href = p ? `${base}/${p}` : base;
         const active = p ? [p, ...also].some((x) => path.startsWith(`${base}/${x}`)) : path === base;
