@@ -9,6 +9,8 @@ export type Branding = {
   author_photo_url?: string;
   launch_date?: string | null;
   launch_label?: string;
+  /** jenis bisnis untuk kosakata dashboard (lib/workspace/vocab): "umum" | "buku" */
+  business?: string;
 };
 
 export const PRESETS = [

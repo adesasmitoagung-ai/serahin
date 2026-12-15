@@ -5,6 +5,7 @@ import { requireTenant } from "@/lib/tenant";
 import { requireAdmin } from "@/lib/admin/auth";
 import { EMPLOYEES } from "@/lib/workforce/catalog";
 import { featureFor, featureVisible, toStates, type FeatureStates } from "./features";
+import { vocabOf, type Vocab } from "./vocab";
 
 /**
  * "klien" = dashboard tenant (/t/[slug]). "pusat" = halaman tenant yang sama dibuka dari Pusat Kendali
@@ -23,6 +24,8 @@ export type WorkspaceCtx = Tenant & {
   active: ReadonlySet<string>;
   /** Keputusan Pusat Kendali untuk tenant ini (tahap global + nyala/mati per tenant). */
   features: FeatureStates;
+  /** Kosakata jenis bisnis tenant (dari branding.business). */
+  vocab: Vocab;
 };
 
 /**
@@ -54,7 +57,7 @@ export const loadWorkspace = cache(async (slug: string, mode: WorkspaceMode = "k
   const t = await requireTenant(slug);
   const [active, features] = await Promise.all([activeEmployees(t.supabase, t.tenant.id), featureStates(t.supabase, t.tenant.id)]);
   const base = mode === "pusat" ? `/admin/tenant/${t.tenant.id}` : `/t/${slug}`;
-  return { ...t, slug, base, mode, active, features };
+  return { ...t, slug, base, mode, active, features, vocab: vocabOf(t.branding) };
 });
 
 /**

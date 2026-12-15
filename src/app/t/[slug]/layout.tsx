@@ -5,6 +5,7 @@ import { themeVars } from "@/lib/theme";
 import { NavLinks, type NavItem } from "@/components/nav-links";
 import { getPlaybook, intakeStats } from "@/lib/playbooks";
 import { rosterFacts, teamRoster } from "@/lib/workspace/roster";
+import { vocabOf } from "@/lib/workspace/vocab";
 import { TeamSidebar } from "@/components/team-sidebar";
 
 export default async function TenantLayout({ children, params }: { children: React.ReactNode; params: Promise<{ slug: string }> }) {
@@ -16,7 +17,7 @@ export default async function TenantLayout({ children, params }: { children: Rea
     supabase.from("contacts").select("id", { count: "exact", head: true }).eq("tenant_id", tenant.id).eq("segment", "lead").eq("stage", "hot"),
     rosterFacts(supabase, tenant.id),
   ]);
-  const roster = teamRoster(active, facts);
+  const roster = teamRoster(active, facts, vocabOf(branding));
   const open = intakeStats(getPlaybook(), Object.fromEntries((ans ?? []).map((r) => [r.question_key, r.answer]))).openCritical.length;
   const badges: Record<NonNullable<Feature["badge"]>, number> = { pertanyaan: open, persetujuan: pending ?? 0, lead_panas: hot ?? 0 };
   // Menu hanya memuat fitur milik karyawan AI yang aktif, yang dinyalakan di Pusat Kendali (katalog fitur),

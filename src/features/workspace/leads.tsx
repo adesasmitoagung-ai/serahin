@@ -182,9 +182,9 @@ export async function LeadsView({ ctx, searchParams }: { ctx: WorkspaceCtx; sear
         <summary className="cursor-pointer font-semibold">Kit balasan & follow-up siap pakai <span className="text-sm font-normal text-[var(--ink-3)]">· disusun Hazna & Aiza</span></summary>
         <div className="mt-4">
           <div className="grid gap-4 xl:grid-cols-2">
-        <KitPanel employee="rani" title="Balasan WhatsApp & DM siap pakai" row={kit("rani")} busy={isBusy("wa_kit")} run={runKit.bind(null, slug, "wa_kit")}
+        <KitPanel vocab={ctx.vocab} employee="rani" title="Balasan WhatsApp & DM siap pakai" row={kit("rani")} busy={isBusy("wa_kit")} run={runKit.bind(null, slug, "wa_kit")}
           empty="FAQ, jawaban keberatan, pesan closing, dan broadcast untuk daftar WhatsApp. Disusun dari harga, link beli, dan bonus yang tim isi di Pertanyaan." />
-        <KitPanel employee="fajar" title="Urutan pesan follow-up" row={kit("fajar")} busy={isBusy("follow_up_kit")} run={runKit.bind(null, slug, "follow_up_kit")}
+        <KitPanel vocab={ctx.vocab} employee="fajar" title="Urutan pesan follow-up" row={kit("fajar")} busy={isBusy("follow_up_kit")} run={runKit.bind(null, slug, "follow_up_kit")}
           empty="Pengingat tamu acara, alur pembaca awal sampai memberi ulasan, dan permintaan review setelah buku diterima." />
       </div>
         </div>

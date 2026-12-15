@@ -4,12 +4,13 @@ import { dailySlots } from "@/lib/agents/slots";
 import { employee } from "@/lib/workforce/catalog";
 import { capabilitiesFor } from "@/lib/workforce/capability-state";
 import { creditStatus, fmtCredits, loadCapabilityFacts } from "@/lib/workforce/tenant-capabilities";
-import { ROOMS, TEAM as ALL_TEAM, TWIN, liveState, jobSentence, memberByKind, memberById, type Facts } from "@/lib/team";
+import { ROOMS, TEAM as ALL_TEAM, TWIN, liveState, memberFor, jobSentence, memberByKind, memberById, type Facts } from "@/lib/team";
 import { Office, AutoRefresh, Avatar, type DeskVM } from "@/components/office";
 import { runWorkerNow, sendBrief } from "@/app/t/[slug]/actions";
 import { FORMAT_LABEL } from "@/components/content-card";
 import { getPlaybook, intakeStats } from "@/lib/playbooks";
 import { featureFor, featureVisible } from "@/lib/workspace/features";
+import { say } from "@/lib/workspace/vocab";
 
 const TZ = "Asia/Jakarta";
 const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString("id-ID", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
@@ -90,7 +91,8 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
 
   const briefRows = briefs.data ?? [];
   const vm = (m: (typeof ALL_TEAM)[number] | typeof TWIN, room: string): DeskVM => ({
-    id: m.id, name: m.name, role: m.role, room, color: m.color, job: m.job, how: m.how, ...liveState(m, facts),
+    ...(({ role, job, how }) => ({ role, job, how }))(memberFor(m, ctx.vocab)),
+    id: m.id, name: m.name, room, color: m.color, ...liveState(m, facts, ctx.vocab),
     caps: employee(m.id) ? capabilitiesFor(employee(m.id)!.id, capFacts) : undefined, profile: employee(m.id)?.id,
     briefs: briefRows.filter((b) => b.agent === m.id).slice(0, 3).map((b) => ({ body: b.body, at: fmtDay(b.created_at) })),
   });
@@ -103,7 +105,7 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
   type F = { at: string; who: string; text: string };
   const feed: F[] = [];
   for (const j of facts.jobs) {
-    const m = memberByKind(j.kind); const s = jobSentence(j.kind, j.status);
+    const m = memberByKind(j.kind); const s = jobSentence(j.kind, j.status, ctx.vocab);
     if (m && s) feed.push({ at: j.created_at, who: m.id, text: s });
   }
   for (const a of approvals.data ?? []) feed.push({ at: a.created_at, who: a.decision === "approved" ? "yoga" : "sekar", text: a.decision === "approved" ? "menerima naskah yang Anda setujui" : "menerima catatan revisi dari Anda" });
@@ -348,7 +350,7 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
         </div>
       </section>
 
-      <Office base={base} rooms={ROOMS} desks={desks} twin={twinOn ? twin : null} photo={branding.author_photo_url}
+      <Office base={base} rooms={ROOMS.map((r) => ({ ...r, desc: say(r.desc, ctx.vocab) }))} desks={desks} twin={twinOn ? twin : null} photo={branding.author_photo_url}
         canBrief={["owner", "admin", "approver", "editor"].includes(role)} sendBrief={sendBrief.bind(null, slug)} />
 
       {/* Materi strategi: dilipat supaya Beranda fokus pada tindakan dan hasil. */}

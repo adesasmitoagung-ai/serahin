@@ -97,7 +97,7 @@ export async function TimProfilView({ ctx, id }: { ctx: WorkspaceCtx; id: string
                   <li key={`o${i}`} className="flex justify-between gap-2"><span>📄 {o.title}</span><span className="shrink-0 text-xs text-[var(--ink-3)]">{fmtDay(o.created_at)}</span></li>
                 ))}
                 {jobRows.slice(0, 8).map((j, i) => {
-                  const s = jobSentence(j.kind, j.status);
+                  const s = jobSentence(j.kind, j.status, ctx.vocab);
                   return s ? (
                     <li key={`j${i}`} className="flex justify-between gap-2">
                       <span className={j.status === "failed" ? "text-red-700" : ""}>{s}</span>

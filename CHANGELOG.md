@@ -5,6 +5,16 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- **Kosakata per jenis bisnis** (satu tampilan untuk semua tenant, hanya istilahnya yang berbeda):
+  - Jenis bisnis disimpan di `tenant_config.branding.business`: **Bisnis umum** (bawaan: produk, pelanggan, pemilik
+    bisnis, dokumen bisnis) atau **Penulis & buku** (buku, pembaca, penulis, soft copy buku).
+  - Teks karyawan AI (peran, tugas, cara kerja, status, aktivitas), sidebar Tim AI, Beranda, profil Tim AI, kit balasan,
+    dan Pengaturan memakai kosakata tenant. Tenant tanpa pilihan memakai Bisnis umum.
+  - Pemilik memilih jenis bisnis di **Pengaturan**; super-admin di **Pusat Kendali → tenant → Jenis bisnis**.
+  - Migrasi `20261215000029_tenant_business_kind`: RPC `admin_tenant_business` / `admin_set_tenant_business`
+    (hanya super-admin, nilai divalidasi). Tanpa tabel baru.
+  - Belum termasuk: prompt agen AI, template klaim, playbook launch buku, halaman Brand & PR (PR lanjutan).
+
 - **Dashboard tenant lebih mudah dipahami** (satu tampilan untuk semua tenant):
   - Sidebar menampilkan **Tim AI per divisi** (Riset & Strategi, Studio Produksi, Distribusi & Penjualan), hanya karyawan
     yang aktif di tenant itu, masing-masing dengan status **Bekerja / Menunggu Anda / Siaga / Segera**. Status diambil dari

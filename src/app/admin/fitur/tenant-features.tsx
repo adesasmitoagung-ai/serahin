@@ -6,7 +6,8 @@ import {
 } from "@/lib/workspace/features";
 import { EMPLOYEES } from "@/lib/workforce/catalog";
 import { Pill, Section, tableWrap, td, th } from "../parts";
-import { saveTenantFeatures } from "./actions";
+import { saveTenantBusiness, saveTenantFeatures } from "./actions";
+import { BUSINESS_KINDS, BUSINESS_LABEL, VOCAB, isBusinessKind } from "@/lib/workspace/vocab";
 import { teamRoster } from "@/lib/workspace/roster";
 import { TeamSidebar } from "@/components/team-sidebar";
 
@@ -17,11 +18,15 @@ const RESULT: Record<Resolved, { text: string; tone: "teal" | "amber" | "gray" }
 
 /** Fitur satu tenant di Pusat Kendali: pengecualian per tenant + pratinjau menu persis seperti yang dilihat klien. */
 export async function TenantFeatures({ supabase, tenantId }: { supabase: Supa; tenantId: string }) {
-  const [st, tf, inp] = await Promise.all([
+  const [st, tf, inp, biz] = await Promise.all([
     supabase.rpc("admin_feature_stages"),
     supabase.rpc("admin_tenant_features", { p_tenant: tenantId }),
     supabase.rpc("admin_tenant_menu_inputs", { p_tenant: tenantId }),
+    supabase.rpc("admin_tenant_business", { p_tenant: tenantId }),
   ]);
+  // Migrasi 000029 belum diterapkan: pilihan jenis bisnis disembunyikan, pratinjau memakai kosakata umum.
+  const business = biz.error ? null : isBusinessKind(biz.data) ? biz.data : "umum";
+  const vocab = VOCAB[business ?? "umum"];
   // Migrasi 000027 belum diterapkan: bagian ini disembunyikan, menu tenant memakai tahap bawaan.
   if (st.error || tf.error || inp.error) return null;
   const overrides = new Map(((tf.data ?? []) as { key: string; enabled: boolean }[]).map((r) => [r.key, r.enabled]));
@@ -54,6 +59,19 @@ export async function TenantFeatures({ supabase, tenantId }: { supabase: Supa; t
 
   return (
     <div id="fitur" className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+      {business && (
+        <Section title="Jenis bisnis" aside="Menentukan istilah di dashboard tenant">
+          <ActionForm action={saveTenantBusiness.bind(null, tenantId)} submit="Simpan jenis bisnis">
+            <label className="label max-w-md">Jenis bisnis
+              <select name="business" defaultValue={business} className="input">
+                {BUSINESS_KINDS.map((k) => <option key={k} value={k}>{BUSINESS_LABEL[k]}</option>)}
+              </select>
+              <span className="mt-1 block text-xs font-normal text-[var(--ink-3)]">Contoh istilah: {vocab.produk}, {vocab.pelanggan}, {vocab.pemilik}. Pemilik tenant juga bisa mengubahnya di Pengaturan.</span>
+            </label>
+          </ActionForm>
+        </Section>
+      )}
+
       <Section title="Fitur untuk tenant ini" aside="Pengecualian dari Katalog fitur">
         <ActionForm action={saveTenantFeatures.bind(null, tenantId)} submit="Simpan fitur tenant ini">
           <div className={tableWrap}>
@@ -108,7 +126,7 @@ export async function TenantFeatures({ supabase, tenantId }: { supabase: Supa; t
             </div>
           ))}
           <div className="border-t border-[var(--brand-line)] pt-3">
-            <TeamSidebar groups={teamRoster(active)} />
+            <TeamSidebar groups={teamRoster(active, undefined, vocab)} />
             <p className="mt-2 px-3 text-[11px] text-[var(--ink-3)]">Di dashboard klien, tiap karyawan juga menampilkan status Bekerja / Menunggu Anda / Siaga dari data tenant itu sendiri.</p>
           </div>
           <div>

@@ -138,7 +138,7 @@ export function Office({ base, rooms, desks, twin, photo, canBrief, sendBrief }:
               })}>
                 <input type="hidden" name="agent" value={open.id} />
                 <label htmlFor="brief" className="text-sm font-semibold">Beri arahan ke {open.name}</label>
-                <textarea id="brief" name="body" required maxLength={2000} rows={3} className="input text-base" placeholder="Contoh: minggu ini fokus ke pembaca usia 25–30 yang baru pindah kerja" />
+                <textarea id="brief" name="body" required maxLength={2000} rows={3} className="input text-base" placeholder="Contoh: minggu ini fokus ke calon pelanggan usia 25–30 yang baru pindah kerja" />
                 <button disabled={pending} className="btn mt-2 min-h-11 w-full">{pending ? "Mengirim…" : "Kirim arahan"}</button>
               </form>
             )}

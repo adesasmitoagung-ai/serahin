@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/admin/auth";
 import { FEATURES, STAGES, STUDIO_MODES } from "@/lib/workspace/features";
+import { BUSINESS_LABEL, isBusinessKind } from "@/lib/workspace/vocab";
 
 type State = { ok: boolean; msg?: string; at?: number };
 const done = (ok: boolean, msg: string): State => ({ ok, msg, at: Date.now() });
@@ -49,4 +50,16 @@ export async function saveTenantFeatures(tenantId: string, _prev: State, fd: For
   revalidatePath("/admin/fitur");
   revalidatePath("/t/[slug]", "layout");
   return done(true, `${list.length} pengaturan fitur tenant ini diperbarui.`);
+}
+
+/** Jenis bisnis satu tenant (kosakata dashboard). Butuh migrasi 000029. */
+export async function saveTenantBusiness(tenantId: string, _prev: State, fd: FormData): Promise<State> {
+  const { supabase } = await requireAdmin();
+  const kind = fd.get("business");
+  if (!isBusinessKind(kind)) return done(false, "Jenis bisnis tidak dikenal.");
+  const { error } = await supabase.rpc("admin_set_tenant_business", { p_tenant: tenantId, p_kind: kind });
+  if (error) return done(false, error.message);
+  revalidatePath(`/admin/tenant/${tenantId}`);
+  revalidatePath("/t/[slug]", "layout");
+  return done(true, `Jenis bisnis: ${BUSINESS_LABEL[kind]}.`);
 }

@@ -1,4 +1,5 @@
 import type { WorkspaceCtx } from "@/lib/workspace/context";
+import { BUSINESS_KINDS, BUSINESS_LABEL } from "@/lib/workspace/vocab";
 import { saveConfig, saveBranding } from "@/app/t/[slug]/actions";
 import { ThemePicker } from "@/components/theme-picker";
 import { ActionForm } from "@/components/action-form";
@@ -35,17 +36,23 @@ export async function PengaturanView({ ctx, searchParams }: { ctx: WorkspaceCtx;
           <p className="text-sm text-[var(--ink-3)]">Sesuaikan warna kantor dengan identitas brand. Perubahan langsung terlihat; klik Simpan agar berlaku untuk semua anggota tim.</p>
         </div>
         <ThemePicker initial={branding} disabled={!editable} />
+        <label className="label max-w-md">Jenis bisnis
+          <select name="business" disabled={!editable} defaultValue={ctx.vocab.kind} className="input">
+            {BUSINESS_KINDS.map((k) => <option key={k} value={k}>{BUSINESS_LABEL[k]}</option>)}
+          </select>
+          <span className="mt-1 block text-xs font-normal text-[var(--ink-3)]">Menentukan istilah di dashboard, mis. &ldquo;produk&rdquo; dan &ldquo;pelanggan&rdquo; atau &ldquo;buku&rdquo; dan &ldquo;pembaca&rdquo;.</span>
+        </label>
         <div className="grid gap-4 md:grid-cols-3">
           <label className="label">Nama sapaan<input name="display_name" disabled={!editable} defaultValue={branding.display_name ?? ""} placeholder="Contoh: Bu Siwi" className="input" /></label>
           <label className="label">Tanggal launch (opsional)<input type="date" name="launch_date" disabled={!editable} defaultValue={branding.launch_date ?? ""} className="input" /></label>
-          <label className="label">Label hitung mundur<input name="launch_label" disabled={!editable} defaultValue={branding.launch_label ?? ""} placeholder="Menuju launch buku" className="input" /></label>
+          <label className="label">Label hitung mundur<input name="launch_label" disabled={!editable} defaultValue={branding.launch_label ?? ""} placeholder={`Menuju launch ${ctx.vocab.produk}`} className="input" /></label>
         </div>
         <div className="flex flex-wrap items-center gap-4">
           {branding.author_photo_url
             // eslint-disable-next-line @next/next/no-img-element
-            ? <img src={branding.author_photo_url} alt="Foto penulis" className="h-16 w-16 rounded-full border-2 border-[var(--brand)] object-cover" />
+            ? <img src={branding.author_photo_url} alt={`Foto ${ctx.vocab.pemilik}`} className="h-16 w-16 rounded-full border-2 border-[var(--brand)] object-cover" />
             : <span className="grid h-16 w-16 place-items-center rounded-full bg-[var(--brand-soft)] text-xs text-[var(--ink-3)]">foto</span>}
-          <label className="label">Foto penulis (JPG/PNG/WebP, maks 3 MB)<input type="file" name="author_photo" accept="image/jpeg,image/png,image/webp" disabled={!editable} className="mt-1 block text-sm" /></label>
+          <label className="label">Foto {ctx.vocab.pemilik} (JPG/PNG/WebP, maks 3 MB)<input type="file" name="author_photo" accept="image/jpeg,image/png,image/webp" disabled={!editable} className="mt-1 block text-sm" /></label>
         </div>
         {editable && <button className="btn">Simpan tampilan</button>}
       </form>
