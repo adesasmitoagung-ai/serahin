@@ -5,6 +5,10 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- **Studio Produksi: wizard 5 langkah** (tanpa migrasi): halaman Buat video diganti wizard Mode & Agent → Sumber →
+  Konten & Model → Strategi → Generate, dengan panel Ringkasan brief dan perkiraan kredit yang ikut berubah. Langkah
+  Strategi menambah 8 strategi video, 3 tipe hook, 4 pola potongan, gaya bicara, dan CTA; pilihan ini dirangkai jadi
+  arahan untuk Arif dan Sekar lewat `p_brief` yang sudah ada. `?mode=` memilih mode awal.
 - **Studio: Gambar dari referensi** (migrasi `20261215000031`): di Perpustakaan aset, pilih 1–4 foto sebagai acuan +
   arahan + rasio + jumlah (1–4), Dimas membuat gambar baru lewat generator gambar dan menyimpannya kembali ke
   Perpustakaan aset dengan tanda "AI" (≈30 kredit/gambar). Foto referensi wajib milik tenant itu sendiri. Gerbang fitur
