@@ -3,6 +3,7 @@ import { after } from "next/server";
 import { requireTenant } from "@/lib/tenant";
 import { revalidateWorkspace } from "@/lib/workspace/revalidate";
 import { runWorker } from "@/lib/jobs/worker";
+import { composeBrief } from "@/lib/studio/presets";
 
 /** Studio Video: semua langkah lewat RPC (job Studio tidak bisa dibuat langsung dari klien). */
 type State = { ok: boolean; msg?: string; at?: number };
@@ -19,6 +20,9 @@ export async function studioSubmit(slug: string, _prev: State, fd: FormData): Pr
   const { supabase, tenant } = await requireTenant(slug);
   const character = String(fd.get("character") ?? "");
   const mode = String(fd.get("mode") ?? "");
+  // Strategi, tipe hook, pola potongan, gaya, dan CTA dari wizard dirangkai jadi arahan untuk Arif dan Sekar.
+  const f = (k: string) => String(fd.get(k) ?? "");
+  const brief = composeBrief({ strategy: f("strategy"), hook: f("hook"), pattern: f("pattern"), tone: f("tone"), cta: f("cta"), brief: f("brief") });
   if (mode === "foto") {
     // Video dari foto: foto wajib milik tenant ini (dicek lagi di RPC studio_submit_foto).
     const photos = fd.getAll("photo").map(String).filter((x) => /^[0-9a-f-]{36}$/.test(x)).slice(0, 10);
@@ -31,7 +35,7 @@ export async function studioSubmit(slug: string, _prev: State, fd: FormData): Pr
       p_duration: Number(fd.get("duration") ?? 30),
       p_platforms: fd.getAll("platform").map(String),
       p_character: character || null,
-      p_brief: String(fd.get("brief") ?? "").trim().slice(0, 1000) || null,
+      p_brief: brief,
     });
     if (error) return done(false, error.message);
     kick();
@@ -46,7 +50,7 @@ export async function studioSubmit(slug: string, _prev: State, fd: FormData): Pr
     p_duration: Number(fd.get("duration") ?? 30),
     p_platforms: fd.getAll("platform").map(String),
     p_character: character || null,
-    p_brief: String(fd.get("brief") ?? "").trim().slice(0, 1000) || null,
+    p_brief: brief,
   });
   if (error) return done(false, error.message);
   kick();
