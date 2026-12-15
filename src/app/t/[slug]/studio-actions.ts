@@ -18,10 +18,30 @@ const refresh = (slug: string) => { revalidateWorkspace(slug, "produksi/buat"); 
 export async function studioSubmit(slug: string, _prev: State, fd: FormData): Promise<State> {
   const { supabase, tenant } = await requireTenant(slug);
   const character = String(fd.get("character") ?? "");
+  const mode = String(fd.get("mode") ?? "");
+  if (mode === "foto") {
+    // Video dari foto: foto wajib milik tenant ini (dicek lagi di RPC studio_submit_foto).
+    const photos = fd.getAll("photo").map(String).filter((x) => /^[0-9a-f-]{36}$/.test(x)).slice(0, 10);
+    if (!photos.length) return done(false, "Pilih minimal satu foto dari Perpustakaan aset.");
+    const { error } = await supabase.rpc("studio_submit_foto", {
+      p_tenant: tenant.id,
+      p_goal: String(fd.get("goal") ?? ""),
+      p_photos: photos,
+      p_kb_scope: fd.getAll("doc").map(String),
+      p_duration: Number(fd.get("duration") ?? 30),
+      p_platforms: fd.getAll("platform").map(String),
+      p_character: character || null,
+      p_brief: String(fd.get("brief") ?? "").trim().slice(0, 1000) || null,
+    });
+    if (error) return done(false, error.message);
+    kick();
+    refresh(slug);
+    return done(true, "Arif sedang menyiapkan 3 angle untuk video dari foto Anda. Hasilnya muncul di atas dalam 1–2 menit.");
+  }
   const { error } = await supabase.rpc("studio_submit", {
     p_tenant: tenant.id,
     p_goal: String(fd.get("goal") ?? ""),
-    p_mode: String(fd.get("mode") ?? ""),
+    p_mode: mode,
     p_kb_scope: fd.getAll("doc").map(String),
     p_duration: Number(fd.get("duration") ?? 30),
     p_platforms: fd.getAll("platform").map(String),

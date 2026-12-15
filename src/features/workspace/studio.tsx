@@ -40,7 +40,10 @@ export async function StudioView({ ctx, searchParams }: { ctx: WorkspaceCtx; sea
           <h1 className="text-2xl font-semibold">Hasil produksi tim AI</h1>
           <p className="mt-1 text-sm text-[var(--ink-3)]">Gambar, slide, dan video yang sudah disetujui. Unduh file, salin caption, lalu tayangkan sesuai jadwal Nathan.</p>
         </div>
-        <Link href={`${base}/produksi/buat`} className="btn">+ Buat video</Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href={`${base}/produksi/aset`} className="btn-ghost">Perpustakaan aset</Link>
+          <Link href={`${base}/produksi/buat`} className="btn">+ Buat video</Link>
+        </div>
       </header>
       <nav className="flex flex-wrap gap-2" aria-label="Status produksi">
         {TABS.map((x) => {
