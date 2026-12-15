@@ -37,18 +37,21 @@ Fungsi pembantu: `app.is_member`, `app.has_role`, `app.current_tenant`, `app.is_
 | `kb_documents`, `kb_chunks` | Dokumen pengetahuan dan potongan ber-embedding (pgvector 1536, HNSW). Pencarian: `app.match_kb_chunks` | 001 |
 | `signals` | Bahan ide dari buku, format viral, percakapan | 001 |
 | `research_cache` | Cache 24 jam hasil Apify/YouTube per kueri, dengan biaya | 004 |
+| `claim_rules` | Claim Library milik tenant: `rule_type` (`allowed`, `blocked`, `forbidden_mention`, `required_text`, `pronunciation`), `value`, `detail`, `active`. Tulis hanya owner/admin; worker baca saja | 021 |
 | `intake_answers` | Jawaban kuesioner onboarding per pertanyaan | 008 |
 | `playbook_progress` | Centang langkah playbook peluncuran | 008 |
 
 ### Konten dan produksi
 | Tabel | Isi | Migrasi |
 | --- | --- | --- |
-| `content_items` | Satu konten: tanggal, `format` (`video_avatar`, `video_ai`, `video_quote`, `carousel`, `image`, `story`), status alur dari `idea` sampai `published`, naskah dan hasil QC (jsonb) | 001, 013 |
+| `content_items` | Satu konten: tanggal, `format` (`video_avatar`, `video_ai`, `video_quote`, `video_scenes`, `carousel`, `image`, `story`), status alur dari `idea` sampai `published` (+ `butuh_izin` bila melewati batas biaya), naskah dan hasil QC (jsonb), kolom Studio (`goal`, `source_mode`, `kb_scope`, `reference_id`, `preset`, `character_id`, `credit_estimate`, `qc_score`). Status `approved` hanya bisa diset owner/admin/approver | 001, 013, 021 |
 | `approvals` | Keputusan approve/reject manusia | 001 |
-| `assets` | File hasil produksi; `provider` (`heygen`, `snapgen`, `apimart`, `manual`), `position` (urutan slide), `storage_path` setelah disalin permanen, `expires_at` link provider | 001, 012 |
+| `assets` | File hasil produksi; `provider` (`heygen`, `snapgen`, `apimart`, `manual`), `position` (urutan slide), `scene_index`, `storage_path` setelah disalin permanen, `expires_at` link provider; provider `tts`/`compose` dan kind `audio` untuk Studio | 001, 012, 021 |
 | `publications` | Jadwal tayang per platform, `attribution_code` unik (mis. `FFI-TT-012`), UTM, metrik | 001 |
 | `briefs` | Brief dari tim untuk agent | 007 |
 | `agent_outputs` | Hasil kerja agent yang bukan konten (laporan, kit) | 009 |
+| `reference_videos` | Video referensi milik tenant untuk mode Remake (terpisah dari `video_analyses` admin); `analysis` diisi worker | 021 |
+| `studio_characters` | Karakter AI per tenant (deskripsi, suara) untuk Studio; tulis hanya owner/admin | 021 |
 
 ### Audiens dan penjualan
 | Tabel | Isi | Migrasi |

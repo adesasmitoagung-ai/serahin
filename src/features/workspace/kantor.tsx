@@ -30,7 +30,7 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
   const monthStart = today.slice(0, 8) + "01";
   const T = tenant.id;
 
-  const [capFacts, credit, jobs, items, signals, kb, pubs, channels, cfg, approvals, briefs, pending, intake, outputs, contacts, doneToday, ideasToday] = await Promise.all([
+  const [capFacts, credit, jobs, items, signals, kb, pubs, channels, cfg, approvals, briefs, pending, intake, outputs, contacts, doneToday, ideasToday, claimRules] = await Promise.all([
     loadCapabilityFacts(ctx),
     creditStatus(supabase, T),
     supabase.from("jobs").select("kind, status, created_at, last_error").eq("tenant_id", T).order("created_at", { ascending: false }).limit(40),
@@ -48,6 +48,7 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
     supabase.from("contacts").select("segment, status").eq("tenant_id", T).limit(10000),
     supabase.from("jobs").select("id", { count: "exact", head: true }).eq("tenant_id", T).eq("status", "done").gte("created_at", `${today}T00:00:00+07:00`),
     supabase.from("signals").select("id", { count: "exact", head: true }).eq("tenant_id", T).gte("created_at", `${today}T00:00:00+07:00`),
+    supabase.from("claim_rules").select("id", { count: "exact", head: true }).eq("tenant_id", T).eq("active", true),
   ]);
   const bookTitle = (intake.data ?? []).find((r) => r.question_key === "book_title")?.answer;
   const ask = intakeStats(getPlaybook(), Object.fromEntries((intake.data ?? []).map((r) => [r.question_key, r.answer])));
@@ -130,6 +131,13 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
   return (
     <>
       <AutoRefresh />
+      {/* Claim Library kosong: hanya peringatan, produksi tidak diblok. Isi aturan adalah keputusan tenant. */}
+      {!claimRules.error && !claimRules.count && (
+        <p role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          <b>Aturan klaim belum diisi.</b> Tim AI tidak menambah larangan sendiri, jadi semua klaim akan lolos pemeriksaan aturan.{" "}
+          <Link href={`${base}/aturan`} className="font-medium underline">Isi aturan klaim</Link>
+        </p>
+      )}
       {/* Hero */}
       <section className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-end">
         <div>
