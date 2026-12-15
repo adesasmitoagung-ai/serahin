@@ -9,7 +9,7 @@ type Row = { name: PlatformSetting; label: string; purpose: string; value: strin
 const CODE_DEFAULT: Record<PlatformSetting, string> = {
   AI_ROUTE_WRITER: "apimart:claude-sonnet-5-5",
   AI_ROUTE_FAST: "apimart:gemini-3.8-flash",
-  AI_FALLBACK_ROUTES: "(tidak ada)",
+  AI_FALLBACK_ROUTES: "(tidak ada) · contoh: gemini:gemini-pro-latest,gemini:gemini-flash-latest",
   AI_ROUTE_EMBEDDING: "apimart:text-embedding-3-small",
   MEDIA_IMAGE_MODEL: "gemini-nano-banana-3",
   APIMART_VIDEO_MODEL: "veo3.1-lite",

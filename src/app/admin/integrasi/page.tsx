@@ -6,6 +6,7 @@ import { clearProviderKey, saveProviderKey, testProviderKeyNow } from "../action
 import { loadPlatformConfig } from "@/lib/secrets";
 import { defaultVoice, VOICES } from "@/lib/media/tts";
 import { VoiceTest } from "./voice-test";
+import { KEY_USES } from "@/lib/admin/key-uses";
 
 
 const when = (s: string | null) => (s ? new Date(s).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" }) : "");
@@ -75,6 +76,16 @@ export default async function Integrasi() {
                   )}
                 </div>
               </div>
+              {KEY_USES[k.name] && (
+                <div className="rounded-xl bg-[var(--ground)] p-3 text-sm">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-3)]">Dipakai untuk</p>
+                  <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[var(--ink-2)]">
+                    {KEY_USES[k.name].uses.map((u) => <li key={u}>{u}</li>)}
+                  </ul>
+                  <p className="mt-2 text-xs text-[var(--ink-3)]"><b className="font-semibold text-[var(--ink-2)]">Karyawan AI:</b> {KEY_USES[k.name].who}</p>
+                  <p className="text-xs text-[var(--ink-3)]"><b className="font-semibold text-[var(--ink-2)]">Bila kosong / saldo habis:</b> {KEY_USES[k.name].ifEmpty}</p>
+                </div>
+              )}
               {k.last_test_ok === false && k.last_error && (
                 <p className="rounded-lg bg-red-50 p-2 text-xs text-red-700">
                   Kunci ini belum bisa dipakai. {k.last_error.startsWith("Key ditolak") ? "Provider menolak key ini: key salah, sudah dihapus, atau dari akun lain. Tempel key yang benar di bawah. " : ""}{k.last_error}
