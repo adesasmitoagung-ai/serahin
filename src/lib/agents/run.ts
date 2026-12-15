@@ -1,4 +1,5 @@
 import "server-only";
+import { vocabOf, type Vocab } from "@/lib/workspace/vocab";
 import { z } from "zod";
 import { jsonrepair } from "jsonrepair";
 import type { Tx } from "@/lib/db/agent";
@@ -7,12 +8,12 @@ import { loadPlatformConfig } from "@/lib/secrets";
 import { employeeIdForRun } from "@/lib/workforce/catalog";
 import { agents, type AgentName, type TenantContext } from "./registry";
 
-export async function loadTenantContext(tx: Tx): Promise<TenantContext & { ai: Record<string, unknown>; raw: Record<string, unknown> }> {
+export async function loadTenantContext(tx: Tx): Promise<TenantContext & { ai: Record<string, unknown>; raw: Record<string, unknown>; vocab: Vocab }> {
   const [row] = await tx`
     select t.name, c.* from public.tenants t join public.tenant_config c on c.tenant_id = t.id
     where t.id = app.current_tenant()`;
   if (!row) throw new Error("tenant not in scope");
-  return { name: row.name, voice: row.voice, offer: row.offer, ai: row.ai, raw: row };
+  return { name: row.name, voice: row.voice, offer: row.offer, ai: row.ai, raw: row, vocab: vocabOf(row.branding as { business?: string } | null) };
 }
 
 function extractJson(text: string): unknown {

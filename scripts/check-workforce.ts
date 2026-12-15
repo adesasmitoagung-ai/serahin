@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { CAPABILITIES, EMPLOYEES, OFFERS, PLATFORM_JOBS } from "../src/lib/workforce/catalog";
 import { agents } from "../src/lib/agents/registry";
 import { FEATURES, STUDIO_MODES } from "../src/lib/workspace/features";
+import { VOCAB } from "../src/lib/workspace/vocab";
 
 const root = join(__dirname, "..");
 const errors: string[] = [];
@@ -94,6 +95,16 @@ for (const e of EMPLOYEES) {
     if (c.job && !e.jobs.includes(c.job) && !(PLATFORM_JOBS as readonly string[]).includes(c.job)) fail(`${e.id}.${c.id}: job "${c.job}" bukan milik ${e.id}`);
     if (c.route !== undefined && c.route !== "" && !existsSync(join(tenantApp, c.route, "page.tsx"))) fail(`${e.id}.${c.id}: halaman /t/[slug]/${c.route} tidak ada`);
     if (c.status === "soon" && c.route) fail(`${e.id}.${c.id}: kemampuan soon tidak boleh punya route`);
+  }
+}
+
+// 7. Instruksi AI untuk tenant Bisnis umum tidak boleh membawa istilah buku (kosakata per jenis bisnis).
+{
+  const BOOKISH = /\b(buku|pembaca|penulis|naskah buku|bookstagram\w*|booktok|ARC|bab|reading circle|meet the author)\b/i;
+  for (const [name, def] of Object.entries(agents)) {
+    const sys = (def as { system: (t: never) => string }).system({ name: "X", voice: {}, offer: {}, vocab: VOCAB.umum } as never);
+    const hit = sys.replace(/Jangan menyebut buku, pembaca, penulis, atau bab[^.]*\./, "").match(BOOKISH);
+    if (hit) fail(`agent "${name}": instruksi untuk Bisnis umum masih memuat istilah buku ("${hit[0]}")`);
   }
 }
 

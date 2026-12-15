@@ -5,6 +5,12 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- **Hasil kerja AI mengikuti jenis bisnis tenant**: instruksi dan pesan kerja ke AI (riset topik, strategist, kit
+  WhatsApp/DM, follow-up, pitch media, program komunitas, sumber kutipan) memakai kosakata tenant. Tenant Bisnis umum
+  tidak lagi diminta menulis tentang buku, pembaca, penulis, bab, bookstagrammer, atau reading circle. Instruksi untuk
+  tenant Penulis & buku identik kata per kata dengan sebelumnya (13/13 agen). `check:workforce` kini menolak istilah buku
+  di instruksi Bisnis umum. Tanpa migrasi.
+
 - **Kosakata per jenis bisnis** (satu tampilan untuk semua tenant, hanya istilahnya yang berbeda):
   - Jenis bisnis disimpan di `tenant_config.branding.business`: **Bisnis umum** (bawaan: produk, pelanggan, pemilik
     bisnis, dokumen bisnis) atau **Penulis & buku** (buku, pembaca, penulis, soft copy buku).

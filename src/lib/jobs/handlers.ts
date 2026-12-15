@@ -51,10 +51,11 @@ const kb_embed: Handler = async (tx, job) => {
 const MIN_KB_CHARS = 2000;
 
 const book_research: Handler = async (tx, job) => {
+  const v = (await loadTenantContext(tx)).vocab;
   const chunks = await tx`
     select id, content, source_ref from public.kb_chunks
     order by used_count, random() limit ${Number(job.payload.chunks ?? 6)}`;
-  if (!chunks.length) throw new Error("Knowledge base kosong. Upload naskah dulu.");
+  if (!chunks.length) throw new Error(`Knowledge base kosong. Upload ${v.naskah} dulu.`);
   // Never invent topics from a stub: a tiny document (e.g. an upload test) yields hallucinated "book" topics.
   const [{ total }] = await tx`select coalesce(sum(length(content)), 0)::int as total from public.kb_chunks`;
   if (total < MIN_KB_CHARS) {
@@ -63,7 +64,7 @@ const book_research: Handler = async (tx, job) => {
   const sample = chunks.reduce((n, c) => n + String(c.content).length, 0);
   const topics = Math.max(2, Math.min(10, Math.floor(sample / 700)));
   const prompt = chunks.map((c, i) => `[${i}] (${c.source_ref ?? "naskah"})\n${c.content}`).join("\n\n---\n\n");
-  const out = await runAgent(tx, "book_researcher", `Potongan naskah:\n\n${prompt}\n\nBuat paling banyak ${topics} topik, hanya yang benar-benar didukung isi potongan di atas.`, job.id);
+  const out = await runAgent(tx, "book_researcher", `Potongan ${v.naskah}:\n\n${prompt}\n\nBuat paling banyak ${topics} topik, hanya yang benar-benar didukung isi potongan di atas.`, job.id);
   let saved = 0;
   for (const t of out.topics) {
     const chunk = chunks[t.chunk_ref];
@@ -118,7 +119,7 @@ const plan_day: Handler = async (tx, job) => {
     (select id, source_type, title, payload from public.signals where source_type='viral' order by used_count, created_at desc limit 10)
     union all
     (select id, source_type, title, payload from public.signals where source_type='conversation' order by used_count, score desc limit 10)`;
-  if (!signals.length) throw new Error("Belum ada sinyal. Jalankan riset buku/viral/percakapan dulu.");
+  if (!signals.length) throw new Error(`Belum ada sinyal. Jalankan riset ${(await loadTenantContext(tx)).vocab.sumber}/viral/percakapan dulu.`);
   const recent = await tx`select hook from public.content_items where hook is not null order by created_at desc limit 60`;
 
   const prompt = [
@@ -126,7 +127,7 @@ const plan_day: Handler = async (tx, job) => {
     `SLOT (isi semuanya):\n${slots.map((s, i) => `[${i}] ${s.format} → ${s.platforms.join(", ")}`).join("\n")}`,
     `SINYAL:\n${signals.map((s, i) => `[${i}] (${s.source_type}) ${s.title} :: ${JSON.stringify(s.payload).slice(0, 300)}`).join("\n")}`,
     `HOOK YANG SUDAH DIPAKAI (jangan diulang):\n${recent.map((r) => `- ${r.hook}`).join("\n") || "-"}`,
-    `Porsi sumber kira-kira: 40% buku, 30% viral, 30% percakapan (sesuaikan bila sinyal kurang).`,
+    `Porsi sumber kira-kira: 40% ${(await loadTenantContext(tx)).vocab.sumber}, 30% viral, 30% percakapan (sesuaikan bila sinyal kurang).`,
   ].join("\n\n");
   const plan = await runAgent(tx, "strategist", prompt, job.id);
 
@@ -173,7 +174,7 @@ const write_script: Handler = async (tx, job) => {
     `Format: ${item.format}. Platform: ${item.platforms.join(", ")}. Pilar: ${item.pillar}.`,
     `Hook awal: ${item.hook}\nSudut: ${item.angle}`,
     signal ? `Sinyal sumber (${signal.source_type}): ${signal.title}\n${JSON.stringify(signal.payload).slice(0, 1200)}` : "",
-    kb.length ? `Potongan naskah buku (satu-satunya sumber kutipan yang sah):\n${kb.map((c) => c.content).join("\n---\n")}` : "",
+    kb.length ? `Potongan ${(await loadTenantContext(tx)).vocab.potongan} (satu-satunya sumber kutipan yang sah):\n${kb.map((c) => c.content).join("\n---\n")}` : "",
     item.reject_note ? `REVISI. Catatan dari reviewer/QC yang WAJIB diperbaiki:\n${item.reject_note}` : "",
   ].filter(Boolean).join("\n\n");
   const script = await runAgent(tx, "scriptwriter", prompt, job.id);
@@ -615,7 +616,7 @@ async function kitContext(tx: Tx, kind: keyof typeof KIT) {
   }
   if (kind === "community_kit" || kind === "outreach_kit") {
     const topics = await tx`select title, payload from public.signals where source_type = 'book' order by score desc, created_at desc limit 12`;
-    if (topics.length) lines.push(`Tema dari isi buku:\n${topics.map((t) => `- ${t.title}: ${(t.payload as { angle?: string }).angle ?? ""}`).join("\n")}`);
+    if (topics.length) lines.push(`Tema dari ${(await loadTenantContext(tx)).vocab.isi}:\n${topics.map((t) => `- ${t.title}: ${(t.payload as { angle?: string }).angle ?? ""}`).join("\n")}`);
   }
   return lines.join("\n\n");
 }
@@ -625,7 +626,7 @@ const kitHandler = (kind: keyof typeof KIT): Handler => async (tx, job) => {
   let ctx = await kitContext(tx, kind);
   const briefs = await tx`select body from public.briefs where agent = ${k.employee} and status = 'new' order by created_at desc limit 5`;
   if (briefs.length) ctx += `\n\nArahan langsung dari klien untuk kamu (WAJIB diikuti):\n${briefs.map((b) => `- ${b.body}`).join("\n")}`;
-  const out = await runAgent(tx, k.agent, `${ctx}\n\nSusun ${k.title.toLowerCase()} untuk launch buku ini.`, job.id);
+  const out = await runAgent(tx, k.agent, `${ctx}\n\nSusun ${k.title.toLowerCase()} untuk ${(await loadTenantContext(tx)).vocab.kind === "buku" ? "launch buku ini" : "bisnis ini"}.`, job.id);
   await tx`insert into public.agent_outputs (tenant_id, agent, kind, title, body, job_id)
            values (app.current_tenant(), ${k.employee}, ${kind}, ${k.title}, ${tx.json(out as never)}, ${job.id})`;
   return { sections: out.sections.length, needs: out.needs.length };
