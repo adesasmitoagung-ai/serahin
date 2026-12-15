@@ -4,18 +4,13 @@ import { ActionForm } from "@/components/action-form";
 import { AutoRefresh } from "@/components/office";
 import { allowCost, pickAngle, studioSubmit } from "@/app/t/[slug]/studio-actions";
 import { KB_KIND_LABEL, type KbKind } from "@/lib/kb/templates";
+import { STUDIO_MODES, studioModeState } from "@/lib/workspace/features";
 
 const GOALS = [
   { id: "jualan", label: "Jualan", hint: "Dorong pembelian, CTA jelas" },
   { id: "awareness", label: "Awareness", hint: "Dikenal dan diingat" },
   { id: "edukasi", label: "Edukasi", hint: "Cara pakai, manfaat, mitos vs fakta" },
   { id: "testimoni", label: "Cerita pengalaman", hint: "Hanya dari bukti yang ada di KB" },
-];
-const MODES = [
-  { id: "produk", label: "Dari produk", hint: "Naskah per scene lalu dirender jadi video (mode hemat)", ready: true },
-  { id: "naskah", label: "Naskah saja", hint: "Naskah per scene tanpa render, untuk direkam sendiri", ready: true },
-  { id: "remake", label: "Remake video viral", hint: "Segera", ready: false },
-  { id: "gabungan", label: "Gabungan", hint: "Segera", ready: false },
 ];
 const DURATIONS = [15, 30, 45, 60];
 const PLATFORMS = [["tiktok", "TikTok"], ["instagram", "Instagram"], ["facebook", "Facebook"], ["youtube", "YouTube Shorts"]];
@@ -29,7 +24,10 @@ type Angle = { title: string; hook: string; why: string };
 
 /** Wizard Studio Video: satu tampilan untuk semua tenant; bahan hanya dari knowledge base tenant ini. */
 export async function BuatVideoView({ ctx }: { ctx: WorkspaceCtx }) {
-  const { slug, base, supabase, tenant, role } = ctx;
+  const { slug, base, supabase, tenant, role, features } = ctx;
+  // Cara produksi mengikuti katalog fitur Pusat Kendali: mati = tidak tampil, segera = tampil tanpa bisa dipilih.
+  const modes = STUDIO_MODES.map((m) => ({ ...m, state: studioModeState(m, features) })).filter((m) => m.state !== "off");
+  const firstOn = modes.find((m) => m.state === "on")?.id;
   const isAdmin = ["owner", "admin"].includes(role);
   const [{ data: docs }, { data: chars }, { data: open }, { data: cfg }, { count: ruleCount }] = await Promise.all([
     supabase.from("kb_documents").select("id, title, kind").eq("tenant_id", tenant.id).eq("status", "ready").order("created_at", { ascending: false }),
@@ -75,7 +73,7 @@ export async function BuatVideoView({ ctx }: { ctx: WorkspaceCtx }) {
                     {["idea", "scripting", "qc"].includes(q.status) ? <span className="dot-work">{STEP[q.status]}</span> : STEP[q.status]}
                   </span>
                   <span className="badge">{(q.studio as { duration?: number })?.duration ?? 30} detik</span>
-                  <span className="badge">{q.source_mode === "naskah" ? "Naskah saja" : "Dari produk"}</span>
+                  <span className="badge">{STUDIO_MODES.find((m) => m.id === q.source_mode)?.label ?? "Dari produk"}</span>
                 </div>
                 {q.hook && <p className="font-medium">{q.hook}</p>}
                 {q.status === "pilih_angle" && (
@@ -128,10 +126,10 @@ export async function BuatVideoView({ ctx }: { ctx: WorkspaceCtx }) {
             <fieldset>
               <legend className="text-sm font-medium">2. Sumber</legend>
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                {MODES.map((m, i) => (
-                  <label key={m.id} className={`flex gap-2 rounded-xl border border-[var(--brand-line)] p-3 text-sm ${m.ready ? "cursor-pointer" : "opacity-50"}`}>
-                    <input type="radio" name="mode" value={m.id} defaultChecked={i === 0} disabled={!m.ready} required />
-                    <span><b>{m.label}</b><br /><span className="text-xs text-[var(--ink-3)]">{m.hint}</span></span>
+                {modes.map((m) => (
+                  <label key={m.id} className={`flex gap-2 rounded-xl border border-[var(--brand-line)] p-3 text-sm ${m.state === "on" ? "cursor-pointer" : "opacity-50"}`}>
+                    <input type="radio" name="mode" value={m.id} defaultChecked={m.id === firstOn} disabled={m.state !== "on"} required />
+                    <span><b>{m.label}</b>{m.state === "soon" && <span className="badge ml-2">Segera</span>}<br /><span className="text-xs text-[var(--ink-3)]">{m.hint}</span></span>
                   </label>
                 ))}
               </div>

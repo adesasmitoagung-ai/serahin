@@ -5,6 +5,7 @@ import { ActionForm } from "@/components/action-form";
 import { EMPLOYEES } from "@/lib/workforce/catalog";
 import { saveTenantConfig, saveTenantVideo } from "../../actions";
 import { saveCreditQuota } from "../../console-actions";
+import { TenantFeatures } from "../../fitur/tenant-features";
 import { Progress, Section, Stat, tableWrap, td, th, type CreditRow, type TenantRow } from "../../parts";
 
 type Usage = { employee_id: string; runs: number; failed: number; cost_idr: number; last_run_at: string | null };
@@ -92,6 +93,8 @@ export default async function TenantDetail({ params }: { params: Promise<{ id: s
           </table>
         </div>
       </Section>
+
+      <TenantFeatures supabase={supabase} tenantId={id} />
 
       {video && (
         <Section title="Mesin video AI" aside="Berlaku untuk video berikutnya">

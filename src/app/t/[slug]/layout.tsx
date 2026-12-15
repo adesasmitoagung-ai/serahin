@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { loadWorkspace } from "@/lib/workspace/context";
-import { FEATURES, GROUP_LABEL, featureVisible, type Feature, type FeatureGroup } from "@/lib/workspace/features";
+import { GROUP_LABEL, canMakeVideo, tenantMenu, type Feature } from "@/lib/workspace/features";
 import { themeVars } from "@/lib/theme";
 import { NavLinks, type NavItem } from "@/components/nav-links";
 import { getPlaybook, intakeStats } from "@/lib/playbooks";
 
 export default async function TenantLayout({ children, params }: { children: React.ReactNode; params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const { supabase, tenant, role, branding, active } = await loadWorkspace(slug, "klien");
+  const { supabase, tenant, role, branding, active, features } = await loadWorkspace(slug, "klien");
   const [{ data: ans }, { count: pending }, { count: hot }] = await Promise.all([
     supabase.from("intake_answers").select("question_key, answer").eq("tenant_id", tenant.id),
     supabase.from("content_items").select("id", { count: "exact", head: true }).eq("tenant_id", tenant.id).eq("status", "pending_approval"),
@@ -15,14 +15,12 @@ export default async function TenantLayout({ children, params }: { children: Rea
   ]);
   const open = intakeStats(getPlaybook(), Object.fromEntries((ans ?? []).map((r) => [r.question_key, r.answer]))).openCritical.length;
   const badges: Record<NonNullable<Feature["badge"]>, number> = { pertanyaan: open, persetujuan: pending ?? 0, lead_panas: hot ?? 0 };
-  // Menu hanya memuat fitur milik karyawan AI yang aktif di tenant ini (tabel tenant_employees),
-  // dan fitur yang butuh data tenant (mis. tanggal launch) hanya bila datanya ada.
-  const has = (f: Feature) => !f.needs || (f.needs === "launch_date" && !!branding.launch_date);
-  const item = (f: Feature): NavItem => ({ path: f.path, label: f.label, also: f.also, badge: f.badge ? badges[f.badge] : undefined });
-  const groups = (Object.keys(GROUP_LABEL) as FeatureGroup[])
-    .map((g) => ({ g, items: FEATURES.filter((f) => f.group === g && featureVisible(f, active) && has(f)).map(item) }))
-    .filter((x) => x.items.length);
-  const canMakeVideo = featureVisible(FEATURES.find((f) => f.path === "produksi")!, active);
+  // Menu hanya memuat fitur milik karyawan AI yang aktif, yang dinyalakan di Pusat Kendali (katalog fitur),
+  // dan fitur yang butuh data tenant (mis. tanggal launch) hanya bila datanya ada. "Segera" tampil tanpa tautan.
+  const item = (f: Feature, state: string): NavItem => ({ path: f.path, label: f.label, also: f.also, badge: f.badge ? badges[f.badge] : undefined, soon: state === "soon" });
+  const groups = tenantMenu(active, features, { launchDate: branding.launch_date })
+    .map((x) => ({ g: x.group, items: x.items.map((i) => item(i.feature, i.state)) }));
+  const videoButton = canMakeVideo(active, features);
   const photo = branding.author_photo_url;
   return (
     <div data-theme-root className="min-h-screen bg-[var(--ground)] md:flex" style={themeVars(branding) as React.CSSProperties}>
@@ -38,7 +36,7 @@ export default async function TenantLayout({ children, params }: { children: Rea
             <div className="text-xs text-[var(--ink-3)]">{role === "owner" ? "Pemilik" : role === "approver" ? "Approver" : role === "admin" ? "Admin" : "Editor"}</div>
           </div>
         </div>
-        {canMakeVideo && (
+        {videoButton && (
           <Link href={`/t/${slug}/produksi/buat`} className="btn mt-4 block w-full text-center">+ Buat video</Link>
         )}
         {/* HP: satu baris geser berisi semua menu. Desktop: dikelompokkan dengan judul. */}
