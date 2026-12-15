@@ -28,7 +28,7 @@ Fungsi pembantu: `app.is_member`, `app.has_role`, `app.current_tenant`, `app.is_
 | `tenant_employees` | Karyawan AI yang direkrut per tenant (`employee_id`, `status`, `quota`, masa berlaku). Worker menolak job karyawan yang tidak aktif (`app.employee_active`) | 011 |
 | `tenant_limits` | Batas biaya bulanan dan `monthly_credit_quota` (hanya super-admin yang menulis) | 015, 016 |
 | `tenant_invites` | Undangan anggota tim lewat email (`accept_invites()`) | 008 |
-| `channels` | Akun sosial/WA tenant; `token_ref` hanya penunjuk ke Vault. 033: status koneksi, username, scopes, masa token; diisi lewat RPC `connect_instagram_channel` (owner/admin), bukan insert langsung | 001, 033 |
+| `channels` | Akun sosial/WA tenant; `token_ref` hanya penunjuk ke Vault. 034: status koneksi, username, scopes, masa token; diisi lewat RPC `connect_instagram_channel` (owner/admin), bukan insert langsung | 001, 034 |
 | `counters` | Penomoran per tenant (`app.next_counter`) | 001 |
 
 ### Pengetahuan dan riset
@@ -47,7 +47,7 @@ Fungsi pembantu: `app.is_member`, `app.has_role`, `app.current_tenant`, `app.is_
 | `content_items` | Satu konten: tanggal, `format` (`video_avatar`, `video_ai`, `video_quote`, `video_scenes`, `carousel`, `image`, `story`), status alur dari `idea` sampai `published` (+ `pilih_angle` di Studio dan `butuh_izin` bila estimasi kredit melewati batas per video; keluar dari `butuh_izin` hanya owner/admin), naskah dan hasil QC (jsonb), kolom Studio (`goal`, `source_mode`, `kb_scope`, `reference_id`, `preset`, `character_id`, `credit_estimate`, `qc_score`, `studio` jsonb: durasi, brief, angle, sumber). Status `approved` hanya bisa diset owner/admin/approver | 001, 013, 021, 023 |
 | `approvals` | Keputusan approve/reject manusia | 001 |
 | `assets` | File hasil produksi; `provider` (`heygen`, `snapgen`, `apimart`, `manual`), `position` (urutan slide), `scene_index`, `storage_path` setelah disalin permanen, `expires_at` link provider; provider `tts`/`compose` dan kind `audio` untuk Studio | 001, 012, 021 |
-| `publications` | Jadwal tayang per platform, `attribution_code` unik (mis. `FFI-TT-012`), UTM, metrik. 033: `publish_state`, container Instagram, permalink, galat posting | 001, 033 |
+| `publications` | Jadwal tayang per platform, `attribution_code` unik (mis. `FFI-TT-012`), UTM, metrik. 034: `publish_state`, container Instagram, permalink, galat posting | 001, 034 |
 | `briefs` | Brief dari tim untuk agent | 007 |
 | `agent_outputs` | Hasil kerja agent yang bukan konten (laporan, kit) | 009 |
 | `reference_videos` | Video referensi milik tenant untuk mode Remake (terpisah dari `video_analyses` admin); `analysis` diisi worker | 021 |

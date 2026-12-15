@@ -31,7 +31,7 @@ export default async function SkillRegistry() {
         <h1 className="text-[34px] font-semibold leading-tight">Skill Registry</h1>
         <p className="text-sm text-[var(--ink-3)]">Skill yang dipakai karyawan AI untuk mengurus media sosial tenant. Ubah tahap untuk menyalakan, menguji, atau mematikan skill di semua tenant.</p>
       </div>
-      {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error.message.includes("function") ? "Migrasi Skill Registry (000033) belum diterapkan." : error.message}</p>}
+      {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error.message.includes("function") ? "Migrasi Skill Registry (000034) belum diterapkan." : error.message}</p>}
       {phases.map((ph) => (
         <section key={ph} className="card overflow-x-auto">
           <h2 className="h2 mb-2">{PHASE[ph] ?? `Tahap ${ph}`}</h2>

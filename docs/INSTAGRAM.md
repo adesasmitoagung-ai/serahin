@@ -34,10 +34,10 @@ Kredit: Tahap 1 belum memotong kredit untuk posting API (usulan 2 kredit per pos
 
 ## Migrasi dan pengujian
 
-- Migrasi `supabase/migrations/20261215000033_instagram_connect.sql` (aditif): kolom koneksi di `channels`, status posting
+- Migrasi `supabase/migrations/20261215000034_instagram_connect.sql` (aditif): kolom koneksi di `channels`, status posting
   di `publications`, RPC `connect_instagram_channel` / `disconnect_channel`, fungsi worker `app.channel_token` /
   `app.store_channel_token`, tabel `app.skills` (Skill Registry) + RPC admin. Diterapkan oleh pemilik, bukan otomatis.
-- Tes isolasi: `supabase/tests/98_instagram_connect_test.sql` (`npm run test:db`).
+- Tes isolasi: `supabase/tests/99_instagram_connect_test.sql` (`npm run test:db`).
 - Uji ujung ke ujung tanpa jaringan: jalankan `node scripts/mock-providers.mjs`, lalu
   `npx tsx --conditions=react-server scripts/e2e-instagram.ts` dengan env di kepala file itu.
 - Env opsional untuk tes: `INSTAGRAM_GRAPH_BASE`, `INSTAGRAM_API_BASE`, `INSTAGRAM_WWW_BASE`, `INSTAGRAM_GRAPH_VERSION` (bawaan `v25.0`).
