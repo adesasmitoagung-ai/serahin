@@ -20,6 +20,7 @@ export default async function TenantLayout({ children, params }: { children: Rea
   const open = intakeStats(getPlaybook(), Object.fromEntries((ans ?? []).map((r) => [r.question_key, r.answer]))).openCritical.length;
   const NAV: NavItem[] = [
     { path: "", label: "Kantor tim" },
+    { path: "tim", label: "Tim & kemampuan" },
     { path: "pertanyaan", label: "Pertanyaan untuk tim", badge: open },
     { path: "approval", label: "Persetujuan", badge: pending ?? 0 },
     { path: "rencana", label: "Kalender konten", also: ["jadwal"] },

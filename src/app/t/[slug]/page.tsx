@@ -5,6 +5,9 @@ import { ROOMS, TEAM, TWIN, liveState, jobSentence, memberByKind, memberById, ty
 import { Office, AutoRefresh, Avatar, type DeskVM } from "@/components/office";
 import { runWorkerNow, sendBrief } from "./actions";
 import { getPlaybook, intakeStats, fmtDate } from "@/lib/playbooks";
+import { employee } from "@/lib/workforce/catalog";
+import { capabilitiesFor } from "@/lib/workforce/capability-state";
+import { loadCapabilityFacts } from "@/lib/workforce/tenant-capabilities";
 
 const TZ = "Asia/Jakarta";
 const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString("id-ID", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
@@ -24,7 +27,8 @@ export default async function Kantor({ params }: { params: Promise<{ slug: strin
   const monthStart = today.slice(0, 8) + "01";
   const T = tenant.id;
 
-  const [jobs, items, signals, kb, pubs, channels, cfg, approvals, briefs, runs, pending, intake, outputs, contacts, doneToday, ideasToday] = await Promise.all([
+  const [capFacts, jobs, items, signals, kb, pubs, channels, cfg, approvals, briefs, runs, pending, intake, outputs, contacts, doneToday, ideasToday] = await Promise.all([
+    loadCapabilityFacts(supabase, T),
     supabase.from("jobs").select("kind, status, created_at, last_error").eq("tenant_id", T).order("created_at", { ascending: false }).limit(40),
     supabase.from("content_items").select("status, pillar, plan_date").eq("tenant_id", T),
     supabase.from("signals").select("source_type").eq("tenant_id", T).limit(5000),
@@ -78,10 +82,15 @@ export default async function Kantor({ params }: { params: Promise<{ slug: strin
   }
 
   const briefRows = briefs.data ?? [];
-  const vm = (m: (typeof TEAM)[number] | typeof TWIN, room: string): DeskVM => ({
+  const vm = (m: (typeof TEAM)[number] | typeof TWIN, room: string): DeskVM => {
+    const e = employee(m.id);
+    const locked = !!(e && capFacts.hired && !capFacts.hired.has(e.id));
+    return {
+    caps: e ? capabilitiesFor(e.id, capFacts) : undefined, locked, profile: e?.id,
     id: m.id, name: m.name, role: m.role, room, color: m.color, job: m.job, how: m.how, ...liveState(m, facts),
     briefs: briefRows.filter((b) => b.agent === m.id).slice(0, 3).map((b) => ({ body: b.body, at: fmtDay(b.created_at) })),
-  });
+    };
+  };
   const desks = TEAM.map((m) => vm(m, m.room));
   const twin = vm(TWIN, "studio");
   const working = desks.filter((d) => d.status === "work").length;
@@ -176,7 +185,7 @@ export default async function Kantor({ params }: { params: Promise<{ slug: strin
         </section>
       )}
 
-      <Office rooms={ROOMS} desks={desks} twin={twin} photo={branding.author_photo_url}
+      <Office base={`/t/${slug}`} rooms={ROOMS} desks={desks} twin={twin} photo={branding.author_photo_url}
         canBrief={["owner", "admin", "approver", "editor"].includes(role)} sendBrief={sendBrief.bind(null, slug)} />
 
       {/* Production line + feed */}

@@ -1,11 +1,16 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { CapabilityChips, CapabilityList } from "./capability-chips";
+import { byUsefulness, type CapabilityVM } from "@/lib/workforce/capability-state";
 
 export type DeskVM = {
   id: string; name: string; role: string; room: string; color: string; job: string; how: string[];
   status: "work" | "wait" | "done" | "soon"; text: string; progress: number; metrics: [string, string][];
   briefs: { body: string; at: string }[];
+  /** Kemampuan dari katalog beserta statusnya di tenant ini; profile = id katalog untuk halaman /tim/<id>. */
+  caps?: CapabilityVM[]; locked?: boolean; profile?: string;
 };
 type RoomVM = { id: string; name: string; desc: string };
 
@@ -32,8 +37,8 @@ export function Avatar({ color, photo, size = 52 }: { color: string; photo?: str
   );
 }
 
-export function Office({ rooms, desks, twin, photo, canBrief, sendBrief }: {
-  rooms: RoomVM[]; desks: DeskVM[]; twin: DeskVM; photo?: string; canBrief: boolean;
+export function Office({ base, rooms, desks, twin, photo, canBrief, sendBrief }: {
+  base: string; rooms: RoomVM[]; desks: DeskVM[]; twin: DeskVM; photo?: string; canBrief: boolean;
   sendBrief: (fd: FormData) => Promise<{ ok: boolean; error?: string }>;
 }) {
   const [open, setOpen] = useState<DeskVM | null>(null);
@@ -57,10 +62,12 @@ export function Office({ rooms, desks, twin, photo, canBrief, sendBrief }: {
       <Avatar color={d.color} photo={isTwin ? photo : undefined} />
       <span className="min-w-0">
         <span className="font-semibold text-[var(--ink)]">{d.name}</span> <span className="text-xs text-[var(--ink-3)]">· {d.role}</span>
+        {d.locked && <span className="ml-1 rounded-full bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium text-neutral-500">Belum direkrut</span>}
         <span className="mt-1 flex items-start gap-2 text-[13px] leading-snug text-[var(--ink-2)]">
           <i className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${DOT[d.status]}`} />{d.text}
         </span>
         <span className="mt-2 block h-1 overflow-hidden rounded bg-[var(--brand-soft)]"><i className="block h-full rounded bg-[var(--brand)] transition-all duration-700" style={{ width: `${d.progress}%` }} /></span>
+        {d.caps && <CapabilityChips caps={[...d.caps].sort(byUsefulness)} />}
       </span>
     </button>
   );
@@ -99,6 +106,15 @@ export function Office({ rooms, desks, twin, photo, canBrief, sendBrief }: {
             <p className="mt-4 flex items-start gap-2 rounded-xl bg-[var(--ground-2)] p-3 text-sm"><i className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${DOT[open.status]}`} /><span><b>{LABEL[open.status]}:</b> {open.text}</span></p>
             <h3 className="mt-5 text-sm font-semibold">Tugas saya</h3>
             <p className="mt-1 text-sm text-[var(--ink-2)]">{open.job}</p>
+            {open.caps && open.caps.length > 0 && (
+              <>
+                <div className="mt-5 flex items-baseline justify-between gap-2">
+                  <h3 className="text-sm font-semibold">Kemampuan saya</h3>
+                  {open.profile && <Link href={`${base}/tim/${open.profile}`} className="text-xs font-medium text-[var(--brand)]">Profil lengkap →</Link>}
+                </div>
+                <div className="mt-2"><CapabilityList caps={open.caps} base={base} /></div>
+              </>
+            )}
             <h3 className="mt-5 text-sm font-semibold">Cara saya bekerja</h3>
             <ol className="mt-2 grid gap-2">
               {open.how.map((h, i) => (
@@ -115,7 +131,7 @@ export function Office({ rooms, desks, twin, photo, canBrief, sendBrief }: {
                 <ul className="mt-2 grid gap-2">{open.briefs.map((b, i) => <li key={i} className="rounded-xl border border-[var(--brand-line)] p-3 text-sm">{b.body}<div className="mt-1 text-xs text-[var(--ink-3)]">{b.at}</div></li>)}</ul>
               </>
             )}
-            {canBrief && open.status !== "soon" && (
+            {canBrief && open.status !== "soon" && !open.locked && (
               <form className="mt-5" action={(fd) => start(async () => {
                 const r = await sendBrief(fd);
                 if (r.ok) { setToast(`${open.name} sudah menerima arahan Ibu.`); setOpen(null); router.refresh(); }

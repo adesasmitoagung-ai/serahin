@@ -5,6 +5,12 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- Tim & kemampuan: setiap karyawan AI kini menampilkan fitur yang bisa dipakai. Kartu di Kantor tim memuat chip
+  kemampuan berstatus Siap / Butuh data / Gangguan / Terkunci / Segera; panel profil memuat daftar lengkap dengan link
+  ke halaman tempat memakainya. Halaman baru `/t/<slug>/tim` (semua karyawan per tim, saran rekrut) dan
+  `/t/<slug>/tim/<id>` (kemampuan, tugas 30 hari, tingkat berhasil, alur serah terima, tombol rekrut via WhatsApp).
+  Data di `CAPABILITIES` (`catalog.ts`), status dihitung dari data tenant (`capability-state.ts`), dicek oleh
+  `npm run check:workforce`. Tanpa migrasi.
 - Dokumentasi: `AGENTS.md` berisi aturan proyek untuk Cursor, Codex, dan Claude Code; `docs/SCHEMA.md`
   (ringkasan database); changelog ini.
 - PR #23 (terbuka): Laras tidak lagi membuat topik dari dokumen uji; `book_research` menolak jalan bila isi
