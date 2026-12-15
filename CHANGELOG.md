@@ -5,6 +5,11 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- **Revisi per scene** (migrasi `20261215000033`): di video yang menunggu keputusan (Ruang Video dan Persetujuan), tiap
+  scene punya "Revisi scene ini saja". Catatan dikirim ke Sekar; worker hanya mengganti scene itu (scene lain, hook, dan
+  caption dipertahankan persis, kecuali hook bila scene 1 yang direvisi), lalu Tari mengecek ulang. RPC
+  `studio_revise_scene` (pemilik/admin/approver tenant itu, hanya status menunggu keputusan) mencatat riwayat di
+  `approvals` dan memakai job `write_scenes` yang sudah ada. Tes `98_revise_scene_test.sql`.
 - **Model AI (wajah buatan)** (migrasi `20261215000032`): di halaman Karakter & Model AI, pemilik/admin meminta 1–4
   kandidat wajah model buatan AI dari gambaran teks (≈30 kredit/kandidat), membuat variasi sudut dari kandidat terpilih,
   lalu menjadikannya wajah karakter (atau memilih foto model sendiri dari Perpustakaan aset, jenis baru "Model / wajah").

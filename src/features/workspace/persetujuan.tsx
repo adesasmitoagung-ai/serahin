@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { WorkspaceCtx } from "@/lib/workspace/context";
 import { approveAllPassing, approveOne, rejectOne, rerenderVisuals } from "@/app/t/[slug]/actions";
-import { ContentPreview, Captions, FORMAT_LABEL, SceneList, type Script } from "@/components/content-card";
+import { ContentPreview, Captions, FORMAT_LABEL, type Script } from "@/components/content-card";
+import { SceneRevise } from "./scene-revise";
 import { MEDIA_COLS, byItem, resolveMedia, type MediaRow } from "@/lib/media/urls";
 import type { TQcVerdict } from "@/lib/agents/contracts";
 import { creditStatus, fmtCredits } from "@/lib/workforce/tenant-capabilities";
@@ -97,7 +98,7 @@ export async function PersetujuanView({ ctx, searchParams }: { ctx: WorkspaceCtx
                     <summary className="cursor-pointer text-sm font-medium text-[var(--ink-2)]">
                       Naskah per scene{i.qc_score != null ? ` · skor cek ${Math.round(Number(i.qc_score))}` : ""}{i.source_mode === "naskah" ? " · naskah saja" : i.credit_estimate != null ? ` · ≈ ${i.credit_estimate} kredit render` : ""}
                     </summary>
-                    <div className="mt-2"><SceneList script={s} /></div>
+                    <div className="mt-2"><SceneRevise slug={slug} id={i.id} script={s} canAct={canDecide} /></div>
                   </details>
                 ) : i.format.startsWith("video") ? (
                   <details open className="group">

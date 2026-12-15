@@ -6,6 +6,7 @@ import { STUDIO_MODES } from "@/lib/workspace/features";
 import type { TQcVerdict } from "@/lib/agents/contracts";
 import { ContentPreview, Captions, DownloadLinks, FORMAT_LABEL, SceneList, StudioProgress, type Script } from "@/components/content-card";
 import { AutoRefresh } from "@/components/office";
+import { SceneRevise } from "./scene-revise";
 import { MEDIA_COLS, byItem, resolveMedia, type MediaRow } from "@/lib/media/urls";
 
 /** Alur produksi = tab: dibaca kiri ke kanan seperti papan kerja. */
@@ -164,7 +165,7 @@ export async function StudioView({ ctx, searchParams }: { ctx: WorkspaceCtx; sea
                       <summary className="cursor-pointer text-sm font-medium text-[var(--ink-2)]">
                         Naskah {s?.scenes?.length ?? 0} scene{i.source_mode === "naskah" ? " · naskah saja" : i.credit_estimate != null ? ` · ≈ ${i.credit_estimate} kredit` : ""}
                       </summary>
-                      <div className="mt-2"><SceneList script={s} /></div>
+                      <div className="mt-2"><SceneRevise slug={slug} id={i.id} script={s} canAct={canAct} /></div>
                     </details>
                   )}
                   {qc?.issues?.length ? (
@@ -175,7 +176,7 @@ export async function StudioView({ ctx, searchParams }: { ctx: WorkspaceCtx; sea
                   {canAct && (
                     <div className="mt-auto space-y-2 border-t border-[var(--brand-line)] pt-3">
                       <form action={rejectOne.bind(null, slug, i.id)} className="flex gap-2">
-                        <input name="note" required placeholder="Catatan revisi untuk Sekar" className="input !mt-0 text-sm" />
+                        <input name="note" required placeholder="Catatan revisi seluruh video" className="input !mt-0 text-sm" />
                         <button className="btn-ghost whitespace-nowrap">Revisi</button>
                       </form>
                       <div className="flex gap-2">
