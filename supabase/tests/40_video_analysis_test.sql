@@ -66,31 +66,14 @@ do $$ declare n int; begin
   raise notice 'PASS: admin reads the result';
 end $$;
 
--- Push the KB insight to tenant A only
-select id as kbins from public.video_insights where kind = 'kb' \gset
-reset role;
-select id as ta from public.tenants where slug = 'tenant-a' \gset
-set role authenticated;
-select public.admin_apply_video_insight_kb(:'kbins'::uuid, :'ta'::uuid) as doc \gset
-do $$ begin
-  begin
-    perform public.admin_apply_video_insight_kb((select id from public.video_insights where kind = 'produk_digital'), (select id from public.tenants limit 1));
-    raise exception 'FAIL: non-KB insight pushed to KB';
-  exception when raise_exception then
-    if sqlerrm like 'FAIL%' then raise; end if;
-    raise notice 'PASS: only KB insights go to a KB';
-  end;
-end $$;
+-- Insight KB tidak bisa lagi dikirim ke knowledge base tenant (fungsinya dihapus di 000022)
 reset role;
 do $$ begin
-  if (select count(*) from public.kb_documents where title = 'Video: Tips closing' and tenant_id = (select id from public.tenants where slug = 'tenant-a')) <> 1
-    then raise exception 'FAIL: KB doc not in tenant A'; end if;
-  if exists (select 1 from public.kb_documents where title = 'Video: Tips closing' and tenant_id <> (select id from public.tenants where slug = 'tenant-a'))
-    then raise exception 'FAIL: KB doc leaked to another tenant'; end if;
-  if not exists (select 1 from public.jobs where kind = 'kb_embed' and payload->>'document_id' = (select id::text from public.kb_documents where title = 'Video: Tips closing'))
-    then raise exception 'FAIL: kb_embed job missing'; end if;
-  if (select status from public.video_insights where kind = 'kb') <> 'dipakai' then raise exception 'FAIL: insight not marked used'; end if;
-  raise notice 'PASS: KB insight landed in tenant A with an embed job';
+  if to_regprocedure('public.admin_apply_video_insight_kb(uuid, uuid)') is not null
+    then raise exception 'FAIL: jalur insight ke KB tenant masih ada'; end if;
+  if exists (select 1 from public.kb_documents where title like 'Video: %')
+    then raise exception 'FAIL: insight platform masuk ke KB tenant'; end if;
+  raise notice 'PASS: insight platform tidak bisa masuk ke KB tenant';
 end $$;
 
 -- A failure goes back to the queue once, then fails for good

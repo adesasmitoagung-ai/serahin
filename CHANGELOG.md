@@ -5,6 +5,15 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- Studio Video PR 2 (knowledge base & bersih-bersih): halaman **Knowledge base** (menu "Isi buku" berganti nama) kini
+  netral untuk semua kategori produk: form **Info produk cepat** (nama, link, 1-5 fakta), 4 kartu dokumen inti (Info
+  produk, Bukti klaim, Gaya kreatif, Playbook konten) dengan upload atau tulis langsung, peringatan bila info produk
+  belum ada, pratinjau isi, tombol Proses ulang untuk dokumen gagal/macet, dan Hapus (owner/admin). Dihapus: jalur
+  insight Analisa Video ke KB tenant (KB klien hanya diisi klien sendiri; menu admin Analisa Video tetap ada),
+  job `sample_video` beserta tombol dan kemampuannya, serta label AI di caption (kolom `tenant_config.ai_label_text`
+  dibiarkan; kolom `ai_label` di ekspor kini menandai konten AI agar toggle AI platform dinyalakan saat upload).
+  Migrasi `000022`: `drop function admin_apply_video_insight_kb`. Tes `40_video_analysis_test.sql` diperbarui.
+
 - Studio Video PR 1 (fondasi): halaman baru **Aturan klaim** (`/t/<slug>/aturan`, Claim Library) yang diisi tenant
   sendiri: klaim yang boleh (+ sakelar "wajib dari daftar"), overclaim yang diblok, larangan sebut, teks layar wajib,
   kamus pelafalan, kategori produk, dan tombol "Pakai contoh" per kategori. Hanya owner/admin yang mengubah. Kantor tim

@@ -84,7 +84,6 @@ export async function PengaturanView({ ctx, searchParams }: { ctx: WorkspaceCtx;
           </label>
         ))}
         <div className="card space-y-3">
-          <label className="label">Label AI di caption<input name="ai_label_text" disabled={!editable} defaultValue={cfg?.ai_label_text} className="input" /></label>
           <label className="label">Zona waktu<input name="timezone" disabled={!editable} defaultValue={cfg?.timezone} className="input" /></label>
           {editable && <button className="btn">Simpan</button>}
         </div>

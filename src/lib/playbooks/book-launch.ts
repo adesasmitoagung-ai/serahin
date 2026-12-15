@@ -46,7 +46,7 @@ export const BOOK_LAUNCH: Playbook = {
     { key: "arc_copies", group: "pembaca", label: "Jumlah eksemplar untuk pembaca awal (ARC)", help: "Disarankan 20–50 untuk ulasan sebelum launch.", type: "number", suggest: "30", critical: true, due: "2026-12-14", usedBy: ["citra", "fajar"] },
     { key: "arc_format", group: "pembaca", label: "Format kiriman pembaca awal", type: "choice", options: ["PDF (bab pilihan)", "Buku cetak", "Keduanya"], due: "2026-12-14", usedBy: ["citra"] },
     { key: "free_chapter", group: "pembaca", label: "Bab yang boleh dibagikan gratis", help: "Untuk lead magnet di WhatsApp & landing page.", type: "text", critical: true, due: "2026-12-13", usedBy: ["sekar", "rani", "wulan"] },
-    { key: "soft_copy", group: "pembaca", label: "Soft copy naskah sudah diunggah di menu Isi buku?", type: "choice", options: ["Sudah", "Akan dikirim", "Belum bisa"], critical: true, due: "2026-12-13", usedBy: ["laras", "arif", "sekar"] },
+    { key: "soft_copy", group: "pembaca", label: "Soft copy naskah sudah diunggah di menu Knowledge base?", type: "choice", options: ["Sudah", "Akan dikirim", "Belum bisa"], critical: true, due: "2026-12-13", usedBy: ["laras", "arif", "sekar"] },
 
     // Akun
     { key: "wa_number", group: "akun", label: "Nomor WhatsApp Business untuk pembeli", type: "phone", placeholder: "08xx / 628xx", critical: true, due: "2026-12-16", usedBy: ["rani", "fajar"] },
@@ -69,7 +69,7 @@ export const BOOK_LAUNCH: Playbook = {
   steps: [
     { key: "h14_answers", day: -14, title: "Lengkapi pertanyaan untuk tim", detail: "Harga, link beli, cabang Gramedia, nomor WA, approver.", owner: "tim" },
     { key: "h14_teaser", day: -14, title: "Teaser pertama tayang", detail: "Video cerita penulis + pengumuman tanggal launch.", owner: "ai", agent: "yoga" },
-    { key: "h13_kb", day: -13, title: "Naskah masuk ke Isi buku", detail: "Tim riset menyusun topik konten dari isi buku.", owner: "bersama", agent: "laras" },
+    { key: "h13_kb", day: -13, title: "Naskah masuk ke Knowledge base", detail: "Tim riset menyusun topik konten dari isi buku.", owner: "bersama", agent: "laras" },
     { key: "h12_rsvp", day: -12, title: "Halaman RSVP acara dibuka", detail: "Link + QR dibagikan di bio, Stories, dan WA.", owner: "ai", agent: "wulan" },
     { key: "h12_preorder", day: -12, title: "Pre-order dibuka", detail: "Bonus pembeli awal diumumkan di semua kanal.", owner: "bersama", agent: "rani" },
     { key: "h11_arc", day: -11, title: "Kirim bab ke pembaca awal", detail: "Daftar pembaca awal diundang, tenggat ulasan H-3.", owner: "bersama", agent: "citra" },
