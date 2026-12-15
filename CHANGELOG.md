@@ -16,7 +16,7 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
     **Lihat sebagai tenant** yang memakai fungsi menu yang sama dengan dashboard klien.
   - Fitur yang mati ditolak di server (halaman 404) dan cara produksi yang mati ditolak database
     (trigger `content_items`), bukan hanya disembunyikan dari menu.
-  - Migrasi `000027_feature_catalog`. Sebelum migrasi diterapkan, semua fitur memakai tahap bawaan (sama seperti sekarang).
+  - Migrasi `000027_feature_catalog` dan `000028_tenant_features_grant` (hak tulis bawaan tabel dicabut, hanya baca). Sebelum migrasi diterapkan, semua fitur memakai tahap bawaan (sama seperti sekarang).
 
 - Menu dashboard klien lebih sederhana: dikelompokkan **Hari ini** (Beranda, Persetujuan, Jawab pertanyaan tim),
   **Konten** (Hasil produksi, Kalender konten, Riset & ide), **Penjualan** (Leads & closing, Launch & pre-order,
