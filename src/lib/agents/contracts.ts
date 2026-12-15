@@ -104,6 +104,36 @@ export const MessageKit = z.object({
   needs: z.array(z.string().max(160)).max(6).default([]).describe("data yang masih kurang dari tim klien agar kit lebih tajam"),
 });
 
+/** Studio Video: 3 angle dari Arif, masing-masing berakar pada potongan KB tenant. */
+export const StudioAngles = z.object({
+  angles: z.array(z.object({
+    title: z.string().min(3).max(120),
+    hook: z.string().min(3).max(160).describe("kalimat pembuka 2 detik pertama"),
+    why: z.string().max(400).describe("kenapa angle ini cocok dengan tujuan dan audiens"),
+    chunk_refs: z.array(z.number().int()).min(1).max(5).describe("nomor potongan [n] yang menjadi dasar"),
+  })).min(1).max(3),
+});
+
+/** Studio Video: naskah per scene dari Sekar. Fakta hanya dari potongan KB bernomor. */
+export const Scenes = z.object({
+  hook: z.string().max(160),
+  scenes: z.array(z.object({
+    seconds: z.number().int().min(2).max(15),
+    visual: z.string().max(500).describe("gambaran visual scene (Indonesia), tanpa teks palsu, tanpa wajah orang nyata"),
+    image_prompt: z.string().max(600).describe("prompt gambar bahasa Inggris untuk scene ini, vertikal 9:16"),
+    voiceover: z.string().max(400).describe("kalimat yang diucapkan narator"),
+    on_screen_text: z.string().max(120).default(""),
+    chunk_refs: z.array(z.number().int()).max(5).default([]).describe("nomor potongan [n] sumber fakta di scene ini"),
+  })).min(2).max(10),
+  captions: z.object({
+    tiktok: z.string(), instagram: z.string(), facebook: z.string(),
+    youtube_title: z.string().max(100), youtube_description: z.string(),
+  }),
+  hashtags: z.array(z.string()).max(8),
+  cta: z.string(),
+  claims_used: z.array(z.string()).max(10).default([]).describe("setiap klaim produk yang dipakai, persis seperti di naskah"),
+});
+
 export type TBookTopics = z.infer<typeof BookTopics>;
 export type TViralPatterns = z.infer<typeof ViralPatterns>;
 export type TConversationInsights = z.infer<typeof ConversationInsights>;
@@ -111,3 +141,5 @@ export type TDayPlan = z.infer<typeof DayPlan>;
 export type TScript = z.infer<typeof Script>;
 export type TMessageKit = z.infer<typeof MessageKit>;
 export type TQcVerdict = z.infer<typeof QcVerdict>;
+export type TStudioAngles = z.infer<typeof StudioAngles>;
+export type TScenes = z.infer<typeof Scenes>;

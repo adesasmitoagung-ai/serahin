@@ -12,6 +12,15 @@ function answer(system, user) {
   }
   if (system.includes("Viral Scout")) return { patterns: [{ title: "POV pivot karier", hook_formula: "POV", structure: ["hook", "cerita", "cta"], duration_s: 30, why_it_works: "relatable", adapt_for_tenant: "cerita penulis" }] };
   if (system.includes("Conversation Miner")) return { insights: [{ title: "Takut mulai lagi", kind: "pain", verbatim_example: "saya takut gagal lagi", content_idea: "3 langkah", frequency_hint: 4 }] };
+  if (system.includes("Content Strategist untuk video pendek")) {
+    return { angles: [0, 1, 2].map((i) => ({ title: `Angle ${i}`, hook: `Hook studio ${i} serum`, why: "cocok", chunk_refs: [1] })) };
+  }
+  if (system.includes("Scriptwriter video per scene")) {
+    const scene = (i, extra = "") => ({ seconds: 10, visual: `visual ${i}`, image_prompt: `prompt ${i}`, voiceover: `suara ${i}${extra}`, on_screen_text: i === 0 ? "Hasil dapat berbeda" : "", chunk_refs: [1] });
+    // Revisi pertama sengaja memakai frasa yang diblok tenant, supaya putaran revisi QC teruji.
+    const bad = !user.includes("REVISI");
+    return { hook: "Hook final studio", scenes: [scene(0, bad ? " sembuh total" : ""), scene(1), scene(2)], captions: { tiktok: "cap tt", instagram: "cap ig", facebook: "cap fb", youtube_title: "judul", youtube_description: "desk" }, hashtags: ["serum"], cta: "cek keranjang", claims_used: [] };
+  }
   if (system.includes("Content Strategist")) {
     const slots = [...user.matchAll(/^\[(\d+)\] (video_avatar|video_quote|carousel|image|story)/gm)].map((m) => Number(m[1]));
     return { items: slots.map((s) => ({ slot_index: s, signal_index: s % 3, pillar: "Story", hook: `Hook unik ${s}`, angle: "sudut" })) };

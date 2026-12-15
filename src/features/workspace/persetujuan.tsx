@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { WorkspaceCtx } from "@/lib/workspace/context";
 import { approveAllPassing, approveOne, rejectOne, rerenderVisuals } from "@/app/t/[slug]/actions";
-import { ContentPreview, Captions, FORMAT_LABEL, type Script } from "@/components/content-card";
+import { ContentPreview, Captions, FORMAT_LABEL, SceneList, type Script } from "@/components/content-card";
 import { MEDIA_COLS, byItem, resolveMedia, type MediaRow } from "@/lib/media/urls";
 import type { TQcVerdict } from "@/lib/agents/contracts";
 
@@ -17,7 +17,7 @@ export async function PersetujuanView({ ctx, searchParams }: { ctx: WorkspaceCtx
   const { f = "" } = searchParams;
   const { supabase, tenant, role } = ctx;
   const canDecide = ["owner", "admin", "approver"].includes(role);
-  const { data: all } = await supabase.from("content_items").select("id, plan_date, format, platforms, pillar, hook, script, qc, revision")
+  const { data: all } = await supabase.from("content_items").select("id, plan_date, format, platforms, pillar, hook, script, qc, revision, qc_score, credit_estimate, source_mode")
     .eq("tenant_id", tenant.id).eq("status", "pending_approval").order("plan_date").order("created_at");
   const items = all ?? [];
   const { data: rows } = items.length
@@ -78,7 +78,14 @@ export async function PersetujuanView({ ctx, searchParams }: { ctx: WorkspaceCtx
                   {i.revision > 0 && <span className="badge">Revisi {i.revision}</span>}
                 </div>
                 <h2 className="text-lg font-semibold leading-snug">{s?.hook}</h2>
-                {i.format.startsWith("video") ? (
+                {i.format === "video_scenes" ? (
+                  <details open>
+                    <summary className="cursor-pointer text-sm font-medium text-[var(--ink-2)]">
+                      Naskah per scene{i.qc_score != null ? ` · skor cek ${Math.round(Number(i.qc_score))}` : ""}{i.source_mode === "naskah" ? " · naskah saja" : i.credit_estimate != null ? ` · ≈ ${i.credit_estimate} kredit render` : ""}
+                    </summary>
+                    <div className="mt-2"><SceneList script={s} /></div>
+                  </details>
+                ) : i.format.startsWith("video") ? (
                   <details open className="group">
                     <summary className="cursor-pointer text-sm font-medium text-[var(--ink-2)]">Naskah yang diucapkan</summary>
                     <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{s?.spoken_script}</p>

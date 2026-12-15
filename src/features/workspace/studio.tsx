@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { WorkspaceCtx } from "@/lib/workspace/context";
 import { attachManualAsset, rerenderVisuals } from "@/app/t/[slug]/actions";
-import { ContentPreview, Captions, DownloadLinks, FORMAT_LABEL, type Script } from "@/components/content-card";
+import { ContentPreview, Captions, DownloadLinks, FORMAT_LABEL, SceneList, type Script } from "@/components/content-card";
 import { MEDIA_COLS, byItem, resolveMedia, type MediaRow } from "@/lib/media/urls";
 
 const TABS = [
@@ -29,10 +29,13 @@ export async function StudioView({ ctx, searchParams }: { ctx: WorkspaceCtx; sea
 
   return (
     <>
-      <header>
-        <div className="eyebrow">Studio</div>
-        <h1 className="text-2xl font-semibold">Hasil produksi tim AI</h1>
-        <p className="mt-1 text-sm text-[var(--ink-3)]">Gambar, slide, dan video yang sudah disetujui. Unduh file, salin caption, lalu tayangkan sesuai jadwal Nathan.</p>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <div className="eyebrow">Studio</div>
+          <h1 className="text-2xl font-semibold">Hasil produksi tim AI</h1>
+          <p className="mt-1 text-sm text-[var(--ink-3)]">Gambar, slide, dan video yang sudah disetujui. Unduh file, salin caption, lalu tayangkan sesuai jadwal Nathan.</p>
+        </div>
+        <Link href={`${base}/produksi/buat`} className="btn">+ Buat video</Link>
       </header>
       <nav className="flex flex-wrap gap-2" aria-label="Status produksi">
         {TABS.map((x) => {
@@ -63,6 +66,14 @@ export async function StudioView({ ctx, searchParams }: { ctx: WorkspaceCtx; sea
               </div>
               <h2 className="font-semibold leading-snug">{s?.hook ?? i.hook}</h2>
               <DownloadLinks media={m} />
+              {i.format === "video_scenes" && (
+                <details>
+                  <summary className="cursor-pointer text-sm font-medium text-[var(--ink-2)]">
+                    {i.status === "approved" ? "Naskah per scene (render hemat segera hadir)" : "Naskah per scene"}
+                  </summary>
+                  <div className="mt-2"><SceneList script={s} /></div>
+                </details>
+              )}
               {manual && canAct && (
                 <form action={attachManualAsset.bind(null, slug, manual.id)} className="space-y-2 rounded-xl bg-[var(--ground)] p-3 text-sm">
                   <p className="text-[var(--ink-2)]"><b>Dibuat manual:</b> {s?.visual_brief}</p>

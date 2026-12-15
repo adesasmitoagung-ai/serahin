@@ -5,6 +5,20 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- Studio Video PR 3a (wizard + agen naskah): halaman baru **Buat video** (`/t/<slug>/produksi/buat`, tombol "+ Buat
+  video" di Studio). Alur: tujuan (jualan/awareness/edukasi/cerita) → sumber (Dari produk atau Naskah saja; Remake dan
+  Gabungan menyusul di PR 3b) → durasi 15/30/45 detik, platform, karakter → Arif mengusulkan 3 angle dari knowledge base
+  → klien memilih → Sekar menulis naskah per scene (visual, voiceover, teks layar, sumber KB per scene, patuh Aturan
+  klaim dan kamus pelafalan) → Tari memeriksa → Persetujuan dengan skor cek dan estimasi kredit (140 kredit per 30
+  detik mode hemat). Estimasi di atas batas per video menjadi `butuh_izin` dan hanya owner/admin yang melepasnya. QC
+  untuk semua format kini hanya memakai aturan yang diisi tenant (Aturan klaim + kata terlarang di Pengaturan) dan
+  data pribadi, bukan penilaian AI sendiri; ada cek pasti frasa diblok, larangan sebut, teks layar wajib, kemiripan
+  hook 60 hari, dan angka tanpa sumber. Prompt dasar dan prompt video teks tidak lagi khusus buku. Render video hemat
+  menyusul di PR 4 (video yang disetujui menunggu di "Sedang dibuat"; Naskah saja langsung siap). Migrasi `000023`:
+  kolom `content_items.studio`, status `pilih_angle`, RPC `studio_submit`/`studio_pick_angle`/`studio_allow_cost`,
+  `app.match_kb_chunks_in`, `app.similar_hook`, pg_trgm, pengaman `butuh_izin`. Tes `80_studio_wizard_test.sql`;
+  e2e lokal mencakup alur Studio.
+
 - Studio Video PR 2 (knowledge base & bersih-bersih): halaman **Knowledge base** (menu "Isi buku" berganti nama) kini
   netral untuk semua kategori produk: form **Info produk cepat** (nama, link, 1-5 fakta), 4 kartu dokumen inti (Info
   produk, Bukti klaim, Gaya kreatif, Playbook konten) dengan upload atau tulis langsung, peringatan bila info produk
