@@ -1,8 +1,11 @@
 /**
- * Registri fitur workspace tenant: satu daftar menu yang dipakai pintu klien (/t/[slug]) dan pintu
- * Pusat Kendali. Setiap fitur menyebut karyawan AI pemiliknya (id katalog di src/lib/workforce/catalog.ts).
- * Fitur tampil di dashboard klien bila minimal satu pemiliknya aktif di tenant itu (tabel tenant_employees).
- * `owners` kosong = fitur dasar workspace, selalu tampil.
+ * Katalog fitur: satu daftar yang dipakai dashboard tenant (/t/[slug]) dan Pusat Kendali (/admin/fitur).
+ * - `FEATURES` = menu tenant. Setiap fitur menyebut karyawan AI pemiliknya (id katalog di src/lib/workforce/catalog.ts);
+ *   fitur tampil bila minimal satu pemiliknya aktif (tabel tenant_employees). `owners` kosong = fitur dasar.
+ * - `STUDIO_MODES` = cara produksi di Studio, masing-masing bisa diatur sendiri.
+ * - `INTERNAL` = halaman khusus Pusat Kendali; tidak pernah tampil ke tenant.
+ * Tahap di sini adalah bawaan. Super-admin bisa menimpanya untuk semua tenant (app.feature_stages) dan
+ * menyalakan/mematikan per tenant (public.tenant_features). Aturannya sama dengan app.feature_on di database.
  */
 /** Kelompok menu, dengan kata sehari-hari: apa yang perlu dikerjakan hari ini, konten, penjualan, dan data bisnis. */
 export type FeatureGroup = "hari_ini" | "konten" | "jualan" | "bisnis";
@@ -10,14 +13,32 @@ export const GROUP_LABEL: Record<FeatureGroup, string> = {
   hari_ini: "Hari ini", konten: "Konten", jualan: "Penjualan", bisnis: "Bisnis & pengaturan",
 };
 
+/** aktif = nyala untuk semua; beta = hanya tenant yang dinyalakan; segera = terlihat berlabel "Segera"; mati = tidak ada. */
+export type Stage = "aktif" | "beta" | "segera" | "mati";
+export const STAGES: Stage[] = ["aktif", "beta", "segera", "mati"];
+export const STAGE_LABEL: Record<Stage, string> = { aktif: "Aktif", beta: "Beta", segera: "Segera", mati: "Mati" };
+export const STAGE_HINT: Record<Stage, string> = {
+  aktif: "Nyala untuk semua tenant, kecuali yang dimatikan",
+  beta: "Hanya tenant yang dinyalakan",
+  segera: "Terlihat berlabel Segera; nyala hanya untuk tenant yang dinyalakan",
+  mati: "Tidak ada untuk siapa pun",
+};
+
 export type Feature = {
-  /** Segmen URL di bawah base workspace; "" = halaman depan (Kantor tim). */
+  /** Kunci di database (app.feature_stages, tenant_features). */
+  key: string;
+  /** Segmen URL di bawah base workspace; "" = halaman depan. */
   path: string;
   label: string;
+  /** Penjelasan singkat untuk Pusat Kendali. */
+  hint: string;
   group: FeatureGroup;
   /** Segmen lain yang dianggap bagian fitur ini (untuk menu aktif dan gerbang akses). */
   also?: string[];
   owners: string[];
+  stage: Stage;
+  /** Tidak bisa dimatikan: tenant butuh halaman ini untuk bekerja. */
+  locked?: boolean;
   badge?: "pertanyaan" | "persetujuan" | "lead_panas";
   /** Tampil di menu hanya bila tenant mengisi data ini (mis. tanggal launch di branding). */
   needs?: "launch_date";
@@ -25,27 +46,118 @@ export type Feature = {
 
 /** Urutan menu: tindakan hari ini → konten → penjualan → data bisnis. Path tidak berubah supaya tautan lama tetap jalan. */
 export const FEATURES: Feature[] = [
-  { path: "", label: "Beranda", group: "hari_ini", owners: [] },
-  { path: "approval", label: "Persetujuan", group: "hari_ini", owners: ["sekar", "tari"], badge: "persetujuan" },
-  { path: "pertanyaan", label: "Jawab pertanyaan tim", group: "hari_ini", owners: [], badge: "pertanyaan" },
-  { path: "produksi", label: "Hasil produksi", group: "konten", owners: ["sekar", "dimas"] },
-  { path: "rencana", label: "Kalender konten", group: "konten", also: ["jadwal"], owners: ["arif", "nathan"] },
-  { path: "riset", label: "Riset & ide", group: "konten", owners: ["laras", "bima"] },
-  { path: "leads", label: "Leads & closing", group: "jualan", also: ["pembaca"], owners: ["nadia", "hazna", "aiza"], badge: "lead_panas" },
-  { path: "launch", label: "Launch & pre-order", group: "jualan", owners: [], needs: "launch_date" },
-  { path: "penulis", label: "Brand & PR", group: "jualan", also: ["media"], owners: ["citra", "wulan"] },
-  { path: "kb", label: "Info bisnis & dokumen", group: "bisnis", owners: [] },
-  { path: "aturan", label: "Aturan klaim", group: "bisnis", owners: [] },
-  { path: "tim", label: "Tim AI", group: "bisnis", owners: [] },
-  { path: "pengaturan", label: "Pengaturan", group: "bisnis", owners: [] },
+  { key: "beranda", path: "", label: "Beranda", hint: "Ringkasan hari ini dan hal yang perlu dilakukan", group: "hari_ini", owners: [], stage: "aktif", locked: true },
+  { key: "approval", path: "approval", label: "Persetujuan", hint: "Setujui atau tolak konten sebelum tayang", group: "hari_ini", owners: ["sekar", "tari"], stage: "aktif", badge: "persetujuan" },
+  { key: "pertanyaan", path: "pertanyaan", label: "Jawab pertanyaan tim", hint: "Pertanyaan tim AI yang butuh jawaban pemilik", group: "hari_ini", owners: [], stage: "aktif", badge: "pertanyaan" },
+  { key: "produksi", path: "produksi", label: "Hasil produksi", hint: "Studio video dan galeri hasil produksi", group: "konten", owners: ["sekar", "dimas"], stage: "aktif" },
+  { key: "rencana", path: "rencana", label: "Kalender konten", hint: "Rencana dan jadwal tayang", group: "konten", also: ["jadwal"], owners: ["arif", "nathan"], stage: "aktif" },
+  { key: "riset", path: "riset", label: "Riset & ide", hint: "Topik dari dokumen, tren, dan percakapan", group: "konten", owners: ["laras", "bima"], stage: "aktif" },
+  { key: "leads", path: "leads", label: "Leads & closing", hint: "Calon pembeli dari DM dan WhatsApp sampai closing", group: "jualan", also: ["pembaca"], owners: ["nadia", "hazna", "aiza"], stage: "aktif", badge: "lead_panas" },
+  { key: "launch", path: "launch", label: "Launch & pre-order", hint: "Rencana launch, penawaran, dan acara (butuh tanggal launch)", group: "jualan", owners: [], stage: "aktif", needs: "launch_date" },
+  { key: "penulis", path: "penulis", label: "Brand & PR", hint: "Cerita pendiri, media, komunitas, ulasan", group: "jualan", also: ["media"], owners: ["citra", "wulan"], stage: "aktif" },
+  { key: "kb", path: "kb", label: "Info bisnis & dokumen", hint: "Knowledge base: satu-satunya sumber fakta produksi", group: "bisnis", owners: [], stage: "aktif", locked: true },
+  { key: "aturan", path: "aturan", label: "Aturan klaim", hint: "Aturan klaim milik tenant, dipakai Sekar dan Tari", group: "bisnis", owners: [], stage: "aktif" },
+  { key: "tim", path: "tim", label: "Tim AI", hint: "Karyawan AI yang direkrut dan profilnya", group: "bisnis", owners: [], stage: "aktif" },
+  { key: "pengaturan", path: "pengaturan", label: "Pengaturan", hint: "Tampilan workspace dan tim internal", group: "bisnis", owners: [], stage: "aktif", locked: true },
 ];
+
+/**
+ * Cara produksi di Studio. `ready` = mesinnya sudah ada di kode; yang belum siap tidak bisa dipakai walau dinyalakan.
+ * Tahap bawaan produk/naskah = aktif, lainnya tidak aktif: sama dengan app.guard_studio_mode di database.
+ */
+export type StudioMode = { key: string; id: string; label: string; hint: string; stage: Stage; ready: boolean };
+export const STUDIO_MODES: StudioMode[] = [
+  { key: "studio.produk", id: "produk", label: "Dari info produk", hint: "Naskah per scene dari Knowledge base, dirender jadi video (gambar AI + suara)", stage: "aktif", ready: true },
+  { key: "studio.naskah", id: "naskah", label: "Naskah saja", hint: "Naskah per scene tanpa render, untuk direkam sendiri", stage: "aktif", ready: true },
+  { key: "studio.foto", id: "foto", label: "Dari foto yang diunggah", hint: "Foto produk Anda dijadikan video bergerak dengan suara", stage: "segera", ready: false },
+  { key: "studio.model", id: "model", label: "Model AI", hint: "Model atau karakter buatan AI yang membawakan produk", stage: "segera", ready: false },
+  { key: "studio.remake", id: "remake", label: "Remake video referensi", hint: "Tiru struktur video viral, ganti karakter dan produk", stage: "segera", ready: false },
+  { key: "studio.gabungan", id: "gabungan", label: "Gabungan", hint: "Struktur dari video referensi, fakta dari Knowledge base", stage: "segera", ready: false },
+  { key: "studio.footage", id: "footage", label: "Dari footage sendiri", hint: "Rekaman asli Anda dipotong otomatis + suara", stage: "mati", ready: false },
+  { key: "studio.premium", id: "premium", label: "Klip AI sinematik (premium)", hint: "Klip video AI per scene, kredit lebih besar", stage: "mati", ready: false },
+];
+
+/** Halaman khusus Pusat Kendali. Tidak bisa dinyalakan untuk tenant. */
+export const INTERNAL: { label: string; href: string; hint: string }[] = [
+  { label: "Tenant: biaya & batas", href: "/admin/tenant", hint: "Biaya modal, batas biaya, mesin video, catatan internal" },
+  { label: "Kredit & pemakaian", href: "/admin/kredit", hint: "Biaya provider per tenant dan nilai jual" },
+  { label: "Karyawan AI (arahan)", href: "/admin/karyawan", hint: "Prompt dan arahan khusus per tenant" },
+  { label: "Analisa video", href: "/admin/analisa-video", hint: "Riset internal format video; tidak masuk Knowledge base tenant" },
+  { label: "Integrasi & API key", href: "/admin/integrasi", hint: "Kunci provider dan uji suara" },
+  { label: "Model bawaan", href: "/admin/model", hint: "Routing AI dan tarif kredit" },
+  { label: "Permintaan perubahan", href: "/admin/permintaan", hint: "Catatan perubahan dari pemilik platform" },
+];
+
+/** Keputusan super-admin dari database: tahap global dan nyala/mati per tenant. */
+export type FeatureStates = ReadonlyMap<string, { stage?: Stage | null; enabled?: boolean | null }>;
+export const NO_STATES: FeatureStates = new Map();
+
+export type Resolved = "on" | "soon" | "off";
+/** Sama dengan app.feature_on di database, ditambah "soon" untuk label Segera. */
+export function resolveStage(key: string, stage: Stage, states: FeatureStates, locked = false): Resolved {
+  if (locked) return "on";
+  const s = states.get(key);
+  const st = s?.stage ?? stage;
+  const o = s?.enabled ?? null;
+  if (st === "mati") return "off";
+  if (st === "aktif") return o === false ? "off" : "on";
+  if (o === true) return "on";
+  return st === "segera" ? "soon" : "off";
+}
 
 /** Fitur pemilik segmen URL pertama (mis. "jadwal" → Kalender konten). */
 export function featureFor(segment: string): Feature | undefined {
   return FEATURES.find((f) => f.path === segment || f.also?.includes(segment));
 }
 
-/** Terlihat klien bila fitur dasar, atau minimal satu pemiliknya aktif. */
-export function featureVisible(f: Feature, active: ReadonlySet<string>): boolean {
-  return !f.owners.length || f.owners.some((id) => active.has(id));
+/** Keadaan fitur untuk satu tenant: pemilik aktif + keputusan Pusat Kendali. */
+export function featureState(f: Feature, active: ReadonlySet<string>, states: FeatureStates = NO_STATES): Resolved {
+  if (f.owners.length && !f.owners.some((id) => active.has(id))) return "off";
+  return resolveStage(f.key, f.stage, states, f.locked);
+}
+
+/** Terlihat dan bisa dibuka klien. */
+export function featureVisible(f: Feature, active: ReadonlySet<string>, states: FeatureStates = NO_STATES): boolean {
+  return featureState(f, active, states) === "on";
+}
+
+/** Cara produksi Studio untuk satu tenant: "on" hanya bila dinyalakan dan mesinnya sudah ada. */
+export function studioModeState(m: StudioMode, states: FeatureStates): Resolved {
+  const r = resolveStage(m.key, m.stage, states);
+  return r === "on" && !m.ready ? "soon" : r;
+}
+
+/** Ubah baris RPC feature_states / admin_* jadi peta keadaan. */
+export function toStates(rows: { key: string; stage?: string | null; enabled?: boolean | null }[] | null | undefined): FeatureStates {
+  const m = new Map<string, { stage?: Stage | null; enabled?: boolean | null }>();
+  for (const r of rows ?? []) {
+    const prev = m.get(r.key) ?? {};
+    m.set(r.key, {
+      stage: r.stage && (STAGES as string[]).includes(r.stage) ? (r.stage as Stage) : prev.stage ?? null,
+      enabled: r.enabled ?? prev.enabled ?? null,
+    });
+  }
+  return m;
+}
+
+/**
+ * Menu tenant persis seperti yang dilihat klien: dipakai layout /t/[slug] dan pratinjau "Lihat sebagai tenant"
+ * di Pusat Kendali, supaya keduanya tidak pernah berbeda.
+ */
+export function tenantMenu(active: ReadonlySet<string>, states: FeatureStates, data: { launchDate?: string | null }) {
+  const has = (f: Feature) => !f.needs || (f.needs === "launch_date" && !!data.launchDate);
+  return (Object.keys(GROUP_LABEL) as FeatureGroup[])
+    .map((g) => ({
+      group: g,
+      items: FEATURES.filter((f) => f.group === g && has(f))
+        .map((f) => ({ feature: f, state: featureState(f, active, states) }))
+        .filter((x) => x.state !== "off"),
+    }))
+    .filter((x) => x.items.length);
+}
+
+/** Tombol "+ Buat video": menu Hasil produksi nyala dan minimal satu cara produksi siap dipakai. */
+export function canMakeVideo(active: ReadonlySet<string>, states: FeatureStates): boolean {
+  const p = FEATURES.find((f) => f.key === "produksi")!;
+  return featureVisible(p, active, states) && STUDIO_MODES.some((m) => studioModeState(m, states) === "on");
 }

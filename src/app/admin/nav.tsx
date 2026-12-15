@@ -9,6 +9,7 @@ type Emp = { id: string; name: string; role: string; color: string; status: "liv
 const MENU: { href: string; label: string; icon: string; exact?: boolean; badge?: "requests" }[] = [
   { href: "/admin", label: "Ringkasan", icon: "M3 12h4v8H3zM10 4h4v16h-4zM17 9h4v11h-4z", exact: true },
   { href: "/admin/tenant", label: "Tenant", icon: "M4 20V8l8-4 8 4v12M9 20v-6h6v6" },
+  { href: "/admin/fitur", label: "Katalog fitur", icon: "M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z" },
   { href: "/admin/kredit", label: "Kredit & pemakaian", icon: "M12 3v18M17 7H9.5a2.5 2.5 0 0 0 0 5h5a2.5 2.5 0 0 1 0 5H6" },
   { href: "/admin/karyawan", label: "Karyawan AI", icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0", exact: true },
   { href: "/admin/analisa-video", label: "Analisa video", icon: "M4 5h16v14H4zM10 9l5 3-5 3z" },

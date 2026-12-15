@@ -52,6 +52,7 @@ Fungsi pembantu: `app.is_member`, `app.has_role`, `app.current_tenant`, `app.is_
 | `agent_outputs` | Hasil kerja agent yang bukan konten (laporan, kit) | 009 |
 | `reference_videos` | Video referensi milik tenant untuk mode Remake (terpisah dari `video_analyses` admin); `analysis` diisi worker | 021 |
 | `studio_characters` | Karakter AI per tenant (deskripsi, suara) untuk Studio; tulis hanya owner/admin | 021 |
+| `tenant_features` | Nyala/mati fitur per tenant (pengecualian Katalog fitur). Baca: anggota tenant sendiri dan worker; tulis hanya super-admin lewat `admin_set_tenant_feature`. Tahap global ada di `app.feature_stages` (hanya super-admin). Cara produksi Studio dicek trigger `app.guard_studio_mode` | 027 |
 
 ### Audiens dan penjualan
 | Tabel | Isi | Migrasi |

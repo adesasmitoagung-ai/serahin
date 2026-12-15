@@ -5,6 +5,19 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- **Katalog fitur di Pusat Kendali** (`/admin/fitur`): satu daftar fitur untuk semua tenant, dipisah sejak awal antara
+  yang tampil ke tenant dan yang khusus Pusat Kendali.
+  - Tiap menu tenant dan tiap cara produksi video punya tahap: **Aktif** (semua tenant), **Beta** (hanya tenant yang
+    dinyalakan), **Segera** (terlihat berlabel Segera), atau **Mati**. Beranda, Info bisnis, dan Pengaturan selalu aktif.
+  - Cara produksi Studio yang terdaftar: Dari info produk, Naskah saja (aktif); Dari foto yang diunggah, Model AI,
+    Remake video referensi, Gabungan (segera); Dari footage sendiri, Klip AI premium (mati). Yang mesinnya belum
+    dibangun tetap berlabel Segera walau dinyalakan.
+  - Halaman tiap tenant punya bagian **Fitur untuk tenant ini** (nyalakan/matikan per tenant) dan pratinjau
+    **Lihat sebagai tenant** yang memakai fungsi menu yang sama dengan dashboard klien.
+  - Fitur yang mati ditolak di server (halaman 404) dan cara produksi yang mati ditolak database
+    (trigger `content_items`), bukan hanya disembunyikan dari menu.
+  - Migrasi `000027_feature_catalog`. Sebelum migrasi diterapkan, semua fitur memakai tahap bawaan (sama seperti sekarang).
+
 - Menu dashboard klien lebih sederhana: dikelompokkan **Hari ini** (Beranda, Persetujuan, Jawab pertanyaan tim),
   **Konten** (Hasil produksi, Kalender konten, Riset & ide), **Penjualan** (Leads & closing, Launch & pre-order,
   Brand & PR), dan **Bisnis & pengaturan** (Info bisnis & dokumen, Aturan klaim, Tim AI, Pengaturan). Tombol

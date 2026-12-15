@@ -7,7 +7,7 @@ import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { CAPABILITIES, EMPLOYEES, OFFERS, PLATFORM_JOBS } from "../src/lib/workforce/catalog";
 import { agents } from "../src/lib/agents/registry";
-import { FEATURES } from "../src/lib/workspace/features";
+import { FEATURES, STUDIO_MODES } from "../src/lib/workspace/features";
 
 const root = join(__dirname, "..");
 const errors: string[] = [];
@@ -69,6 +69,15 @@ if (existsSync(dir)) for (const f of readdirSync(dir)) {
 for (const f of FEATURES) for (const o of f.owners) {
   if (!ids.has(o)) fail(`fitur "${f.label}" (${f.path || "/"}) punya pemilik "${o}" yang tidak ada di katalog`);
 }
+
+// 6b. katalog fitur: kunci unik dan sah (sama dengan cek di database), mode Studio tidak dobel
+const keys = new Set<string>();
+for (const k of [...FEATURES.map((f) => f.key), ...STUDIO_MODES.map((m) => m.key)]) {
+  if (!/^[a-z][a-z0-9_.-]{0,60}$/.test(k)) fail(`kunci fitur tidak sah: ${k}`);
+  if (keys.has(k)) fail(`kunci fitur dobel: ${k}`);
+  keys.add(k);
+}
+for (const m of STUDIO_MODES) if (m.key !== `studio.${m.id}`) fail(`mode Studio ${m.id}: kunci harus studio.${m.id}`);
 
 // 7. kemampuan: setiap karyawan punya daftar; job milik karyawan itu (atau platform); route ada di dashboard tenant
 const tenantApp = join(root, "src/app/t/[slug]");
