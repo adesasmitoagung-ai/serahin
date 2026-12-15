@@ -10,6 +10,8 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
   Perpustakaan aset dengan tanda "AI" (≈30 kredit/gambar). Foto referensi wajib milik tenant itu sendiri. Gerbang fitur
   `studio.gambar_referensi` (bawaan "segera"; nyalakan per tenant di Katalog fitur). Nama field referensi di API gambar
   bisa diganti lewat env `MEDIA_IMAGE_REF_FIELD` (bawaan `image_urls`) dan baru diverifikasi setelah saldo APIMart diisi.
+- **Menu "Perpustakaan aset" di sidebar** (grup Konten, di bawah Hasil produksi), bisa diatur di Katalog fitur (`aset`).
+  Sorotan menu kini memilih menu paling spesifik, jadi membuka Perpustakaan aset tidak ikut menyorot Hasil produksi. Tanpa migrasi.
 
 - **Studio: Perpustakaan aset + Video dari foto** (migrasi `20261215000030`): halaman baru Produksi → Perpustakaan aset
   untuk mengunggah foto, sampul, logo milik tenant (gratis, tanpa kredit; file di `tenant-files/<tenant_id>/library/`).
