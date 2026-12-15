@@ -25,16 +25,22 @@ export type Vocab = {
   pemilik: string; Pemilik: string;
   /** pelanggan awal yang memberi ulasan: "pembaca awal" | "pelanggan awal" */
   awal: string;
+  /** isi KB untuk riset: "naskah" | "dokumen bisnis" */
+  naskah: string;
+  /** isi KB sebagai sumber kutipan sah: "naskah buku" | "dokumen bisnis" */
+  potongan: string;
 };
 
 export const VOCAB: Record<BusinessKind, Vocab> = {
   umum: {
     kind: "umum", produk: "produk", Produk: "Produk", sumber: "dokumen bisnis", isi: "isi dokumen bisnis", bahan: "dokumen bisnis",
     tema: "tema bisnis", pelanggan: "pelanggan", pemilik: "pemilik bisnis", Pemilik: "Pemilik bisnis", awal: "pelanggan awal",
+    naskah: "dokumen bisnis", potongan: "dokumen bisnis",
   },
   buku: {
     kind: "buku", produk: "buku", Produk: "Buku", sumber: "buku", isi: "isi buku", bahan: "soft copy buku",
     tema: "tema buku", pelanggan: "pembaca", pemilik: "penulis", Pemilik: "Penulis", awal: "pembaca awal",
+    naskah: "naskah", potongan: "naskah buku",
   },
 };
 
