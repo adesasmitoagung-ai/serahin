@@ -1,0 +1,85 @@
+# Changelog serahin.ai
+
+Catatan perubahan yang sudah masuk `main` (dan live di Production lewat Vercel). Terbaru di atas. Setiap PR
+menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal merge. Tanggal dalam WIB.
+
+## Belum dirilis
+
+- Dokumentasi: `AGENTS.md` berisi aturan proyek untuk Cursor, Codex, dan Claude Code; `docs/SCHEMA.md`
+  (ringkasan database); changelog ini.
+- PR #23 (terbuka): Laras tidak lagi membuat topik dari dokumen uji; `book_research` menolak jalan bila isi
+  pengetahuan kurang dari 2.000 karakter.
+
+## 13 Desember 2026
+
+### #28 Integrasi & API Key, divisi karyawan AI, pesan kunci ditolak
+- Menu dan judul menjadi "Integrasi & API Key". Setiap baris tabel status punya tombol "Isi kunci" / "Ganti kunci"
+  yang melompat ke kartu layanannya; kunci kosong atau ditolak tampil paling atas dengan label merah dan alasan jelas.
+- Karyawan AI dikelompokkan per divisi di sidebar dan halaman Karyawan AI (`division` dan `DIVISIONS` di `catalog.ts`).
+- Migrasi `000019`: hanya teks deskripsi kunci SnapGen dan HeyGen.
+
+### #27 Integrasi: kunci SnapGen dan mesin video per tenant
+- Halaman `/admin/integrasi` (alamat lama dialihkan) dibuka dengan kartu kunci per layanan, termasuk SnapGen
+  (tes gratis lewat daftar model).
+- Kotak "Mesin video AI" per tenant: super-admin bisa memindah tenant dari APIMart (default, sekitar Rp5 ribu per
+  klip 8 detik) ke SnapGen Seedance 2.0 (sekitar Rp12,5 ribu di 480p, Rp25 ribu di 720p).
+- `src/lib/video/snapgen.ts` membaca kunci lewat `getSecret()`; video SnapGen disalin ke penyimpanan tenant atau
+  di-stream lewat `/api/media/[id]`.
+- Migrasi `000018`: slot `SNAPGEN_API_KEY`, `admin_tenant_video` / `admin_set_tenant_video`, `tenant_config.video`
+  dijaga `app.guard_platform_config`. Tes `50_snapgen_video_engine_test.sql`.
+
+### #25 Analisa link video di Pusat Kendali
+- Halaman `/admin/analisa-video`: tempel sampai 5 link TikTok/Instagram/YouTube; AI (Gemini lewat APIMart) menonton
+  video dan memetakannya ke ide jualan karyawan AI, paket layanan, produk digital, dan bahan knowledge base.
+  Bahan KB bisa dikirim langsung ke tenant pilihan.
+- Setiap analisa mencatat biaya asli dan setara kredit.
+- TikTok/Instagram memakai Apify (`APIFY_TOKEN`). Migrasi `000017` (awalnya bernomor `000015`, diganti nomornya
+  karena bentrok dengan #26). Tes `40_video_analysis_test.sql`.
+
+### #26 Pusat Kendali: dashboard owner, kredit, karyawan AI live, permintaan perubahan
+- Super-admin langsung masuk `/admin`: Ringkasan bisnis, Kredit & pemakaian, Karyawan AI (ubah arahan dan model
+  dengan pratinjau, riwayat versi, pulihkan), Permintaan perubahan (dengan screenshot). Tenant biasa mendapat
+  halaman workspace yang rapi.
+- Kunci provider disimpan di Supabase Vault dan dibaca worker lewat `app.provider_secrets()` (env Vercel jadi cadangan).
+- Harga kredit sebagai pengaturan yang bisa diubah: Rp100 per kredit, markup teks x3, 30 kredit per gambar,
+  150 kredit per video; jatah kredit per tenant.
+- Kuota, routing AI, AI Twin, dan riset dipindah dari pengaturan tenant ke Pusat Kendali; database menolak
+  perubahan dari non-admin.
+- Migrasi `000015`, `000016`. Tes `20_platform_admin_test.sql`, `30_owner_console_test.sql`.
+
+### #24 Simpan gambar dan video lewat Edge Function Supabase
+- Edge Function `media-persist` menyalin file APIMart (link kedaluwarsa sekitar 24 jam) ke bucket `tenant-files`
+  memakai kunci bawaan Supabase, jadi `SUPABASE_SECRET_KEY` di Vercel tidak wajib.
+- Migrasi `000014`: jadwal `media-persist-sweep` tiap 5 menit, hanya bila ada file yang belum tersimpan.
+  39 dari 39 gambar Fight For It tersimpan (75 MB).
+
+## 12 Desember 2026
+
+### #22 Contoh video AI lewat APIMart Veo 3.1 Lite
+- Owner/admin tenant bisa membuat contoh video AI 8 detik (9:16, 720p) dari brief di Studio, sekitar Rp5 ribu per klip.
+  Klip muncul di Studio dan disalin permanen ke `tenant-files`. Tidak dipublikasikan otomatis.
+- Halaman Riset menampilkan hasil riset otomatis terakhir, termasuk sumber yang dilewati karena kunci kosong.
+- Job `sample_video` dan format `video_ai`; migrasi `000013` (`video_ai`, kolom `tenant_config.video`).
+
+### #21 Gambar otomatis + Persetujuan dan Studio dengan preview dan unduh
+- Dimas membuat gambar feed, carousel, dan Stories otomatis setelah naskah lolos QC (APIMart image,
+  sekitar $0,0175 per gambar); approver menyetujui gambar jadi.
+- Persetujuan: preview, filter format, caption per platform, buat ulang gambar, catatan revisi wajib.
+  Studio: tab Siap tayang / Sedang dibuat / Perlu tindakan, unduh file.
+- Migrasi `000012`: kolom `position`, `storage_path`, `expires_at` dan provider `apimart`/`snapgen` di `assets`.
+
+### #18 sampai #20 Karyawan AI sebagai tim
+- #18: satu agent Claude Code per karyawan AI (`.claude/agents/`), katalog tunggal `src/lib/workforce/catalog.ts`,
+  rekrutmen per tenant (migrasi `000011`, `tenant_employees`), cek `npm run check:workforce` di CI.
+- #19, #20: persona Reyhan (konsultan), Wildan (landing page), Niko (web & SEO), prinsip pembagian tim, dan
+  nama-nama itu di landing page.
+
+### Landing page publik (commit langsung ke `main`, sebelum #18)
+- Halaman publik serahin.ai dengan kuis 3 jalur, kalkulator hemat, katalog karyawan AI, headline "tim AI all-in-one",
+  Karyawan Meta Ads (Bayu) dan Google Ads (Galih). Testimoni contoh hanya tampil di Preview, tersembunyi di Production.
+
+## Sebelum 12 Desember 2026
+
+PR #1 sampai #17: fondasi multi-tenant (skema, RLS, role `agent_runtime`, worker, pipeline konten, HeyGen,
+riset Apify/YouTube, kantor, kuesioner dan acara, Leads & Closing dengan Hazna, perbaikan gateway AI). Lihat
+riwayat PR di GitHub untuk detail.
