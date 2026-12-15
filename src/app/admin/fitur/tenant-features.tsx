@@ -7,6 +7,8 @@ import {
 import { EMPLOYEES } from "@/lib/workforce/catalog";
 import { Pill, Section, tableWrap, td, th } from "../parts";
 import { saveTenantFeatures } from "./actions";
+import { teamRoster } from "@/lib/workspace/roster";
+import { TeamSidebar } from "@/components/team-sidebar";
 
 type Supa = Awaited<ReturnType<typeof supabaseServer>>;
 const RESULT: Record<Resolved, { text: string; tone: "teal" | "amber" | "gray" }> = {
@@ -105,6 +107,10 @@ export async function TenantFeatures({ supabase, tenantId }: { supabase: Supa; t
               </ul>
             </div>
           ))}
+          <div className="border-t border-[var(--brand-line)] pt-3">
+            <TeamSidebar groups={teamRoster(active)} />
+            <p className="mt-2 px-3 text-[11px] text-[var(--ink-3)]">Di dashboard klien, tiap karyawan juga menampilkan status Bekerja / Menunggu Anda / Siaga dari data tenant itu sendiri.</p>
+          </div>
           <div>
             <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-3)]">Cara buat video</div>
             <ul className="mt-1 space-y-0.5">

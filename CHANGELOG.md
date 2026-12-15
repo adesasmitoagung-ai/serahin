@@ -5,6 +5,15 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- **Dashboard tenant lebih mudah dipahami** (satu tampilan untuk semua tenant):
+  - Sidebar menampilkan **Tim AI per divisi** (Riset & Strategi, Studio Produksi, Distribusi & Penjualan), hanya karyawan
+    yang aktif di tenant itu, masing-masing dengan status **Bekerja / Menunggu Anda / Siaga / Segera**. Status diambil dari
+    job yang sedang berjalan dan konten yang menunggu keputusan pemilik di tenant itu sendiri (tanpa simulasi).
+  - Beranda: strip **Cara kerja** 4 langkah (Anda isi bahan → riset & menulis → Anda menyetujui → produksi & tayang) dengan
+    angka nyata dan penanda langkah yang sedang menunggu Anda; tiap angka utama kini punya keterangan "apa artinya".
+  - Pusat Kendali → tenant → **Lihat sebagai tenant** kini menampilkan sidebar divisi yang sama persis (komponen bersama).
+  - Tautan ke menu yang dimatikan untuk tenant tidak ditampilkan. Tanpa migrasi database.
+
 - **Katalog fitur di Pusat Kendali** (`/admin/fitur`): satu daftar fitur untuk semua tenant, dipisah sejak awal antara
   yang tampil ke tenant dan yang khusus Pusat Kendali.
   - Tiap menu tenant dan tiap cara produksi video punya tahap: **Aktif** (semua tenant), **Beta** (hanya tenant yang
