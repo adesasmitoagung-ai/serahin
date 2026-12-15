@@ -111,10 +111,10 @@ export async function TenantFeatures({ supabase, tenantId }: { supabase: Supa; t
       </Section>
 
       <Section title="Lihat sebagai tenant">
-        <div className="card space-y-3 text-sm">
+        <div className="card flex flex-col gap-3 text-sm">
           <p className="text-xs text-[var(--ink-3)]">Menu yang dilihat klien sekarang (sebelum perubahan yang belum disimpan).</p>
           {menu.map(({ group, items }) => (
-            <div key={group}>
+            <div key={group} className={group === "hari_ini" ? "" : "order-3"}>
               <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-3)]">{GROUP_LABEL[group]}</div>
               <ul className="mt-1 space-y-0.5">
                 {items.map(({ feature, state }) => (
@@ -125,11 +125,11 @@ export async function TenantFeatures({ supabase, tenantId }: { supabase: Supa; t
               </ul>
             </div>
           ))}
-          <div className="border-t border-[var(--brand-line)] pt-3">
+          <div className="order-2 border-y border-[var(--brand-line)] py-3">
             <TeamSidebar groups={teamRoster(active, undefined, vocab)} />
             <p className="mt-2 px-3 text-[11px] text-[var(--ink-3)]">Di dashboard klien, tiap karyawan juga menampilkan status Bekerja / Menunggu Anda / Siaga dari data tenant itu sendiri.</p>
           </div>
-          <div>
+          <div className="order-4">
             <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-3)]">Cara buat video</div>
             <ul className="mt-1 space-y-0.5">
               {modes.map(({ m, s }) => (

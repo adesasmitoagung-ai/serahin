@@ -12,7 +12,13 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
   tampil per baris. Kunci app (`INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET`) di Pusat Kendali → Integrasi. Halaman baru
   **Skill Registry** di Pusat Kendali (14 skill Instagram, tahap aktif/beta/rencana/mati). Tes `99_instagram_connect_test.sql`
   dan `scripts/e2e-instagram.ts` (Instagram tiruan). Belum memotong kredit. Setup Meta app: `docs/INSTAGRAM.md`.
-
+- **Menu kiri dashboard klien disamakan dengan draft "Mockup dashboard member" yang disepakati** (tanpa migrasi):
+  urutannya kini kotak "Kredit bulan ini" (hanya kredit, tidak pernah rupiah) → "+ Buat video" → Hari ini → Tim AI Anda
+  per divisi + "+ Rekrut karyawan AI" → Konten & penjualan (Hasil produksi, Kalender konten, Leads & closing) → Bisnis
+  & pengaturan. "Ruang Video" berganti nama jadi "Hasil produksi"; Perpustakaan aset dan Karakter & Model AI jadi tab di
+  dalamnya. Riset & ide, Launch & pre-order, Brand & PR, dan Tim AI tidak lagi punya baris di menu (penanda baru
+  `inMenu: false`), tetapi halamannya tetap ada, gerbang aksesnya tidak berubah, dan bisa dibuka dari profil karyawan.
+  Pratinjau "Lihat sebagai tenant" di Pusat Kendali mengikuti urutan yang sama.
 - **11 skill konten dan copywriting untuk Claude** (tanpa migrasi, tanpa perubahan aplikasi): 6 skill video pendek
   dari vyralcontent (`viral-hooks`, `viral-short-form`, `viral-instagram-reels`, `viral-tiktok-content`,
   `viral-short-form-ideas`, `viral-captions-and-ctas`) dan 5 skill dari coreyhaines31 (`copywriting`, `copy-editing`,

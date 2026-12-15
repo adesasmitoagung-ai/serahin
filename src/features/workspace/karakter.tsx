@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { WorkspaceCtx } from "@/lib/workspace/context";
+import { ProduksiTabs } from "@/features/workspace/produksi-tabs";
 import { ActionForm } from "@/components/action-form";
 import { AutoRefresh } from "@/components/office";
 import { deleteCharacter, generateModel, saveCharacter, setCharacterFace, toggleCharacter } from "@/app/t/[slug]/character-actions";
@@ -79,16 +80,16 @@ export async function KarakterView({ ctx }: { ctx: WorkspaceCtx }) {
   return (
     <>
       {making.length > 0 && <AutoRefresh every={10000} />}
+      <ProduksiTabs ctx={ctx} current="karakter" />
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="eyebrow">Studio</div>
+          <div className="eyebrow">Hasil produksi</div>
           <h1 className="text-2xl font-semibold">Karakter & Model AI</h1>
           <p className="mt-1 max-w-2xl text-sm text-[var(--ink-3)]">
             Wajah dan suara tetap untuk video Anda. Buat model dengan wajah buatan AI, pilih kandidat terbaik, lalu pakai di Racik Video: wajahnya muncul konsisten di gambar tiap scene, suaranya jadi narator.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href={`${base}/produksi`} className="btn-ghost">Ruang Video</Link>
           <Link href={`${base}/produksi/buat`} className="btn">+ Racik video</Link>
         </div>
       </header>
