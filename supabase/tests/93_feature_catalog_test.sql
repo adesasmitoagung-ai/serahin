@@ -119,3 +119,12 @@ end $$;
 delete from public.tenant_features;
 delete from app.feature_stages;
 delete from public.content_items where tenant_id = :'ta' and format = 'video_scenes' and status = 'idea';
+-- 6) Hak tabel: hanya baca untuk klien dan worker (000028).
+do $$ begin
+  if has_table_privilege('authenticated', 'public.tenant_features', 'insert')
+     or has_table_privilege('authenticated', 'public.tenant_features', 'update')
+     or has_table_privilege('authenticated', 'public.tenant_features', 'delete')
+     or has_table_privilege('agent_runtime', 'public.tenant_features', 'update')
+    then raise exception 'FAIL: tenant_features masih bisa ditulis langsung'; end if;
+  raise notice 'PASS: tenant_features hanya bisa dibaca klien dan worker';
+end $$;
