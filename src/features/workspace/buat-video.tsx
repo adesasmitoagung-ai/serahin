@@ -133,6 +133,7 @@ export async function BuatVideoView({ ctx, initialMode }: { ctx: WorkspaceCtx; i
           cap={cap}
           initialMode={initialMode}
           libraryHref={`${base}/produksi/aset`}
+          charactersHref={`${base}/produksi/karakter`}
         />
       )}
     </>
