@@ -108,3 +108,15 @@ export async function createTenant(fd: FormData): Promise<void> {
   if (error) redirect(`/admin/tenant/baru?e=${encodeURIComponent(error.message)}`);
   redirect(`/t/${slug}/pengaturan`);
 }
+
+const SKILL_STAGES = ["aktif", "beta", "rencana", "mati"];
+
+/** Skill Registry: ubah tahap satu skill (aktif, beta, rencana, mati) untuk semua tenant. */
+export async function setSkillStage(key: string, fd: FormData): Promise<void> {
+  const { supabase } = await requireAdmin();
+  const stage = String(fd.get("stage") ?? "");
+  if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(key) || !SKILL_STAGES.includes(stage)) return;
+  const { error } = await supabase.rpc("admin_set_skill_stage", { p_key: key, p_stage: stage });
+  if (error) throw new Error(error.message);
+  revalidatePath("/admin/skill");
+}

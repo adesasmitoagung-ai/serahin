@@ -67,4 +67,14 @@ export const KEY_USES: Record<ProviderKey, KeyUse> = {
     who: "Karyawan AI penulis (cadangan)",
     ifEmpty: "Tidak berpengaruh selama rute OpenRouter tidak dipakai.",
   },
+  INSTAGRAM_APP_ID: {
+    uses: ["Login Instagram milik tenant (tombol Hubungkan Instagram di Jadwal) dan posting otomatis ke Instagram"],
+    who: "Nathan (Distribution Manager)",
+    ifEmpty: "Tombol Hubungkan Instagram tidak muncul; jadwal tetap bisa diekspor CSV dan diposting manual.",
+  },
+  INSTAGRAM_APP_SECRET: {
+    uses: ["Menukar kode login Instagram menjadi token akses, dan memperpanjang token itu tiap 30 hari"],
+    who: "Nathan (Distribution Manager)",
+    ifEmpty: "Akun Instagram tenant tidak bisa dihubungkan; token yang sudah ada tetap jalan sampai kedaluwarsa.",
+  },
 };

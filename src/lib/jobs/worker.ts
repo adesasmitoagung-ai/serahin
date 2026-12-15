@@ -11,7 +11,7 @@ type Claimed = { id: string; tenant_id: string; kind: string; payload: Record<st
  * that job's tenant. Failures retry with backoff up to max_attempts.
  */
 /** Job yang butuh binary ffmpeg: hanya diambil fungsi worker (/api/worker), bukan after() di server action. */
-export const HEAVY_JOBS = ["compose_video"];
+export const HEAVY_JOBS = ["compose_video", "ig_publish"];
 
 async function claim(limit: number, heavy: boolean): Promise<Claimed[]> {
   const skip = heavy ? [] : HEAVY_JOBS;

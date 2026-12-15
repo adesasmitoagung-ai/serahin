@@ -87,7 +87,7 @@ export const EMPLOYEES: Employee[] = [
     agents: [], jobs: ["produce", "video_poll", "render_visuals", "media_poll", "render_scene", "compose_video", "library_image"], receivesFrom: ["tari"], handsTo: ["nathan"], integrations: ["HeyGen API v3", "Generator gambar (APIMart)", "Video AI Veo 3.1 Lite (APIMart)", "Google Cloud Text-to-Speech (Chirp 3: HD)", "ffmpeg"] },
   { id: "nathan", name: "Nathan", role: "Multi-Platform Publisher", team: "konten", color: "#1098ad", status: "live", legacyId: "yoga",
     job: "Menyiapkan caption per platform, jam tayang terbaik, dan kode atribusi untuk setiap posting.",
-    agents: [], jobs: ["build_publications"], receivesFrom: ["dimas"], handsTo: ["brham"], integrations: ["Export CSV scheduler", "YouTube Data API (rencana)", "Instagram/TikTok API (rencana)"] },
+    agents: [], jobs: ["build_publications", "ig_publish"], receivesFrom: ["dimas"], handsTo: ["brham"], integrations: ["Export CSV scheduler", "Instagram API (Instagram Login, beta)", "YouTube Data API (rencana)", "TikTok API (rencana)"] },
 
   // ------------------------------------------------------------------ Tim Growth
   { id: "citra", name: "Citra", role: "Media & Creator Outreach", team: "growth", color: "#ae3ec9", status: "live",
@@ -116,8 +116,9 @@ export const EMPLOYEES: Employee[] = [
 /**
  * Job kind milik platform (Core), bukan milik karyawan mana pun: selalu boleh jalan untuk tenant aktif.
  * kb_embed = mempelajari knowledge base, dipakai oleh semua karyawan.
+ * ig_token_refresh = menjaga koneksi akun Instagram tenant tetap hidup, terlepas dari karyawan yang disewa.
  */
-export const PLATFORM_JOBS = ["kb_embed"] as const;
+export const PLATFORM_JOBS = ["kb_embed", "ig_token_refresh"] as const;
 
 /**
  * Yang dijual ke klien (SKU). Satu penawaran bisa membuka beberapa karyawan supaya rantai serah terima
@@ -218,7 +219,7 @@ export const CAPABILITIES: Record<string, Capability[]> = {
   nathan: [
     { id: "siap_tayang", label: "Caption, jam tayang & kode atribusi", desc: "Setiap konten siap tayang lengkap dengan jam terbaik dan kode pelacak penjualan.", status: "live", route: "jadwal", job: "build_publications" },
     { id: "export_csv", label: "Export ke aplikasi scheduler", desc: "Unduh jadwal tayang dalam format CSV.", status: "live", route: "jadwal" },
-    { id: "tayang_otomatis", label: "Tayang otomatis ke Instagram, TikTok & YouTube", desc: "Posting langsung tanpa scheduler pihak ketiga.", status: "soon", needs: ["channels"] },
+    { id: "tayang_otomatis", label: "Tayang otomatis ke Instagram", desc: "Konten yang sudah disetujui diposting langsung ke akun Instagram Anda sesuai jadwal (TikTok & YouTube menyusul).", status: "beta", route: "jadwal", job: "ig_publish", needs: ["channels"] },
   ],
   citra: [
     { id: "pitch_media", label: "Pitch media, podcast & creator", desc: "Pitch personal dan press kit dari pengetahuan bisnis Anda.", status: "live", route: "penulis", job: "outreach_kit" },

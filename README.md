@@ -87,10 +87,11 @@ Production deploy step-by-step: [docs/DEPLOY.md](docs/DEPLOY.md).
 npm run typecheck && npm run lint && npm run build
 npm run test:db                     # needs Postgres 16 + pgvector; run as a non-root user
 # end-to-end pipeline with mocked AI + HeyGen: see scripts/e2e-local.ts and scripts/mock-providers.mjs
+# Instagram posting end-to-end with a mocked Instagram API: see scripts/e2e-instagram.ts
 ```
 
 ## Not in this slice (next)
 
-- Direct YouTube upload (OAuth per channel) and Instagram/TikTok APIs after App Review / audit; today: scheduler CSV.
+- Direct YouTube upload (OAuth per channel) and TikTok API after audit. Instagram posting via Instagram Login is in beta (docs/INSTAGRAM.md); other platforms still use the scheduler CSV.
 - WhatsApp/IG DM closer, metrics ingestion, self-serve billing, per-tenant API keys in Vault.
 - Persisting HeyGen outputs into tenant storage (HeyGen URLs expire).
