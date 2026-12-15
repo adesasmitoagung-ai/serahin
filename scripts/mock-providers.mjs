@@ -62,6 +62,10 @@ http.createServer(async (req, res) => {
   if (req.url === "/v1/images/generations") return json(res, 200, { data: [{ task_id: `img_${++images}` }] });
   const tk = req.url.match(/^\/v1\/tasks\/(img_\d+)$/);
   if (tk) return json(res, 200, { data: { status: "completed", result: { images: [{ url: [`http://127.0.0.1:4010/png/${tk[1]}.png`] }] } } });
+  if (/^\/v1beta\/models\/[^/]+:generateContent$/.test(req.url)) { // Gemini TTS: PCM mentah tanpa header WAV
+    const pcm = wav(b.contents[0].parts[0].text).subarray(44);
+    return json(res, 200, { candidates: [{ content: { parts: [{ inlineData: { mimeType: "audio/L16;codec=pcm;rate=24000", data: pcm.toString("base64") } }] } }] });
+  }
   if (req.url.startsWith("/v1/text:synthesize")) return json(res, 200, { audioContent: wav(b.input.text).toString("base64") });
   if (req.url === "/v1/chat/completions") {
     const sys = b.messages[0].content, user = b.messages[1].content;

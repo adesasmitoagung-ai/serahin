@@ -15,7 +15,7 @@ export async function previewVoice(_prev: State, fd: FormData): Promise<State> {
   if (!text) return { ok: false, msg: "Tulis kalimat contoh.", at: Date.now() };
   try {
     const r = await synthesize(text, voice);
-    return { ok: true, msg: `${r.seconds.toFixed(1)} detik`, at: Date.now(), audio: `data:audio/wav;base64,${r.wav.toString("base64")}` };
+    return { ok: true, msg: `${r.seconds.toFixed(1)} detik · ${r.model}`, at: Date.now(), audio: `data:audio/wav;base64,${r.wav.toString("base64")}` };
   } catch (e) {
     return { ok: false, msg: (e as Error).message, at: Date.now() };
   }

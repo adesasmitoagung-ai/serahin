@@ -11,7 +11,7 @@ import { VoiceTest } from "./voice-test";
 const when = (s: string | null) => (s ? new Date(s).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" }) : "");
 
 /** Order on the page: what the live employees need first, optional engines and fallbacks after. */
-const ORDER = ["APIMART_API_KEY", "GOOGLE_TTS_API_KEY", "APIFY_TOKEN", "YOUTUBE_API_KEY", "SUPABASE_SECRET_KEY", "SNAPGEN_API_KEY", "HEYGEN_API_KEY", "SUMOPOD_API_KEY", "OPENROUTER_API_KEY"];
+const ORDER = ["APIMART_API_KEY", "GOOGLE_TTS_API_KEY", "GEMINI_API_KEY", "APIFY_TOKEN", "YOUTUBE_API_KEY", "SUPABASE_SECRET_KEY", "SNAPGEN_API_KEY", "HEYGEN_API_KEY", "SUMOPOD_API_KEY", "OPENROUTER_API_KEY"];
 const rank = (n: string) => (ORDER.indexOf(n) + 1 || ORDER.length + 1);
 /** Keys still to fill come first, so a new slot (like SnapGen) is never buried under keys that already work. */
 const SRC_RANK = { kosong: 0, env: 1, pusat: 2 } as const;
@@ -97,10 +97,10 @@ export default async function Integrasi() {
       <Section title="Status dan biaya per integrasi" aside="Bulan ini, biaya modal ke provider">
         <ProviderTable keys={rows} costs={(costs ?? []) as CostRow[]} />
       </Section>
-      <Section title="Uji suara narator Studio" aside="Google Text-to-Speech · Bahasa Indonesia">
+      <Section title="Uji suara narator Studio" aside="Google Text-to-Speech atau Gemini · Bahasa Indonesia">
         <div className="card space-y-2">
           <p className="text-sm text-[var(--ink-3)]">
-            Dengarkan contoh tiap suara (butuh key Google Text-to-Speech di atas). Suara default untuk semua tenant diatur di Model &amp; tarif, nama <span className="font-mono">STUDIO_TTS_VOICE</span>.
+            Dengarkan contoh tiap suara. Dipakai key Google Text-to-Speech bila ada; bila belum, key Gemini (AI Studio, kuota gratis terbatas, untuk uji coba). Suara default untuk semua tenant diatur di Model &amp; tarif, nama <span className="font-mono">STUDIO_TTS_VOICE</span>.
           </p>
           <VoiceTest voices={VOICES} current={defaultVoice()} />
         </div>

@@ -3,7 +3,7 @@ import type { Tx } from "@/lib/db/agent";
 import { loadTenantContext } from "@/lib/agents/run";
 import { imageModel, submitImage } from "@/lib/media/gateway";
 import { getObject, putObject } from "@/lib/media/store";
-import { defaultVoice, isVoice, synthesize, ttsConfigured } from "@/lib/media/tts";
+import { defaultVoice, isVoice, synthesize, ttsConfigured, TTS_MISSING } from "@/lib/media/tts";
 import { composeVideo } from "@/lib/media/compose";
 import { usdToIdr } from "@/lib/media/gateway";
 import { employeeIdForRun } from "@/lib/workforce/catalog";
@@ -37,7 +37,7 @@ export async function renderScenes(tx: Tx, job: Job) {
   const scenes = ((item.script?.scenes ?? []) as Scene[]);
   if (!scenes.length) throw new Error("naskah belum punya scene");
   // Cek key suara dulu supaya tidak ada gambar berbayar yang terbuang.
-  if (!(await ttsConfigured())) throw new Error("Key Google Text-to-Speech belum diisi di Pusat Kendali serahin.");
+  if (!(await ttsConfigured())) throw new Error(TTS_MISSING);
 
   if (job.payload.force) {
     await tx`update public.assets set status = 'failed', meta = meta || ${tx.json({ superseded: true })}
@@ -66,7 +66,7 @@ export async function renderScenes(tx: Tx, job: Job) {
              values (app.current_tenant(), ${id}, 'audio', 'tts', 'ready', ${i}, ${i}, ${path},
                      ${tx.json({ revision: item.revision, seconds: audio.seconds, voice, chars: audio.chars })})`;
     await tx`insert into public.agent_runs (tenant_id, job_id, agent, employee_id, model, input_tokens, output_tokens, cost_usd, cost_idr, duration_ms, ok, error)
-             values (app.current_tenant(), ${job.id}, 'voice_render', ${employeeIdForRun("voice_render")}, ${"google-tts:" + voice},
+             values (app.current_tenant(), ${job.id}, 'voice_render', ${employeeIdForRun("voice_render")}, ${audio.model},
                      ${audio.chars}, 0, ${audio.usd}, ${usdToIdr(audio.usd)}, 0, true, null)`;
     const prompt = imagePrompt(s, brand);
     const taskId = await submitImage(prompt, "9:16");
