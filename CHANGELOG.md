@@ -5,6 +5,12 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- Studio Video: suara narator cadangan lewat **Gemini API (Google AI Studio)**. Slot kunci baru `GEMINI_API_KEY` di
+  Pusat Kendali → Integrasi. Bila key Google Cloud Text-to-Speech ada, Chirp 3: HD tetap dipakai; bila belum, suara
+  dibuat Gemini dengan nama suara yang sama (Aoede, Kore, Charon, ...). Kredit klien tidak berubah (5 per scene).
+  Kuota gratis AI Studio terbatas dan data tier gratis dapat dipakai Google, jadi jalur ini untuk uji coba. Nama model
+  bisa diganti tanpa deploy (`STUDIO_GEMINI_TTS_MODEL`). Migrasi `20261215000025_studio_tts_gemini`.
+
 - Studio Video PR 4 (render hemat): video yang disetujui kini benar-benar diproduksi. Per scene: suara narator Google
   Cloud TTS Chirp 3: HD (bahasa Indonesia) + satu gambar 9:16, lalu worker menyusun MP4 720x1280 dengan teks layar
   (font Poppins) dan label "Dibuat dengan AI" bila diaktifkan tenant, kemudian masuk Jadwal. Jumlah scene dikunci sesuai

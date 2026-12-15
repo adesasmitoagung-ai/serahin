@@ -14,6 +14,7 @@ const CODE_DEFAULT: Record<PlatformSetting, string> = {
   MEDIA_IMAGE_MODEL: "gemini-nano-banana-3",
   APIMART_VIDEO_MODEL: "veo3.1-lite",
   STUDIO_TTS_VOICE: "id-ID-Chirp3-HD-Aoede",
+  STUDIO_GEMINI_TTS_MODEL: "gemini-2.5-flash-preview-tts",
 };
 
 export default async function ModelBawaan() {

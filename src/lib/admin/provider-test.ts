@@ -18,6 +18,8 @@ const CHECKS: Record<ProviderKey, (key: string) => Promise<Response>> = {
   SNAPGEN_API_KEY: (k) => get(`${process.env.SNAPGEN_BASE_URL ?? "https://api.snapgen.org/v1"}/models`, { authorization: `Bearer ${k}` }),
   // Daftar suara Bahasa Indonesia: panggilan baca, gratis, tanpa membuat audio.
   GOOGLE_TTS_API_KEY: (k) => get(`${process.env.GOOGLE_TTS_BASE_URL ?? "https://texttospeech.googleapis.com"}/v1/voices?${new URLSearchParams({ languageCode: "id-ID", key: k })}`),
+  // Daftar model Gemini: panggilan baca, gratis.
+  GEMINI_API_KEY: (k) => get(`${process.env.GEMINI_TTS_BASE_URL ?? "https://generativelanguage.googleapis.com"}/v1beta/models?pageSize=1`, { "x-goog-api-key": k }),
   SUPABASE_SECRET_KEY: (k) => get(`${env.supabaseUrl()}/storage/v1/bucket`, { apikey: k, authorization: `Bearer ${k}` }),
 };
 
@@ -32,6 +34,7 @@ const WHERE: Partial<Record<ProviderKey, string>> = {
   APIFY_TOKEN: "Ambil token dari console.apify.com, Settings lalu API & Integrations",
   HEYGEN_API_KEY: "Ambil key dari app.heygen.com, Settings lalu API",
   GOOGLE_TTS_API_KEY: "Buat API key di console.cloud.google.com (APIs & Services, Credentials) pada project yang mengaktifkan Cloud Text-to-Speech API",
+  GEMINI_API_KEY: "Buat API key di aistudio.google.com/apikey",
 };
 const rejected = (name: ProviderKey) =>
   `Provider menolak key ini: key salah, sudah dihapus, atau dari akun lain.${WHERE[name] ? ` ${WHERE[name]}.` : ""}`;
