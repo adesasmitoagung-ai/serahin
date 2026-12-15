@@ -5,6 +5,14 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- Studio Video PR 1 (fondasi): halaman baru **Aturan klaim** (`/t/<slug>/aturan`, Claim Library) yang diisi tenant
+  sendiri: klaim yang boleh (+ sakelar "wajib dari daftar"), overclaim yang diblok, larangan sebut, teks layar wajib,
+  kamus pelafalan, kategori produk, dan tombol "Pakai contoh" per kategori. Hanya owner/admin yang mengubah. Kantor tim
+  menampilkan peringatan selama aturan kosong (produksi tidak diblok). Migrasi `000021`: tabel `claim_rules`,
+  `reference_videos`, `studio_characters` (RLS per tenant), kolom Studio di `content_items`/`assets`/`tenant_config`,
+  format `video_scenes`, status `butuh_izin`, jenis KB `product/claims/creative/playbook`, serta dua pengaman: job
+  render (`produce`, `render_visuals`, `sample_video`) hanya oleh owner/admin/approver dan job Studio hanya lewat RPC;
+  status `approved` hanya oleh owner/admin/approver. Tes `70_studio_test.sql`.
 - Tim & kemampuan: setiap karyawan AI menampilkan fitur yang bisa dipakai. Kartu di Kantor tim memuat chip kemampuan
   berstatus Siap / Butuh data / Gangguan / Terkunci / Segera; panel profil memuat daftar lengkap dengan link ke halaman
   tempat memakainya. Menu baru `tim` (semua karyawan per tim, saran rekrut) dan profil `tim/<id>` (kemampuan, tugas 30
