@@ -84,7 +84,7 @@ export const EMPLOYEES: Employee[] = [
     agents: ["qc"], jobs: ["qc"], receivesFrom: ["sekar"], handsTo: ["dimas"], integrations: [] },
   { id: "dimas", name: "Dimas", role: "Video Producer (AI Twin)", team: "konten", color: "#c2255c", status: "live",
     job: "Membuat video AI Twin (wajah & suara pemilik, berlabel AI) atau mengolah rekaman asli dari naskah yang sudah disetujui.",
-    agents: [], jobs: ["produce", "video_poll", "render_visuals", "media_poll"], receivesFrom: ["tari"], handsTo: ["nathan"], integrations: ["HeyGen API v3", "Generator gambar (APIMart)", "Video AI Veo 3.1 Lite (APIMart)"] },
+    agents: [], jobs: ["produce", "video_poll", "render_visuals", "media_poll", "render_scene", "compose_video"], receivesFrom: ["tari"], handsTo: ["nathan"], integrations: ["HeyGen API v3", "Generator gambar (APIMart)", "Video AI Veo 3.1 Lite (APIMart)", "Google Cloud Text-to-Speech (Chirp 3: HD)", "ffmpeg"] },
   { id: "nathan", name: "Nathan", role: "Multi-Platform Publisher", team: "konten", color: "#1098ad", status: "live", legacyId: "yoga",
     job: "Menyiapkan caption per platform, jam tayang terbaik, dan kode atribusi untuk setiap posting.",
     agents: [], jobs: ["build_publications"], receivesFrom: ["dimas"], handsTo: ["brham"], integrations: ["Export CSV scheduler", "YouTube Data API (rencana)", "Instagram/TikTok API (rencana)"] },
@@ -210,6 +210,7 @@ export const CAPABILITIES: Record<string, Capability[]> = {
   ],
   dimas: [
     { id: "video_twin", label: "Video AI Twin", desc: "Video dengan wajah dan suara Anda (berlabel AI) dari naskah yang sudah disetujui.", status: "live", route: "produksi", job: "produce", needs: ["avatar", "approved"] },
+    { id: "video_hemat", label: "Video per scene (mode hemat)", desc: "Naskah Studio yang disetujui dijadikan video: gambar per scene, suara narator Bahasa Indonesia, dan teks layar.", status: "live", route: "produksi", job: "render_scene", needs: ["approved"] },
     { id: "gambar_carousel", label: "Gambar & carousel", desc: "Desain gambar dan slide untuk setiap konten.", status: "live", route: "produksi", job: "render_visuals" },
   ],
   nathan: [
@@ -261,7 +262,7 @@ export const employeeForAgent = (agent: string) => byAgent.get(agent);
 
 /** Karyawan pemilik satu baris agent_runs (biaya per karyawan di Pusat Kendali). */
 export function employeeIdForRun(agent: string): string | null {
-  if (agent === "image_render" || agent === "video_render") return employeeForJob("render_visuals")?.id ?? null;
+  if (agent === "image_render" || agent === "video_render" || agent === "voice_render") return employeeForJob("render_visuals")?.id ?? null;
   if (agent.startsWith("research:")) return employeeForJob("research_harvest")?.id ?? null;
   return employeeForAgent(agent)?.id ?? null;
 }

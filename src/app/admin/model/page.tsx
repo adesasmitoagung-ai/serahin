@@ -13,6 +13,7 @@ const CODE_DEFAULT: Record<PlatformSetting, string> = {
   AI_ROUTE_EMBEDDING: "apimart:text-embedding-3-small",
   MEDIA_IMAGE_MODEL: "gemini-nano-banana-3",
   APIMART_VIDEO_MODEL: "veo3.1-lite",
+  STUDIO_TTS_VOICE: "id-ID-Chirp3-HD-Aoede",
 };
 
 export default async function ModelBawaan() {

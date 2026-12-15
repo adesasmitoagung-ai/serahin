@@ -32,3 +32,42 @@ export async function persistFromUrl(tenantId: string, name: string, url: string
   if (!up.ok) throw new Error(`Simpan file ${up.status}: ${(await up.text()).slice(0, 200)}`);
   return path;
 }
+
+/** Path aman di dalam folder tenant: hanya huruf, angka, garis bawah, strip, titik, dan garis miring. */
+function tenantPath(tenantId: string, rel: string) {
+  if (!/^[0-9a-f-]{36}$/.test(tenantId)) throw new Error("tenant id tidak valid");
+  if (!/^[a-zA-Z0-9_\-./]{1,200}$/.test(rel) || rel.includes("..")) throw new Error("path file tidak valid");
+  return `${tenantId}/${rel}`;
+}
+
+async function storageKey() {
+  const secret = await getSecret("SUPABASE_SECRET_KEY");
+  if (!secret) throw new Error("Penyimpanan file belum dikonfigurasi di Pusat Kendali serahin.");
+  return secret;
+}
+
+/** Simpan bytes (suara, video hasil susun) ke `tenant-files/<tenant_id>/<rel>`. Mengembalikan path. */
+export async function putObject(tenantId: string, rel: string, body: Buffer, type: string): Promise<string> {
+  const secret = await storageKey();
+  const path = tenantPath(tenantId, rel);
+  const up = await fetch(`${env.supabaseUrl()}/storage/v1/object/tenant-files/${path}`, {
+    method: "POST",
+    headers: { apikey: secret, authorization: `Bearer ${secret}`, "content-type": type, "x-upsert": "true" },
+    body: new Uint8Array(body),
+    signal: AbortSignal.timeout(120_000),
+  });
+  if (!up.ok) throw new Error(`Simpan file ${up.status}: ${(await up.text()).slice(0, 200)}`);
+  return path;
+}
+
+/** Baca file milik tenant yang sedang dikerjakan; path di luar folder tenant ditolak. */
+export async function getObject(tenantId: string, path: string): Promise<Buffer> {
+  if (!path.startsWith(`${tenantId}/`)) throw new Error("file bukan milik workspace ini");
+  const secret = await storageKey();
+  const res = await fetch(`${env.supabaseUrl()}/storage/v1/object/tenant-files/${path}`, {
+    headers: { apikey: secret, authorization: `Bearer ${secret}` },
+    signal: AbortSignal.timeout(120_000),
+  });
+  if (!res.ok) throw new Error(`Baca file ${res.status}`);
+  return Buffer.from(await res.arrayBuffer());
+}

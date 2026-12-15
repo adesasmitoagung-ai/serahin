@@ -9,7 +9,8 @@ const admin = postgres(process.env.ADMIN_DATABASE_URL!, { max: 1 });
 
 async function drain(label: string) {
   for (let i = 0; i < 20; i++) {
-    const r = await runWorker(8, 20_000);
+    // heavy: true seperti /api/worker, supaya compose_video (ffmpeg) ikut diambil.
+    const r = await runWorker(8, 60_000, { heavy: true });
     const fails = r.filter((x) => !x.ok);
     if (fails.length) console.log(label, "FAILURES", fails);
     if (!r.length) break;
@@ -88,7 +89,7 @@ async function main() {
   await asOwner((tx) => tx`select public.studio_pick_angle(${sid}, 1)`);
   await drain("studio: scenes + qc");
   const [st] = await admin`select status, revision, qc_score, credit_estimate, jsonb_array_length(script->'scenes') n, qc from public.content_items where id = ${sid}`;
-  if (st.status !== "pending_approval" || st.revision !== 1 || st.n !== 3 || st.credit_estimate !== 140) throw new Error(`studio qc: ${JSON.stringify(st)}`);
+  if (st.status !== "pending_approval" || st.revision !== 1 || st.n !== 4 || st.credit_estimate !== 140) throw new Error(`studio qc: ${JSON.stringify(st)}`);
   console.log("PASS: Studio angle → scene → QC (1 revisi karena overclaim diblok) → Persetujuan, estimasi", st.credit_estimate, "kredit, skor", st.qc_score);
   await asOwner((tx) => tx`select public.studio_submit(${t.id}, 'edukasi', 'produk', '{}', 45, '{tiktok}')`);
   await drain("studio 45s: angles");
@@ -98,6 +99,27 @@ async function main() {
   const [bg] = await admin`select status, credit_estimate from public.content_items where id = ${big}`;
   if (bg.status !== "butuh_izin" || bg.credit_estimate !== 210) throw new Error(`studio cost cap: ${JSON.stringify(bg)}`);
   console.log("PASS: estimasi 210 kredit > batas 200 → butuh_izin");
+
+  // Render hemat: setujui → suara + gambar per scene → susun MP4 (ffmpeg) → siap terbit.
+  const [{ at }] = await admin`select clock_timestamp() as at`;
+  await asOwner((tx) => tx`update public.content_items set status = 'approved' where id = ${sid}`);
+  await asOwner((tx) => tx`insert into public.jobs (tenant_id, kind, payload) values (${t.id}, 'produce', ${tx.json({ item_id: sid })})`);
+  await drain("studio: suara + kirim gambar");
+  for (let i = 0; i < 4; i++) { // media_poll dijadwalkan ulang beberapa detik ke depan; percepat.
+    await admin`update public.jobs set run_after = now() where status = 'queued'`;
+    await drain(`studio: poll gambar + susun video #${i + 1}`);
+  }
+  const [vid] = await admin`select a.status, a.storage_path, ci.status ci from public.assets a join public.content_items ci on ci.id = a.content_item_id
+                            where a.content_item_id = ${sid} and a.kind = 'video'`;
+  const [sc] = await admin`select count(*) filter (where kind = 'audio' and status = 'ready')::int au, count(*) filter (where kind = 'image' and status = 'ready')::int im
+                           from public.assets where content_item_id = ${sid}`;
+  const [spent] = await admin`select coalesce(sum(app.run_credits(agent, ok, cost_idr, 100, 3, 30, 150)), 0)::int c from public.agent_runs
+                              where tenant_id = ${t.id} and created_at >= ${at} and agent in ('image_render', 'voice_render')`;
+  const renderCredits = spent.c;
+  if (!vid || vid.status !== "ready" || !String(vid.storage_path).endsWith("-video.mp4") || vid.ci !== "ready" || sc.au !== 4 || sc.im !== 4 || renderCredits !== 140) {
+    throw new Error(`studio render: ${JSON.stringify({ vid, sc, renderCredits })}`);
+  }
+  console.log("PASS: 4 scene → 4 suara + 4 gambar → MP4 tersusun, biaya render", renderCredits, "kredit");
 
   await admin`insert into public.jobs (tenant_id, kind, payload) values (${t.id}, 'outreach_kit', ${admin.json({})})`;
   await drain("outreach_kit without Citra hired");

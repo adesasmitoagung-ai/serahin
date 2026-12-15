@@ -62,7 +62,7 @@ Fungsi pembantu: `app.is_member`, `app.has_role`, `app.current_tenant`, `app.is_
 ### Antrian dan biaya
 | Tabel | Isi | Migrasi |
 | --- | --- | --- |
-| `jobs` | Antrian worker (`kind`, `payload`, `status`, percobaan, `run_after`). Klaim: `app.claim_jobs` | 001 |
+| `jobs` | Antrian worker (`kind`, `payload`, `status`, percobaan, `run_after`). Klaim: `app.claim_jobs(limit)`; `app.claim_jobs(limit, skip kinds[])` (024) melewati job berat seperti `compose_video` di luar fungsi worker | 001 |
 | `agent_runs` | Log setiap panggilan model/provider: token, `cost_usd`, `cost_idr`, `employee_id`, status | 001, 015 |
 
 ## Tabel platform (bukan milik tenant)
@@ -87,7 +87,7 @@ Fungsi pembantu: `app.is_member`, `app.has_role`, `app.current_tenant`, `app.is_
   analisa video (`admin_set_video_insight_status`; `admin_apply_video_insight_kb` dihapus di `000022`), kesehatan (`admin_health`,
   `admin_provider_costs`).
 - Worker: `app.match_kb_chunks` dan `app.match_kb_chunks_in` (dipersempit ke dokumen terpilih), `app.similar_hook` (anti-duplikasi, pg_trgm); semuanya terkunci ke `app.current_tenant()`.
-- Kredit: `app.credit_rates`, `app.run_credits`, `app.run_kind`, `app.tenant_cost_status`.
+- Kredit: `app.credit_rates`, `app.run_credits`, `app.run_kind`, `app.tenant_cost_status`. Sejak 024 `voice_render` (suara narator per scene) = `CREDIT_PER_VOICE` (default 5) dan dihitung jenis `video`; kunci `GOOGLE_TTS_API_KEY` dan setelan `STUDIO_TTS_VOICE` ada di `provider_keys`/`platform_settings`.
 
 ## Storage dan jadwal
 

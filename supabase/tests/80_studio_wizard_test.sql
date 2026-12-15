@@ -49,7 +49,7 @@ end $$;
 do $$ declare a uuid := (select id from public.tenants where slug='tenant-a'); begin
   begin perform public.studio_submit(a, 'jualan', 'remake', '{}', 30, '{}'); raise exception 'FAIL: mode remake diterima';
   exception when invalid_parameter_value then null; end;
-  begin perform public.studio_submit(a, 'jualan', 'produk', '{}', 60, '{}'); raise exception 'FAIL: durasi 60 diterima';
+  begin perform public.studio_submit(a, 'jualan', 'produk', '{}', 90, '{}'); raise exception 'FAIL: durasi 90 diterima';
   exception when invalid_parameter_value then null; end;
   begin perform public.studio_submit(a, 'viral', 'produk', '{}', 30, '{}'); raise exception 'FAIL: tujuan asing diterima';
   exception when invalid_parameter_value then null; end;

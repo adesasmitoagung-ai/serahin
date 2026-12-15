@@ -5,7 +5,7 @@ export type JobKind =
   | "kb_embed" | "book_research" | "viral_scout" | "conversation_miner"
   | "research_harvest" | "plan_day" | "write_script" | "qc" | "produce" | "video_poll" | "build_publications"
   | "wa_kit" | "follow_up_kit" | "outreach_kit" | "community_kit" | "lead_classify" | "render_visuals" | "media_poll"
-  | "studio_angles" | "write_scenes";
+  | "studio_angles" | "write_scenes" | "render_scene" | "compose_video";
 
 /** Enqueue inside a tenant-scoped transaction (tenant comes from the scope, never from input). */
 export async function enqueue(tx: Tx, kind: JobKind, payload: Record<string, unknown>, delaySec = 0) {

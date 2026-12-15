@@ -13,6 +13,7 @@ import { createTextVideo, getTextVideo, SNAPGEN_DEFAULT_MODEL, SNAPGEN_USD_PER_S
 import { employeeIdForRun } from "@/lib/workforce/catalog";
 import { attributionCode, utmUrl, waLink, zonedToUtc } from "@/lib/publish/attribution";
 import { enqueue } from "./queue";
+import { composeStudioVideo, renderScenes } from "./studio-render";
 import { creditEstimate, loadRules, qcScore, ruleIssues, rulesText, sceneIssues, studioAngles, writeScenes } from "./studio";
 import { harvestComments, harvestVideos } from "@/lib/research/harvest";
 import { rankOutliers } from "@/lib/research/score";
@@ -267,12 +268,14 @@ const produce: Handler = async (tx, job) => {
     return { videoId };
   }
   if (item.format === "video_scenes") {
-    // Naskah Saja selesai saat disetujui. Render hemat (gambar + suara + penyusunan) menyusul di PR 4.
+    // Naskah Saja selesai saat disetujui; selain itu render hemat: gambar + suara per scene, lalu disusun.
     if (item.source_mode === "naskah") {
       await tx`update public.content_items set status = 'ready' where id = ${id}`;
       return { ready: "naskah" };
     }
-    return { waiting: "render" };
+    await tx`update public.content_items set status = 'producing' where id = ${id}`;
+    await enqueue(tx, "render_scene", { item_id: id });
+    return { render: "scenes" };
   }
   if (item.format === "video_ai") {
     const s = item.script as { visual_brief?: string; spoken_script?: string; hook?: string };
@@ -341,6 +344,8 @@ type Brand = { primary?: string; accent?: string; ground?: string };
 const render_visuals: Handler = async (tx, job) => {
   const id = String(job.payload.item_id);
   const [item] = await tx`select id, format, script, revision, status from public.content_items where id = ${id}`;
+  // "Buat ulang" untuk video Studio: render ulang semua scene.
+  if (item?.format === "video_scenes") return renderScenes(tx, { ...job, payload: { item_id: id, force: true } });
   if (!item || !VISUAL_FORMATS.includes(item.format) || !item.script) return { skipped: "bukan format visual" };
   if (job.payload.force) {
     await tx`update public.assets set status = 'failed', meta = meta || ${tx.json({ superseded: true })}
@@ -407,12 +412,22 @@ const media_poll: Handler = async (tx, job) => {
 
 /** Once every visual of an approved item is done, hand it to Nathan for scheduling. */
 async function finishVisuals(tx: Tx, id: string) {
-  const [item] = await tx`select status from public.content_items where id = ${id}`;
+  const [item] = await tx`select status, format from public.content_items where id = ${id}`;
   const [c] = await tx`select count(*) filter (where status in ('queued','rendering'))::int as open,
-                              count(*) filter (where status = 'ready')::int as ok
+                              count(*) filter (where status = 'ready')::int as ok,
+                              count(*) filter (where status = 'failed')::int as bad
                        from public.assets where content_item_id = ${id} and provider = 'apimart'
                          and not coalesce((meta->>'superseded')::boolean, false)`;
   if (!item || c.open > 0 || !["approved", "producing"].includes(item.status)) return { waiting: true };
+  // Video Studio: semua gambar scene wajib jadi sebelum disusun.
+  if (item.format === "video_scenes") {
+    if (c.bad || !c.ok) {
+      await tx`update public.content_items set status = 'failed' where id = ${id}`;
+      return { failed: true };
+    }
+    await enqueue(tx, "compose_video", { item_id: id });
+    return { compose: true };
+  }
   if (!c.ok) {
     await tx`update public.content_items set status = 'failed' where id = ${id}`;
     return { failed: true };
@@ -647,5 +662,5 @@ export const handlers: Record<string, Handler> = {
   outreach_kit: kitHandler("outreach_kit"), community_kit: kitHandler("community_kit"),
   kb_embed, book_research, viral_scout, conversation_miner,
   plan_day, write_script, qc, produce,
-  studio_angles: studioAngles, write_scenes: writeScenes, video_poll, render_visuals, media_poll, build_publications, research_harvest,
+  studio_angles: studioAngles, write_scenes: writeScenes, render_scene: renderScenes, compose_video: composeStudioVideo, video_poll, render_visuals, media_poll, build_publications, research_harvest,
 };

@@ -22,8 +22,11 @@ const GOAL: Record<string, string> = {
   testimoni: "format cerita pengalaman pemakai (tanpa testimoni karangan: hanya dari sumber)",
 };
 
-/** Kredit mode hemat: 140 kredit per 30 detik (gambar per scene + suara + penyusunan). */
-export const creditEstimate = (mode: string | null, seconds: number) => (mode === "naskah" ? 0 : Math.round((140 * seconds) / 30));
+/** Jumlah scene dikunci oleh durasi: 1 scene per 7,5 detik (15→2, 30→4, 45→6, 60→8). */
+export const sceneCount = (seconds: number) => Math.max(2, Math.round(seconds / 7.5));
+/** Kredit mode hemat per scene: 1 gambar (30) + suara narator (5); penyusunan tidak ditagih. 30 detik = 140. */
+export const CREDITS_PER_SCENE = 35;
+export const creditEstimate = (mode: string | null, seconds: number) => (mode === "naskah" ? 0 : sceneCount(seconds) * CREDITS_PER_SCENE);
 
 async function itemOf(tx: Tx, id: string) {
   const [item] = await tx`select * from public.content_items where id = ${id} and format = 'video_scenes'`;
@@ -125,7 +128,7 @@ export async function writeScenes(tx: Tx, job: Job) {
   const [character] = item.character_id
     ? await tx`select name, description from public.studio_characters where id = ${String(item.character_id)} and active` : [];
   const prompt = [
-    `Tujuan video: ${GOAL[item.goal] ?? item.goal}. Durasi target: ${seconds} detik (${Math.round(seconds / 5)}–${Math.round(seconds / 3)} scene). Rasio 9:16.`,
+    `Tujuan video: ${GOAL[item.goal] ?? item.goal}. Durasi target: ${seconds} detik, TEPAT ${sceneCount(seconds)} scene (±7 detik per scene, voiceover ±17 kata per scene). Rasio 9:16.`,
     `Angle terpilih: ${angle.title}\nHook: ${angle.hook}\nAlasan: ${angle.why ?? ""}`,
     item.studio.brief ? `Arahan klien: ${item.studio.brief}` : "",
     character ? `Karakter/narator: ${character.name}. ${character.description}` : "",
@@ -155,6 +158,7 @@ export function sceneIssues(script: { scenes?: { seconds: number; voiceover: str
   const issues: Issue[] = [];
   const scenes = script.scenes ?? [];
   const total = scenes.reduce((n, s) => n + s.seconds, 0);
+  if (scenes.length !== sceneCount(target)) issues.push({ severity: "block", rule: "scene_count", detail: `Naskah berisi ${scenes.length} scene, harus tepat ${sceneCount(target)} scene untuk ${target} detik` });
   if (Math.abs(total - target) > 5) issues.push({ severity: "warn", rule: "duration", detail: `Total ${total} detik (target ${target})` });
   scenes.forEach((s, i) => {
     if (/\d/.test(`${s.voiceover} ${s.on_screen_text}`) && !s.chunk_refs?.length) {

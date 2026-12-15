@@ -12,6 +12,7 @@ const CREDIT_DEFAULT: Record<string, { value: string; unit: string; label: strin
   CREDIT_TEXT_MARKUP: { value: "3", unit: "× biaya AI", label: "Markup kerja teks & riset", hint: "Kredit = biaya AI × markup ÷ harga kredit." },
   CREDIT_PER_IMAGE: { value: "30", unit: "kredit / gambar", label: "Satu gambar", hint: "Dipotong per gambar yang berhasil." },
   CREDIT_PER_VIDEO: { value: "150", unit: "kredit / video", label: "Satu video", hint: "Dipotong per video yang berhasil." },
+  CREDIT_PER_VOICE: { value: "5", unit: "kredit / scene", label: "Suara narator Studio", hint: "Per scene video hemat. Scene = 1 gambar + 1 suara (30 + 5 = 35 kredit)." },
 };
 const ORDER = Object.keys(CREDIT_DEFAULT);
 
