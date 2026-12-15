@@ -14,6 +14,14 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
   - Pusat Kendali → tenant → **Lihat sebagai tenant** kini menampilkan sidebar divisi yang sama persis (komponen bersama).
   - Tautan ke menu yang dimatikan untuk tenant tidak ditampilkan. Tanpa migrasi database.
 
+- Skill pengembangan untuk Claude Code di `.claude/skills/` (alat bantu tim pengembang, tidak tampil ke tenant):
+  - **marketing-psychology** (coreyhaines31/marketingskills, MIT): model psikologi pembeli dan pemakaiannya yang etis,
+    untuk tulisan dashboard, halaman harga, dan landing page. Disalin utuh dari satu commit.
+  - **find-skills** (vercel-labs/skills, MIT): mencari skill lain. Diubah: hanya mengusulkan, membaca isi skill dulu,
+    dan memasang hanya setelah ACC pemilik (tanpa `-y`).
+  - `.claude/product-marketing.md`: konteks product marketing serahin (target klien, positioning, penawaran, nada,
+    batas etika, metrik) yang dibaca skill marketing. Bagian bertanda [ISI] menunggu data dari pemilik.
+
 - **Katalog fitur di Pusat Kendali** (`/admin/fitur`): satu daftar fitur untuk semua tenant, dipisah sejak awal antara
   yang tampil ke tenant dan yang khusus Pusat Kendali.
   - Tiap menu tenant dan tiap cara produksi video punya tahap: **Aktif** (semua tenant), **Beta** (hanya tenant yang
