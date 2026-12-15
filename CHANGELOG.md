@@ -5,6 +5,11 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- **11 skill konten dan copywriting untuk Claude** (tanpa migrasi, tanpa perubahan aplikasi): 6 skill video pendek
+  dari vyralcontent (`viral-hooks`, `viral-short-form`, `viral-instagram-reels`, `viral-tiktok-content`,
+  `viral-short-form-ideas`, `viral-captions-and-ctas`) dan 5 skill dari coreyhaines31 (`copywriting`, `copy-editing`,
+  `content-strategy`, `social`, `product-marketing`) masuk `.claude/skills/`. Semua MIT, hanya teks. Jadi acuan saat
+  membangun Bima, Arif, Sekar, Tari, Nathan, dan Wildan. Sumber dan hasil cek ada di `SOURCE.md` tiap skill.
 - **Model AI (wajah buatan)** (migrasi `20261215000032`): di halaman Karakter & Model AI, pemilik/admin meminta 1–4
   kandidat wajah model buatan AI dari gambaran teks (≈30 kredit/kandidat), membuat variasi sudut dari kandidat terpilih,
   lalu menjadikannya wajah karakter (atau memilih foto model sendiri dari Perpustakaan aset, jenis baru "Model / wajah").
