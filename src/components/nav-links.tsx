@@ -6,6 +6,10 @@ export type NavItem = { path: string; label: string; also?: string[]; badge?: nu
 
 export function NavLinks({ base, items, small = false, compact = false }: { base: string; items: NavItem[]; small?: boolean; compact?: boolean }) {
   const path = usePathname();
+  // Menu paling spesifik yang cocok (mis. produksi/aset mengalahkan produksi), supaya hanya satu yang menyala.
+  const len = (p: string, also: string[] = []) =>
+    p ? Math.max(0, ...[p, ...also].filter((x) => path === `${base}/${x}` || path.startsWith(`${base}/${x}/`)).map((x) => x.length)) : path === base ? 1 : 0;
+  const best = Math.max(0, ...items.filter((i) => !i.soon).map((i) => len(i.path, i.also)));
   return (
     <nav className={`flex gap-1 overflow-x-auto md:flex-col ${small || compact ? "mt-1" : "mt-4"}`}>
       {items.map(({ path: p, label, also = [], badge, soon }) => {
@@ -16,7 +20,7 @@ export function NavLinks({ base, items, small = false, compact = false }: { base
           </span>
         );
         const href = p ? `${base}/${p}` : base;
-        const active = p ? [p, ...also].some((x) => path.startsWith(`${base}/${x}`)) : path === base;
+        const active = best > 0 && len(p, also) === best;
         return (
           <Link key={p} prefetch={true} href={href} aria-current={active ? "page" : undefined}
             className={`flex items-center justify-between gap-2 whitespace-nowrap rounded-lg px-3 ${small ? "py-1.5 text-xs" : "py-2 text-sm"} transition-colors ${active ? "bg-[var(--brand)] font-medium text-white" : "text-[var(--ink-2)] hover:bg-[var(--brand-soft)]"}`}>
