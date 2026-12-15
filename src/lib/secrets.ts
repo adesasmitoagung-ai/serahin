@@ -16,6 +16,7 @@ export const PROVIDER_KEYS = [
   "HEYGEN_API_KEY",
   "SNAPGEN_API_KEY",
   "SUPABASE_SECRET_KEY",
+  "GOOGLE_TTS_API_KEY",
 ] as const;
 export type ProviderKey = (typeof PROVIDER_KEYS)[number];
 
@@ -26,6 +27,7 @@ export const PLATFORM_SETTINGS = [
   "AI_ROUTE_EMBEDDING",
   "MEDIA_IMAGE_MODEL",
   "APIMART_VIDEO_MODEL",
+  "STUDIO_TTS_VOICE",
 ] as const;
 export type PlatformSetting = (typeof PLATFORM_SETTINGS)[number];
 

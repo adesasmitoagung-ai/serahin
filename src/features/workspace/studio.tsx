@@ -53,7 +53,9 @@ export async function StudioView({ ctx, searchParams }: { ctx: WorkspaceCtx; sea
       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {shown.map((i) => {
           const s = i.script as Script | null;
-          const m = media.get(i.id) ?? [];
+          // Video Studio: tampilkan video hasil susun saja, bukan gambar dan suara per scene.
+          const all = media.get(i.id) ?? [];
+          const m = i.format === "video_scenes" ? all.filter((x) => x.kind === "video") : all;
           const pubs = ((i.publications ?? []) as { platform: string; scheduled_at: string | null }[])
             .filter((p) => p.scheduled_at).sort((a, b) => a.scheduled_at!.localeCompare(b.scheduled_at!));
           const manual = m.find((x) => x.provider === "manual" && x.status !== "ready");
@@ -69,7 +71,7 @@ export async function StudioView({ ctx, searchParams }: { ctx: WorkspaceCtx; sea
               {i.format === "video_scenes" && (
                 <details>
                   <summary className="cursor-pointer text-sm font-medium text-[var(--ink-2)]">
-                    {i.status === "approved" ? "Naskah per scene (render hemat segera hadir)" : "Naskah per scene"}
+                    Naskah per scene
                   </summary>
                   <div className="mt-2"><SceneList script={s} /></div>
                 </details>
@@ -80,8 +82,8 @@ export async function StudioView({ ctx, searchParams }: { ctx: WorkspaceCtx; sea
                   <div className="flex gap-2"><input name="url" required placeholder="Link file final (Drive/Canva)" className="input !mt-0" /><button className="btn">Siap</button></div>
                 </form>
               )}
-              {i.status === "failed" && canAct && ["image", "carousel", "story"].includes(i.format) && (
-                <form action={rerenderVisuals.bind(null, slug, i.id)}><button className="btn w-full">Buat ulang gambar</button></form>
+              {i.status === "failed" && canAct && ["image", "carousel", "story", "video_scenes"].includes(i.format) && (
+                <form action={rerenderVisuals.bind(null, slug, i.id)}><button className="btn w-full">{i.format === "video_scenes" ? "Render ulang video" : "Buat ulang gambar"}</button></form>
               )}
               <details className="mt-auto">
                 <summary className="cursor-pointer text-sm font-medium text-[var(--ink-2)]">Caption siap tempel</summary>

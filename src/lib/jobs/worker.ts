@@ -10,12 +10,25 @@ type Claimed = { id: string; tenant_id: string; kind: string; payload: Record<st
  * Claim due jobs (any tenant) and run each one inside a transaction scoped to
  * that job's tenant. Failures retry with backoff up to max_attempts.
  */
-export async function runWorker(limit = 4, maxMs = 50_000) {
+/** Job yang butuh binary ffmpeg: hanya diambil fungsi worker (/api/worker), bukan after() di server action. */
+export const HEAVY_JOBS = ["compose_video"];
+
+async function claim(limit: number, heavy: boolean): Promise<Claimed[]> {
+  const skip = heavy ? [] : HEAVY_JOBS;
+  try {
+    return (await agentSql()`select * from app.claim_jobs(${limit}, ${skip}::text[])`) as unknown as Claimed[];
+  } catch {
+    // Migrasi 000024 belum diterapkan: pakai versi lama (compose akan menunggu di fungsi worker).
+    return (await agentSql()`select * from app.claim_jobs(${limit})`) as unknown as Claimed[];
+  }
+}
+
+export async function runWorker(limit = 4, maxMs = 50_000, opts: { heavy?: boolean } = {}) {
   const started = Date.now();
   const results: { id: string; kind: string; ok: boolean; error?: string }[] = [];
   while (Date.now() - started < maxMs) {
     await loadPlatformConfig(); // keys and model defaults from Pusat Kendali, cached for a minute
-    const jobs = (await agentSql()`select * from app.claim_jobs(${limit})`) as unknown as Claimed[];
+    const jobs = await claim(limit, !!opts.heavy);
     if (!jobs.length) break;
     await Promise.all(jobs.map(async (job) => {
       const handler = handlers[job.kind];

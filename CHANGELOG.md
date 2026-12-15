@@ -5,6 +5,14 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- Studio Video PR 4 (render hemat): video yang disetujui kini benar-benar diproduksi. Per scene: suara narator Google
+  Cloud TTS Chirp 3: HD (bahasa Indonesia) + satu gambar 9:16, lalu worker menyusun MP4 720x1280 dengan teks layar
+  (font Poppins) dan label "Dibuat dengan AI" bila diaktifkan tenant, kemudian masuk Jadwal. Jumlah scene dikunci sesuai
+  durasi (15 dtk = 2, 30 = 4, 45 = 6, 60 = 8 scene); durasi baru **1 menit**. Biaya 35 kredit per scene (gambar 30 +
+  suara 5): 70/140/210/280 kredit. Kunci `GOOGLE_TTS_API_KEY` milik serahin diisi sekali di Pusat Kendali → Integrasi,
+  dengan panel "Uji suara narator Studio"; pilihan suara default di `STUDIO_TTS_VOICE`. Job berat `compose_video` hanya
+  diambil fungsi `/api/worker` (satu-satunya yang membawa binary ffmpeg). Migrasi `20261215000024_studio_render`.
+
 - Studio Video PR 3a (wizard + agen naskah): halaman baru **Buat video** (`/t/<slug>/produksi/buat`, tombol "+ Buat
   video" di Studio). Alur: tujuan (jualan/awareness/edukasi/cerita) → sumber (Dari produk atau Naskah saja; Remake dan
   Gabungan menyusul di PR 3b) → durasi 15/30/45 detik, platform, karakter → Arif mengusulkan 3 angle dari knowledge base

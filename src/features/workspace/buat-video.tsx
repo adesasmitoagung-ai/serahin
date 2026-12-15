@@ -17,13 +17,13 @@ const MODES = [
   { id: "remake", label: "Remake video viral", hint: "Segera", ready: false },
   { id: "gabungan", label: "Gabungan", hint: "Segera", ready: false },
 ];
-const DURATIONS = [15, 30, 45];
+const DURATIONS = [15, 30, 45, 60];
 const PLATFORMS = [["tiktok", "TikTok"], ["instagram", "Instagram"], ["facebook", "Facebook"], ["youtube", "YouTube Shorts"]];
 const STEP: Record<string, string> = {
   idea: "Arif menyiapkan 3 angle…", pilih_angle: "Pilih satu angle", scripting: "Sekar menulis naskah per scene…",
   qc: "Tari memeriksa Aturan klaim…", butuh_izin: "Estimasi kredit di atas batas per video",
 };
-const credits = (s: number) => Math.round((140 * s) / 30);
+const credits = (s: number) => Math.max(2, Math.round(s / 7.5)) * 35;
 
 type Angle = { title: string; hook: string; why: string };
 
@@ -153,7 +153,7 @@ export async function BuatVideoView({ ctx }: { ctx: WorkspaceCtx }) {
                 {DURATIONS.map((s) => (
                   <label key={s} className="flex cursor-pointer items-center gap-2 rounded-full border border-[var(--brand-line)] px-4 py-2 text-sm">
                     <input type="radio" name="duration" value={s} defaultChecked={s === 30} />
-                    {s} detik <span className="text-xs text-[var(--ink-3)]">≈ {credits(s)} kredit{credits(s) > cap ? " · perlu izin" : ""}</span>
+                    {s === 60 ? "1 menit" : `${s} detik`} <span className="text-xs text-[var(--ink-3)]">≈ {credits(s)} kredit{credits(s) > cap ? " · perlu izin" : ""}</span>
                   </label>
                 ))}
               </div>

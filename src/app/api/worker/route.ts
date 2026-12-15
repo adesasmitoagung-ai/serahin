@@ -12,7 +12,7 @@ async function handle(req: NextRequest) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   const started = Date.now();
-  const results = await runWorker(4, 240_000);
+  const results = await runWorker(4, 240_000, { heavy: true });
   // Owner's video analyses (platform level) use whatever time the tenant jobs left.
   const videos = await runVideoAnalyses(started + 285_000).catch((e) => [{ id: "-", ok: false, error: String(e) }]);
   return NextResponse.json({ ran: results.length, results, videos });

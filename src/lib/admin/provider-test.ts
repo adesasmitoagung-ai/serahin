@@ -16,6 +16,8 @@ const CHECKS: Record<ProviderKey, (key: string) => Promise<Response>> = {
   HEYGEN_API_KEY: (k) => get(`${process.env.HEYGEN_BASE_URL ?? "https://api.heygen.com"}/v3/users/me`, { "x-api-key": k }),
   // Model list scoped to the key: a read call, no generation and no balance used.
   SNAPGEN_API_KEY: (k) => get(`${process.env.SNAPGEN_BASE_URL ?? "https://api.snapgen.org/v1"}/models`, { authorization: `Bearer ${k}` }),
+  // Daftar suara Bahasa Indonesia: panggilan baca, gratis, tanpa membuat audio.
+  GOOGLE_TTS_API_KEY: (k) => get(`${process.env.GOOGLE_TTS_BASE_URL ?? "https://texttospeech.googleapis.com"}/v1/voices?${new URLSearchParams({ languageCode: "id-ID", key: k })}`),
   SUPABASE_SECRET_KEY: (k) => get(`${env.supabaseUrl()}/storage/v1/bucket`, { apikey: k, authorization: `Bearer ${k}` }),
 };
 
@@ -29,6 +31,7 @@ const WHERE: Partial<Record<ProviderKey, string>> = {
   APIMART_API_KEY: "Ambil key dari dashboard APIMart, menu API Keys",
   APIFY_TOKEN: "Ambil token dari console.apify.com, Settings lalu API & Integrations",
   HEYGEN_API_KEY: "Ambil key dari app.heygen.com, Settings lalu API",
+  GOOGLE_TTS_API_KEY: "Buat API key di console.cloud.google.com (APIs & Services, Credentials) pada project yang mengaktifkan Cloud Text-to-Speech API",
 };
 const rejected = (name: ProviderKey) =>
   `Provider menolak key ini: key salah, sudah dihapus, atau dari akun lain.${WHERE[name] ? ` ${WHERE[name]}.` : ""}`;
