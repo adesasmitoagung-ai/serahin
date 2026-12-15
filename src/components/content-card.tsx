@@ -75,6 +75,41 @@ export function ContentPreview({ format, script, media }: { format: string; scri
   );
 }
 
+/**
+ * Progres produksi video Studio (mode hemat): suara dan gambar per scene, lalu penyusunan MP4.
+ * Dipakai selama video belum siap; aset revisi lama sudah disaring oleh resolveMedia.
+ */
+export function StudioProgress({ script, media, status }: { script: Script | null; media: Media[]; status: string }) {
+  const total = script?.scenes?.length ?? 0;
+  const voice = media.filter((m) => m.kind === "audio" && m.status === "ready").length;
+  const image = media.filter((m) => m.kind === "image" && m.status === "ready").length;
+  const failed = media.some((m) => (m.kind === "image" || m.kind === "audio") && m.status === "failed");
+  const composing = total > 0 && voice >= total && image >= total;
+  const steps: [string, number, number][] = [["Suara narator", voice, total], ["Gambar scene", image, total]];
+  return (
+    <div className="aspect-[9/16] flex w-full flex-col justify-between rounded-xl bg-gradient-to-b from-[var(--brand)] to-[var(--brand-ink)] p-4 text-white">
+      <div className="text-[11px] font-medium opacity-80">Video per scene · {total} scene</div>
+      <div className="space-y-3">
+        <p className="text-lg font-semibold leading-tight">{script?.hook}</p>
+        {steps.map(([label, done, of]) => (
+          <div key={label}>
+            <div className="flex justify-between text-xs"><span>{label}</span><span className="tabular-nums">{done}/{of}</span></div>
+            <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/25">
+              <div className="h-full rounded-full bg-white" style={{ width: `${of ? Math.min(100, (done / of) * 100) : 0}%` }} />
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="rounded-lg bg-black/25 px-3 py-2 text-[11px] leading-snug">
+        {status === "failed" || failed ? "Sebagian scene gagal dibuat. Render ulang dari tab Perlu tindakan."
+          : composing ? <span className="dot-work">Dimas sedang menyusun video…</span>
+          : status === "approved" ? "Disetujui. Produksi dimulai sebentar lagi."
+          : <span className="dot-work">Dimas sedang membuat suara dan gambar per scene…</span>}
+      </div>
+    </div>
+  );
+}
+
 /** Captions ready to paste, one per platform, each with a copy button. */
 export function Captions({ script, platforms }: { script: Script | null; platforms: string[] }) {
   const c = script?.captions ?? {};

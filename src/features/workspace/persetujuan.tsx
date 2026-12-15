@@ -4,6 +4,7 @@ import { approveAllPassing, approveOne, rejectOne, rerenderVisuals } from "@/app
 import { ContentPreview, Captions, FORMAT_LABEL, SceneList, type Script } from "@/components/content-card";
 import { MEDIA_COLS, byItem, resolveMedia, type MediaRow } from "@/lib/media/urls";
 import type { TQcVerdict } from "@/lib/agents/contracts";
+import { creditStatus, fmtCredits } from "@/lib/workforce/tenant-capabilities";
 
 const FILTERS = [
   { id: "", label: "Semua", match: () => true },
@@ -27,6 +28,11 @@ export async function PersetujuanView({ ctx, searchParams }: { ctx: WorkspaceCtx
   const filter = FILTERS.find((x) => x.id === f) ?? FILTERS[0];
   const shown = items.filter((i) => filter.match(i.format));
   const passing = items.filter((i) => (i.qc as TQcVerdict | null)?.pass).length;
+  // Transparansi biaya: estimasi kredit render video Studio yang menunggu, dibanding sisa jatah bulan ini.
+  const credit = await creditStatus(supabase, tenant.id);
+  const left = credit.quota != null ? Math.max(0, credit.quota - credit.used) : null;
+  const est = (i: (typeof items)[number]) => (i.format === "video_scenes" && i.source_mode !== "naskah" ? Number(i.credit_estimate ?? 0) : 0);
+  const pendingVideo = items.reduce((n, i) => n + est(i), 0);
 
   return (
     <>
@@ -40,6 +46,14 @@ export async function PersetujuanView({ ctx, searchParams }: { ctx: WorkspaceCtx
           <form action={approveAllPassing.bind(null, slug)}><button className="btn">Setujui {passing} yang lolos cek</button></form>
         )}
       </header>
+
+      {(pendingVideo > 0 || credit.quota != null) && (
+        <div className="card flex flex-wrap items-center gap-x-6 gap-y-1 !py-3 text-sm">
+          <span>Kredit bulan ini: <b className="tabular-nums">{fmtCredits(credit.used)}</b>{credit.quota != null && <> dari <b className="tabular-nums">{fmtCredits(credit.quota)}</b></>}</span>
+          {pendingVideo > 0 && <span>Video menunggu persetujuan: <b className="tabular-nums">≈ {fmtCredits(pendingVideo)}</b> bila semua disetujui</span>}
+          {left != null && pendingVideo > left && <span className="text-amber-700">Melebihi sisa jatah ({fmtCredits(left)}). Pilih yang paling penting dulu atau minta tambah kuota.</span>}
+        </div>
+      )}
 
       <nav className="flex flex-wrap gap-2" aria-label="Saring format">
         {FILTERS.map((x) => {
@@ -106,6 +120,12 @@ export async function PersetujuanView({ ctx, searchParams }: { ctx: WorkspaceCtx
                     </div>
                   </details>
                 ) : null}
+                {est(i) > 0 && (
+                  <p className="text-xs text-[var(--ink-3)]">
+                    Menyetujui video ini memakai <b className="text-[var(--ink-2)]">≈ {fmtCredits(est(i))}</b> ({s?.scenes?.length ?? 0} scene × gambar + suara)
+                    {left != null && <>; sisa jatah setelahnya ≈ {fmtCredits(Math.max(0, left - est(i)))}</>}. Kredit dipotong hanya untuk scene yang berhasil dibuat.
+                  </p>
+                )}
                 {canDecide && (
                   <div className="flex flex-wrap items-center gap-2 border-t border-[var(--brand-line)] pt-3">
                     <form action={approveOne.bind(null, slug, i.id)}><button className="btn">Setujui</button></form>

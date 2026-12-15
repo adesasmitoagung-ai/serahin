@@ -5,6 +5,18 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- Tampilan Studio Video di Pusat Kendali dan dashboard tenant:
+  - **Pusat Kendali → Ringkasan:** peringatan suara narator (merah bila belum ada key suara, kuning bila hanya Gemini
+    = mode uji coba), peringatan video yang menunggu izin biaya, dan kolom "Video Studio / bln" di tabel tenant.
+  - **Kredit & pemakaian:** tabel Studio Video per tenant (video bulan ini, sedang jalan, butuh izin, gagal, kredit
+    gambar dan suara). **Integrasi:** baris Google Text-to-Speech dan Gemini di tabel status dan biaya.
+  - **Kantor tim (semua tenant):** jalur Video Studio (pilih angle → naskah & cek → butuh izin → persetujuan →
+    produksi → siap tayang) dengan tautan ke tindakan, dan label format yang mudah dibaca.
+  - **Studio:** progres render per video (suara x/n, gambar x/n, menyusun video) yang diperbarui otomatis.
+  - **Persetujuan:** kredit bulan ini, total estimasi video yang menunggu, peringatan bila melebihi sisa jatah, dan
+    estimasi per video sebelum disetujui.
+  - Fungsi baru `admin_studio_usage()` (super-admin saja, hanya angka). Migrasi `20261215000026_admin_studio_usage`.
+
 - Studio Video: suara narator cadangan lewat **Gemini API (Google AI Studio)**. Slot kunci baru `GEMINI_API_KEY` di
   Pusat Kendali → Integrasi. Bila key Google Cloud Text-to-Speech ada, Chirp 3: HD tetap dipakai; bila belum, suara
   dibuat Gemini dengan nama suara yang sama (Aoede, Kore, Charon, ...). Kredit klien tidak berubah (5 per scene).

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { credits, monthLabel, requireAdmin, rupiah, when } from "@/lib/admin/auth";
 import { ActionForm } from "@/components/action-form";
 import { saveCreditQuota, saveCreditSetting } from "../console-actions";
-import { ErrorNote, PageHeader, Pill, Progress, Stat, tableWrap, td, th, type CreditRow, type TenantRow } from "../parts";
+import { ErrorNote, PageHeader, Pill, Progress, Stat, tableWrap, td, th, type CreditRow, type StudioUsage, type TenantRow } from "../parts";
 
 type Setting = { name: string; label: string; purpose: string; value: string | null; updated_at: string | null; category?: string };
 
@@ -18,11 +18,13 @@ const ORDER = Object.keys(CREDIT_DEFAULT);
 
 export default async function Kredit() {
   const { supabase } = await requireAdmin();
-  const [settings, tenants, rows] = await Promise.all([
+  const [settings, tenants, rows, su] = await Promise.all([
     supabase.rpc("admin_platform_settings"),
     supabase.rpc("admin_tenants"),
     supabase.rpc("admin_tenant_credits"),
+    supabase.rpc("admin_studio_usage"),
   ]);
+  const studio = su.error ? null : ((su.data ?? []) as StudioUsage[]);
   const cs = ((settings.data ?? []) as Setting[]).filter((s) => s.category === "kredit" || s.name in CREDIT_DEFAULT);
   const val = (n: string) => Number(cs.find((s) => s.name === n)?.value || CREDIT_DEFAULT[n].value);
   const ts = (tenants.data ?? []) as TenantRow[];
@@ -75,6 +77,42 @@ export default async function Kredit() {
           })}
         </div>
       </section>
+
+      {studio && (
+        <section className="space-y-3">
+          <h2 className="text-[22px] font-semibold">Studio Video per tenant</h2>
+          <p className="text-sm text-[var(--ink-3)]">Video hemat bulan ini: 1 gambar + 1 suara per scene ({val("CREDIT_PER_IMAGE")} + {val("CREDIT_PER_VOICE")} kredit). &quot;Butuh izin&quot; berarti estimasi di atas batas per video dan menunggu owner/admin tenant.</p>
+          <div className={tableWrap}>
+            <table className="w-full text-sm">
+              <thead><tr>
+                <th className={th}>Tenant</th><th className={th}>Video bulan ini</th><th className={th}>Sedang jalan</th>
+                <th className={th}>Butuh izin</th><th className={th}>Gagal</th><th className={th}>Kredit gambar</th><th className={th}>Kredit suara</th>
+              </tr></thead>
+              <tbody>
+                {studio.filter((u) => u.videos_month || u.in_progress || u.waiting_permission || u.failed).map((u) => {
+                  const t = ts.find((x) => x.id === u.tenant_id);
+                  return (
+                    <tr key={u.tenant_id}>
+                      <th scope="row" className={`${td} font-normal`}>
+                        <Link href={`/admin/tenant/${u.tenant_id}`} className="font-semibold hover:text-[var(--brand)]">{t?.name ?? "Tenant"}</Link>
+                      </th>
+                      <td className={`${td} tabular-nums`}>{u.videos_month} <span className="text-xs text-[var(--ink-3)]">({u.ready_month} siap)</span></td>
+                      <td className={`${td} tabular-nums`}>{u.in_progress}</td>
+                      <td className={`${td} tabular-nums ${u.waiting_permission ? "text-amber-700" : ""}`}>{u.waiting_permission}</td>
+                      <td className={`${td} tabular-nums ${u.failed ? "text-red-700" : ""}`}>{u.failed}</td>
+                      <td className={`${td} tabular-nums`}>{credits(u.credits_image)}</td>
+                      <td className={`${td} tabular-nums`}>{credits(u.credits_voice)}</td>
+                    </tr>
+                  );
+                })}
+                {!studio.some((u) => u.videos_month || u.in_progress || u.waiting_permission || u.failed) && (
+                  <tr><td colSpan={7} className={`${td} text-[var(--ink-3)]`}>Belum ada video Studio bulan ini.</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
 
       <section className="space-y-3">
         <h2 className="text-[22px] font-semibold">Jatah kredit per tenant</h2>
