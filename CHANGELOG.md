@@ -5,6 +5,9 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- **Skill UI/UX Pro Max untuk Claude** (tanpa migrasi, tanpa perubahan aplikasi): skill `ui-ux-pro-max` dari
+  nextlevelbuilder (MIT, v2.15.0) masuk `.claude/skills/`, berisi data gaya UI, palet warna, pasangan font, dan
+  aturan UX yang dibaca Claude saat membuat atau merapikan halaman serahin. Sumber dan hasil cek ada di `SOURCE.md`.
 - **Karakter & narator** (tanpa migrasi): halaman baru `produksi/karakter` (menu "Karakter & narator") untuk membuat,
   mengubah, menyembunyikan, dan menghapus karakter Studio: nama, gaya/penampilan (dibaca Sekar saat menulis naskah), dan
   suara narator dari daftar suara TTS (dipakai saat render). Memakai tabel `studio_characters` yang sudah ada; hanya
