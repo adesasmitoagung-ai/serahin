@@ -24,16 +24,16 @@ export type HealthRow = { tenant_id: string; tenant_name: string; failed_7d: num
 
 /** Providers as the owner console lists them, with the key(s) each one needs. */
 export const PROVIDERS: { id: string; label: string; use: string; keys: ProviderKey[] }[] = [
-  { id: "apimart", label: "APIMart", use: "Naskah, QC, gambar, video, embedding", keys: ["APIMART_API_KEY"] },
-  { id: "sumopod", label: "SumoPod", use: "Cadangan otomatis", keys: ["SUMOPOD_API_KEY"] },
-  { id: "openrouter", label: "OpenRouter", use: "Opsi ketiga", keys: ["OPENROUTER_API_KEY"] },
+  { id: "apimart", label: "APIMart", use: "AI teks utama (riset, naskah, QC, kit), gambar, video, embedding, analisa video", keys: ["APIMART_API_KEY"] },
+  { id: "sumopod", label: "SumoPod", use: "AI teks cadangan (bila dipasang di rute cadangan)", keys: ["SUMOPOD_API_KEY"] },
+  { id: "openrouter", label: "OpenRouter", use: "AI teks cadangan opsi ketiga", keys: ["OPENROUTER_API_KEY"] },
   { id: "heygen", label: "HeyGen", use: "Video AI Twin", keys: ["HEYGEN_API_KEY"] },
   { id: "snapgen", label: "SnapGen", use: "Video AI opsional (Seedance 2.0) per tenant", keys: ["SNAPGEN_API_KEY"] },
   { id: "apify", label: "Apify", use: "Riset konten viral TikTok dan Instagram", keys: ["APIFY_TOKEN"] },
   { id: "youtube", label: "YouTube Data API", use: "Riset Shorts", keys: ["YOUTUBE_API_KEY"] },
   { id: "supabase", label: "Supabase Storage", use: "Simpan gambar dan video permanen", keys: ["SUPABASE_SECRET_KEY"] },
   { id: "google-tts", label: "Google Text-to-Speech", use: "Suara narator video Studio (Chirp 3: HD)", keys: ["GOOGLE_TTS_API_KEY"] },
-  { id: "gemini-tts", label: "Gemini (AI Studio)", use: "Suara narator cadangan, mode uji coba", keys: ["GEMINI_API_KEY"] },
+  { id: "gemini", label: "Gemini (AI Studio)", use: "AI teks cadangan bila APIMart gagal; suara narator cadangan", keys: ["GEMINI_API_KEY"] },
 ];
 
 export function keyStatus(keys: KeyRow[], names: ProviderKey[]): { text: string; tone: "ok" | "warn" | "bad" } {

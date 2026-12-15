@@ -5,6 +5,12 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- **Gemini sebagai AI teks cadangan**: penyedia `gemini` (Google AI Studio, endpoint kompatibel OpenAI) memakai key
+  `GEMINI_API_KEY` yang sudah ada. Pasang rute `gemini:…` di Model & tarif → Model cadangan, maka riset, naskah, dan QC
+  tetap jalan saat APIMart gagal atau saldonya habis. Tanpa migrasi.
+- **Integrasi & API Key: fungsi tiap key dijelaskan**: setiap kartu key kini menampilkan "Dipakai untuk", karyawan AI
+  yang memakainya, dan apa yang berhenti bila key kosong atau saldonya habis (`src/lib/admin/key-uses.ts`).
+
 - **Hasil kerja AI mengikuti jenis bisnis tenant**: instruksi dan pesan kerja ke AI (riset topik, strategist, kit
   WhatsApp/DM, follow-up, pitch media, program komunitas, sumber kutipan) memakai kosakata tenant. Tenant Bisnis umum
   tidak lagi diminta menulis tentang buku, pembaca, penulis, bab, bookstagrammer, atau reading circle. Instruksi untuk

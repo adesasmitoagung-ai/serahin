@@ -7,12 +7,14 @@ import { getSecret, loadPlatformConfig, secret, setting, type ProviderKey } from
  * so adding one is a base URL + key. A "route" is "provider:model", e.g.
  * "apimart:claude-sonnet-5-5". Agents pick a route; tenants may override it.
  */
-export type ProviderId = "apimart" | "sumopod" | "openrouter";
+export type ProviderId = "apimart" | "sumopod" | "openrouter" | "gemini";
 
 const PROVIDERS: Record<ProviderId, { baseUrl: string; keyEnv: ProviderKey }> = {
   apimart: { baseUrl: process.env.APIMART_BASE_URL ?? "https://api.apimart.ai/v1", keyEnv: "APIMART_API_KEY" },
   sumopod: { baseUrl: process.env.SUMOPOD_BASE_URL ?? "https://ai.sumopod.com/v1", keyEnv: "SUMOPOD_API_KEY" },
   openrouter: { baseUrl: process.env.OPENROUTER_BASE_URL ?? "https://openrouter.ai/api/v1", keyEnv: "OPENROUTER_API_KEY" },
+  // Gemini API (Google AI Studio) lewat endpoint kompatibel OpenAI; key yang sama dengan suara narator cadangan.
+  gemini: { baseUrl: process.env.GEMINI_OPENAI_BASE_URL ?? "https://generativelanguage.googleapis.com/v1beta/openai", keyEnv: "GEMINI_API_KEY" },
 };
 
 export function parseRoute(route: string): { provider: ProviderId; model: string } {
