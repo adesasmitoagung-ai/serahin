@@ -5,6 +5,11 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- **Ruang Video: dashboard Studio + keputusan massal** (tanpa migrasi): halaman Studio jadi Ruang Video dengan
+  ringkasan kredit bulan ini, batas per video, jumlah yang menunggu keputusan (plus perkiraan kreditnya), dan konten
+  tayang bulan ini. Tab mengikuti alur: Sedang diracik → Tunggu keputusan → Diproduksi → Siap tayang, plus Perlu
+  tindakan. Di Tunggu keputusan, konten yang lolos cek Tari sudah tercentang: setujui atau tolak sekaligus, atau per
+  kartu (Setujui, Revisi dengan catatan untuk Sekar, Tolak). Tanpa pilihan tab, halaman langsung membuka yang menunggu.
 - **Racik Video: wizard 5 langkah** (tanpa migrasi): halaman Buat video diganti wizard Jenis video → Bahan →
   Gaya & narator → Resep konten → Racik!, dengan panel Resep video Anda dan perkiraan kredit yang ikut berubah. Langkah
   Resep konten menambah 8 strategi video, 3 tipe hook, 4 pola potongan, gaya bicara, dan CTA; pilihan ini dirangkai jadi
