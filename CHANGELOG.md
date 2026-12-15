@@ -11,6 +11,9 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
   Saat video dirender, wajah karakter dikirim sebagai acuan ke tiap gambar scene supaya orangnya konsisten. Gerbang
   katalog fitur `studio.model_ai` (bawaan "segera"); RPC `model_generate` memakai job `library_image`; trigger menolak
   wajah dari aset tenant lain. Tes `97_model_ai_test.sql`. Butuh saldo generator gambar untuk benar-benar membuat wajah.
+- **Skill UI/UX Pro Max untuk Claude** (tanpa migrasi, tanpa perubahan aplikasi): skill `ui-ux-pro-max` dari
+  nextlevelbuilder (MIT, v2.15.0) masuk `.claude/skills/`, berisi data gaya UI, palet warna, pasangan font, dan
+  aturan UX yang dibaca Claude saat membuat atau merapikan halaman serahin. Sumber dan hasil cek ada di `SOURCE.md`.
 - **Karakter & narator** (tanpa migrasi): halaman baru `produksi/karakter` (menu "Karakter & narator") untuk membuat,
   mengubah, menyembunyikan, dan menghapus karakter Studio: nama, gaya/penampilan (dibaca Sekar saat menulis naskah), dan
   suara narator dari daftar suara TTS (dipakai saat render). Memakai tabel `studio_characters` yang sudah ada; hanya
