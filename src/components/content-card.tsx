@@ -2,7 +2,7 @@ import { CopyButton } from "@/components/copy-button";
 import type { Media } from "@/lib/media/urls";
 
 export const FORMAT_LABEL: Record<string, string> = {
-  video_avatar: "Video AI Twin", video_ai: "Video AI", video_quote: "Video kutipan",
+  video_avatar: "Video AI Twin", video_ai: "Video AI", video_scenes: "Video per scene", video_quote: "Video kutipan",
   carousel: "Carousel", image: "Gambar feed", story: "Stories",
 };
 const PLATFORM: Record<string, string> = { tiktok: "TikTok", instagram: "Instagram", facebook: "Facebook", youtube: "YouTube" };
@@ -11,7 +11,29 @@ export type Script = {
   hook?: string; spoken_script?: string; on_screen_text?: string[]; slides?: string[]; visual_brief?: string;
   captions?: { tiktok?: string; instagram?: string; facebook?: string; youtube_title?: string; youtube_description?: string };
   hashtags?: string[]; cta?: string; quotes_used?: string[];
+  scenes?: { seconds: number; visual: string; voiceover: string; on_screen_text?: string; sources?: string[] }[];
 };
+
+/** Naskah video per scene (Studio): detik, visual, suara narator, teks layar, dan jumlah sumber KB. */
+export function SceneList({ script }: { script: Script | null }) {
+  const scenes = script?.scenes ?? [];
+  if (!scenes.length) return null;
+  return (
+    <ol className="space-y-2">
+      {scenes.map((s, i) => (
+        <li key={i} className="rounded-xl bg-[var(--ground)] p-3 text-sm">
+          <div className="mb-1 flex flex-wrap items-center gap-2 text-xs text-[var(--ink-3)]">
+            <b className="text-[var(--ink-2)]">Scene {i + 1}</b><span>{s.seconds} detik</span>
+            <span>{s.sources?.length ? `${s.sources.length} sumber KB` : "tanpa sumber KB"}</span>
+          </div>
+          <p className="text-xs text-[var(--ink-3)]">Visual: {s.visual}</p>
+          <p className="mt-1">🎙 {s.voiceover}</p>
+          {s.on_screen_text && <p className="mt-1 text-xs font-semibold">Teks layar: {s.on_screen_text}</p>}
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 const isVisual = (f: string) => f === "image" || f === "carousel" || f === "story";
 

@@ -13,6 +13,7 @@ import { createTextVideo, getTextVideo, SNAPGEN_DEFAULT_MODEL, SNAPGEN_USD_PER_S
 import { employeeIdForRun } from "@/lib/workforce/catalog";
 import { attributionCode, utmUrl, waLink, zonedToUtc } from "@/lib/publish/attribution";
 import { enqueue } from "./queue";
+import { creditEstimate, loadRules, qcScore, ruleIssues, rulesText, sceneIssues, studioAngles, writeScenes } from "./studio";
 import { harvestComments, harvestVideos } from "@/lib/research/harvest";
 import { rankOutliers } from "@/lib/research/score";
 import type { ResearchConfig } from "@/lib/research/types";
@@ -162,6 +163,8 @@ const write_script: Handler = async (tx, job) => {
   const id = String(job.payload.item_id);
   const [item] = await tx`select * from public.content_items where id = ${id}`;
   if (!item) throw new Error("item not found in tenant");
+  // Revisi video Studio (dari Persetujuan) ditulis ulang per scene oleh Sekar.
+  if (item.format === "video_scenes") return writeScenes(tx, job);
   const [signal] = item.signal_id
     ? await tx`select source_type, title, payload from public.signals where id = ${item.signal_id}` : [];
   const kb = await contextChunks(tx, item as unknown as { hook: string; angle: string }, signal as never);
@@ -181,36 +184,62 @@ const write_script: Handler = async (tx, job) => {
 const qc: Handler = async (tx, job) => {
   const id = String(job.payload.item_id);
   const [item] = await tx`select * from public.content_items where id = ${id}`;
+  if (!item) throw new Error("item not found in tenant");
   const ctx = await loadTenantContext(tx);
-  const s = item.script as { spoken_script: string; quotes_used: string[]; captions: Record<string, string> } & Record<string, unknown>;
+  const s = item.script as { spoken_script: string; quotes_used: string[]; captions: Record<string, string>; on_screen_text?: string[] } & Record<string, unknown>;
+  const studio = item.format === "video_scenes";
   const issues: { severity: "block" | "warn"; rule: string; detail: string }[] = [];
+  const { rules, whitelist, cap } = await loadRules(tx);
 
-  // Deterministic checks first (cheap, cannot hallucinate).
+  // Deterministic checks first (cheap, cannot hallucinate). Semua aturan berasal dari pengaturan tenant.
   const all = normalizeForQuote(JSON.stringify(s));
   for (const f of ctx.voice.forbidden ?? []) {
     if (f && all.includes(normalizeForQuote(f))) issues.push({ severity: "block", rule: "forbidden", detail: `Mengandung "${f}"` });
   }
+  const screen = item.format.startsWith("video") ? (s.on_screen_text ?? []).join("\n") : null;
+  issues.push(...ruleIssues(rules, JSON.stringify(s), screen));
   for (const q of s.quotes_used ?? []) {
-    const probe = normalizeForQuote(q).slice(0, 60);
+    const probe = normalizeForQuote(q).slice(0, 60).replace(/[\\%_]/g, (c) => `\\${c}`);
     const [hit] = await tx`select 1 from public.kb_chunks where lower(regexp_replace(content, '\\s+', ' ', 'g')) like ${"%" + probe + "%"} limit 1`;
-    if (!hit) issues.push({ severity: "block", rule: "quote_not_in_book", detail: `Kutipan tidak ditemukan di naskah: "${q.slice(0, 80)}"` });
+    if (!hit) issues.push({ severity: "block", rule: "quote_not_in_book", detail: `Kutipan tidak ditemukan di knowledge base: "${q.slice(0, 80)}"` });
   }
   if (item.format === "video_avatar") {
     const words = s.spoken_script.split(/\s+/).length;
     if (words < 60 || words > 170) issues.push({ severity: "warn", rule: "length", detail: `${words} kata (target 90–130)` });
   }
-  const llm = await runAgent(tx, "qc", `Naskah untuk diperiksa:\n${JSON.stringify(s)}`, job.id);
+  if (studio) {
+    issues.push(...sceneIssues(s as never, Number(item.studio?.duration ?? 30)));
+    try {
+      const [dup] = await tx.savepoint((sp) => sp`select hook, score from app.similar_hook(${String(item.hook ?? s.hook ?? "")}, ${id})`);
+      if (dup && Number(dup.score) >= 0.7) issues.push({ severity: "warn", rule: "duplicate", detail: `Hook mirip konten sebelumnya: "${String(dup.hook).slice(0, 80)}"` });
+    } catch {
+      // Fungsi kemiripan belum ada (migrasi belum diterapkan): lewati.
+    }
+  }
+  const rulePrompt = rulesText(rules, whitelist);
+  const llm = await runAgent(tx, "qc", [
+    rulePrompt || "Tenant belum mengisi Aturan klaim: periksa data pribadi saja.",
+    `Naskah untuk diperiksa:\n${JSON.stringify(s)}`,
+  ].join("\n\n"), job.id);
   issues.push(...llm.issues);
 
   const blocked = issues.some((i) => i.severity === "block");
-  const verdict = { pass: !blocked, issues, suggested_fix: llm.suggested_fix ?? null };
+  const score = qcScore(issues);
+  const verdict = { pass: !blocked, issues, suggested_fix: llm.suggested_fix ?? null, score };
   if (blocked && item.revision < 2) {
-    await tx`update public.content_items set qc = ${tx.json(verdict as never)}, status = 'scripting', revision = revision + 1,
+    await tx`update public.content_items set qc = ${tx.json(verdict as never)}, qc_score = ${score}, status = 'scripting', revision = revision + 1,
              reject_note = ${issues.filter((i) => i.severity === "block").map((i) => i.detail).join("\n")} where id = ${id}`;
-    await enqueue(tx, "write_script", { item_id: id });
+    await enqueue(tx, studio ? "write_scenes" : "write_script", { item_id: id });
     return { revised: true };
   }
-  await tx`update public.content_items set qc = ${tx.json(verdict as never)}, status = 'pending_approval' where id = ${id}`;
+  if (studio) {
+    // Estimasi kredit render; di atas batas per video menunggu izin owner/admin.
+    const estimate = creditEstimate(item.source_mode, Number(item.studio?.duration ?? 30));
+    const status = estimate > cap ? "butuh_izin" : "pending_approval";
+    await tx`update public.content_items set qc = ${tx.json(verdict as never)}, qc_score = ${score}, credit_estimate = ${estimate}, status = ${status} where id = ${id}`;
+    return { ...verdict, estimate, status };
+  }
+  await tx`update public.content_items set qc = ${tx.json(verdict as never)}, qc_score = ${score}, status = 'pending_approval' where id = ${id}`;
   // Visual formats are rendered now, so the approver decides on the finished image, not only text.
   if (VISUAL_FORMATS.includes(item.format)) await enqueue(tx, "render_visuals", { item_id: id });
   return verdict;
@@ -236,6 +265,14 @@ const produce: Handler = async (tx, job) => {
     await tx`update public.content_items set status = 'producing' where id = ${id}`;
     await enqueue(tx, "video_poll", { asset_id: asset.id, n: 0 }, 300);
     return { videoId };
+  }
+  if (item.format === "video_scenes") {
+    // Naskah Saja selesai saat disetujui. Render hemat (gambar + suara + penyusunan) menyusul di PR 4.
+    if (item.source_mode === "naskah") {
+      await tx`update public.content_items set status = 'ready' where id = ${id}`;
+      return { ready: "naskah" };
+    }
+    return { waiting: "render" };
   }
   if (item.format === "video_ai") {
     const s = item.script as { visual_brief?: string; spoken_script?: string; hook?: string };
@@ -265,7 +302,7 @@ type VideoCfg = { provider?: string; model?: string; resolution?: "480p" | "720p
 /** Visual prompt for text-to-video: footage only, no fake on-screen text, Indonesian audio. */
 function videoPrompt(p: { brief: string; hook: string; voiceover: string }) {
   return [
-    `Vertical 9:16 cinematic short video for an Indonesian book launch. ${p.brief}`.trim(),
+    `Vertical 9:16 cinematic short video for Indonesian social media. ${p.brief}`.trim(),
     p.hook ? `Emotional beat: ${p.hook}` : "",
     p.voiceover ? `Optional calm Indonesian narration, max two short sentences: "${p.voiceover.slice(0, 220)}"` : "",
     "Natural light, shallow depth of field, smooth slow camera moves. No logos, no readable text, no real person's face.",
@@ -609,5 +646,6 @@ export const handlers: Record<string, Handler> = {
   wa_kit: kitHandler("wa_kit"), follow_up_kit: kitHandler("follow_up_kit"),
   outreach_kit: kitHandler("outreach_kit"), community_kit: kitHandler("community_kit"),
   kb_embed, book_research, viral_scout, conversation_miner,
-  plan_day, write_script, qc, produce, video_poll, render_visuals, media_poll, build_publications, research_harvest,
+  plan_day, write_script, qc, produce,
+  studio_angles: studioAngles, write_scenes: writeScenes, video_poll, render_visuals, media_poll, build_publications, research_harvest,
 };

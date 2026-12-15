@@ -1,0 +1,186 @@
+import Link from "next/link";
+import type { WorkspaceCtx } from "@/lib/workspace/context";
+import { ActionForm } from "@/components/action-form";
+import { AutoRefresh } from "@/components/office";
+import { allowCost, pickAngle, studioSubmit } from "@/app/t/[slug]/studio-actions";
+import { KB_KIND_LABEL, type KbKind } from "@/lib/kb/templates";
+
+const GOALS = [
+  { id: "jualan", label: "Jualan", hint: "Dorong pembelian, CTA jelas" },
+  { id: "awareness", label: "Awareness", hint: "Dikenal dan diingat" },
+  { id: "edukasi", label: "Edukasi", hint: "Cara pakai, manfaat, mitos vs fakta" },
+  { id: "testimoni", label: "Cerita pengalaman", hint: "Hanya dari bukti yang ada di KB" },
+];
+const MODES = [
+  { id: "produk", label: "Dari produk", hint: "Naskah per scene lalu dirender jadi video (mode hemat)", ready: true },
+  { id: "naskah", label: "Naskah saja", hint: "Naskah per scene tanpa render, untuk direkam sendiri", ready: true },
+  { id: "remake", label: "Remake video viral", hint: "Segera", ready: false },
+  { id: "gabungan", label: "Gabungan", hint: "Segera", ready: false },
+];
+const DURATIONS = [15, 30, 45];
+const PLATFORMS = [["tiktok", "TikTok"], ["instagram", "Instagram"], ["facebook", "Facebook"], ["youtube", "YouTube Shorts"]];
+const STEP: Record<string, string> = {
+  idea: "Arif menyiapkan 3 angle…", pilih_angle: "Pilih satu angle", scripting: "Sekar menulis naskah per scene…",
+  qc: "Tari memeriksa Aturan klaim…", butuh_izin: "Estimasi kredit di atas batas per video",
+};
+const credits = (s: number) => Math.round((140 * s) / 30);
+
+type Angle = { title: string; hook: string; why: string };
+
+/** Wizard Studio Video: satu tampilan untuk semua tenant; bahan hanya dari knowledge base tenant ini. */
+export async function BuatVideoView({ ctx }: { ctx: WorkspaceCtx }) {
+  const { slug, base, supabase, tenant, role } = ctx;
+  const isAdmin = ["owner", "admin"].includes(role);
+  const [{ data: docs }, { data: chars }, { data: open }, { data: cfg }, { count: ruleCount }] = await Promise.all([
+    supabase.from("kb_documents").select("id, title, kind").eq("tenant_id", tenant.id).eq("status", "ready").order("created_at", { ascending: false }),
+    supabase.from("studio_characters").select("id, name").eq("tenant_id", tenant.id).eq("active", true).order("name"),
+    supabase.from("content_items").select("id, status, hook, goal, source_mode, studio, credit_estimate, qc_score, created_at")
+      .eq("tenant_id", tenant.id).eq("format", "video_scenes").in("status", Object.keys(STEP)).order("created_at", { ascending: false }).limit(10),
+    supabase.from("tenant_config").select("video_cost_cap").eq("tenant_id", tenant.id).maybeSingle(),
+    supabase.from("claim_rules").select("id", { count: "exact", head: true }).eq("tenant_id", tenant.id).eq("active", true),
+  ]);
+  const list = docs ?? [];
+  const hasProduct = list.some((d) => d.kind === "product");
+  const queue = open ?? [];
+  const busy = queue.some((q) => ["idea", "scripting", "qc"].includes(q.status));
+  const cap = cfg?.video_cost_cap ?? 200;
+
+  return (
+    <>
+      {busy && <AutoRefresh every={10000} />}
+      <header>
+        <div className="eyebrow">Studio</div>
+        <h1 className="text-2xl font-semibold">Buat video</h1>
+        <p className="mt-1 text-sm text-[var(--ink-3)]">
+          Tujuan → angle (Arif) → naskah per scene (Sekar) → cek Aturan klaim (Tari) → persetujuan. Semua fakta diambil dari Knowledge base Anda sendiri.
+        </p>
+        <Link href={`${base}/produksi`} className="mt-2 inline-block text-sm text-[var(--brand)] underline">← Kembali ke hasil Studio</Link>
+      </header>
+
+      {!ruleCount && (
+        <div className="card border-amber-300 bg-amber-50 text-sm text-amber-900">
+          Aturan klaim belum diisi, jadi Tari hanya memeriksa data pribadi. <Link className="underline" href={`${base}/aturan`}>Isi Aturan klaim</Link>.
+        </div>
+      )}
+
+      {queue.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="font-semibold">Sedang disiapkan</h2>
+          {queue.map((q) => {
+            const angles = ((q.studio as { angles?: Angle[] })?.angles ?? []);
+            return (
+              <article key={q.id} className="card space-y-3">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className={`badge ${q.status === "pilih_angle" || q.status === "butuh_izin" ? "!bg-amber-100 !text-amber-800" : ""}`}>
+                    {["idea", "scripting", "qc"].includes(q.status) ? <span className="dot-work">{STEP[q.status]}</span> : STEP[q.status]}
+                  </span>
+                  <span className="badge">{(q.studio as { duration?: number })?.duration ?? 30} detik</span>
+                  <span className="badge">{q.source_mode === "naskah" ? "Naskah saja" : "Dari produk"}</span>
+                </div>
+                {q.hook && <p className="font-medium">{q.hook}</p>}
+                {q.status === "pilih_angle" && (
+                  <div className="grid gap-3 md:grid-cols-3">
+                    {angles.map((a, i) => (
+                      <form key={i} action={pickAngle.bind(null, slug, q.id, i)} className="flex flex-col gap-2 rounded-xl border border-[var(--brand-line)] p-3">
+                        <div className="text-sm font-semibold">{a.title}</div>
+                        <p className="text-sm">“{a.hook}”</p>
+                        <p className="text-xs text-[var(--ink-3)]">{a.why}</p>
+                        <button className="btn mt-auto">Pakai angle ini</button>
+                      </form>
+                    ))}
+                  </div>
+                )}
+                {q.status === "butuh_izin" && (
+                  <div className="flex flex-wrap items-center gap-3 text-sm">
+                    <span>Estimasi {q.credit_estimate} kredit, batas per video {cap} kredit.</span>
+                    {isAdmin ? (
+                      <form action={allowCost.bind(null, slug, q.id)}><button className="btn">Izinkan & kirim ke Persetujuan</button></form>
+                    ) : <span className="text-[var(--ink-3)]">Menunggu izin pemilik atau admin.</span>}
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </section>
+      )}
+
+      {!hasProduct ? (
+        <div className="card text-sm">
+          <p className="font-medium">Isi Info produk dulu.</p>
+          <p className="mt-1 text-[var(--ink-3)]">Studio hanya memakai fakta dari Knowledge base Anda. Isi form Info produk cepat (2 menit), tunggu statusnya “siap”, lalu kembali ke sini.</p>
+          <Link href={`${base}/kb`} className="btn mt-3 inline-block">Buka Knowledge base</Link>
+        </div>
+      ) : (
+        <section className="card">
+          <h2 className="font-semibold">Video baru</h2>
+          <ActionForm action={studioSubmit.bind(null, slug)} submit="Minta 3 angle ke Arif" className="mt-3 space-y-5">
+            <fieldset>
+              <legend className="text-sm font-medium">1. Tujuan</legend>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                {GOALS.map((g, i) => (
+                  <label key={g.id} className="flex cursor-pointer gap-2 rounded-xl border border-[var(--brand-line)] p-3 text-sm">
+                    <input type="radio" name="goal" value={g.id} defaultChecked={i === 0} required />
+                    <span><b>{g.label}</b><br /><span className="text-xs text-[var(--ink-3)]">{g.hint}</span></span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend className="text-sm font-medium">2. Sumber</legend>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                {MODES.map((m, i) => (
+                  <label key={m.id} className={`flex gap-2 rounded-xl border border-[var(--brand-line)] p-3 text-sm ${m.ready ? "cursor-pointer" : "opacity-50"}`}>
+                    <input type="radio" name="mode" value={m.id} defaultChecked={i === 0} disabled={!m.ready} required />
+                    <span><b>{m.label}</b><br /><span className="text-xs text-[var(--ink-3)]">{m.hint}</span></span>
+                  </label>
+                ))}
+              </div>
+              <details className="mt-3">
+                <summary className="cursor-pointer text-sm text-[var(--ink-2)]">Batasi ke dokumen tertentu (opsional, default semua dokumen)</summary>
+                <div className="mt-2 grid gap-1 sm:grid-cols-2">
+                  {list.map((d) => (
+                    <label key={d.id} className="flex items-center gap-2 text-sm">
+                      <input type="checkbox" name="doc" value={d.id} />
+                      <span className="truncate">{d.title} <span className="text-xs text-[var(--ink-3)]">({KB_KIND_LABEL[d.kind as KbKind] ?? d.kind})</span></span>
+                    </label>
+                  ))}
+                </div>
+              </details>
+            </fieldset>
+            <fieldset>
+              <legend className="text-sm font-medium">3. Format</legend>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {DURATIONS.map((s) => (
+                  <label key={s} className="flex cursor-pointer items-center gap-2 rounded-full border border-[var(--brand-line)] px-4 py-2 text-sm">
+                    <input type="radio" name="duration" value={s} defaultChecked={s === 30} />
+                    {s} detik <span className="text-xs text-[var(--ink-3)]">≈ {credits(s)} kredit{credits(s) > cap ? " · perlu izin" : ""}</span>
+                  </label>
+                ))}
+              </div>
+              <div className="mt-3 flex flex-wrap gap-3">
+                {PLATFORMS.map(([id, label]) => (
+                  <label key={id} className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" name="platform" value={id} defaultChecked={id === "tiktok" || id === "instagram"} /> {label}
+                  </label>
+                ))}
+              </div>
+              {(chars ?? []).length > 0 && (
+                <select name="character" className="input mt-3 max-w-xs" defaultValue="">
+                  <option value="">Tanpa karakter khusus</option>
+                  {(chars ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              )}
+            </fieldset>
+            <label className="block text-sm font-medium">
+              4. Arahan (opsional)
+              <textarea name="brief" rows={3} maxLength={1000} className="input" placeholder="Contoh: fokus ke varian baru, untuk ibu muda, gaya santai" />
+            </label>
+            <p className="text-xs text-[var(--ink-3)]">
+              Kredit render dihitung setelah naskah lolos cek. Mode Naskah saja hanya memakai kredit teks. Rasio 9:16.
+            </p>
+          </ActionForm>
+        </section>
+      )}
+    </>
+  );
+}

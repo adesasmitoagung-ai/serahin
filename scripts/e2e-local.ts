@@ -24,6 +24,16 @@ async function main() {
     ${admin.json({ provider: "heygen", avatar_id: "av_1", voice_id: "vo_1" })},
     ${admin.json({ buy_url: "https://toko.example/fight-for-it", wa_number: "0812345678" })},
     ${admin.json({ tone: "hangat", pillars: ["Story", "Author", "Community"], forbidden: ["dijamin sukses"], language: "id" })})`;
+  // Owner tenant: persetujuan konten dan RPC Studio berjalan sebagai anggota, bukan superuser.
+  const ownerId = "11111111-1111-1111-1111-111111111111";
+  await admin`insert into auth.users (id, email) values (${ownerId}, 'owner@local') on conflict do nothing`;
+  await admin`insert into public.memberships (tenant_id, user_id, role) values (${t.id}, ${ownerId}, 'owner') on conflict do nothing`;
+  const own = { user_id: ownerId };
+  const asOwner = async <T,>(fn: (tx: postgres.TransactionSql) => Promise<T>) => admin.begin(async (tx) => {
+    await tx`select set_config('request.jwt.claim.sub', ${own.user_id}, true)`;
+    await tx`set local role authenticated`;
+    return fn(tx);
+  });
   // Rekrut karyawan live (Citra sengaja tidak, untuk menguji penjaga rekrutmen di worker).
   await admin`insert into public.tenant_employees (tenant_id, employee_id)
     select ${t.id}, unnest(${["nadia", "hazna", "aiza", "laras", "bima", "arif", "sekar", "tari", "dimas", "nathan", "wulan"]}::text[])`;
@@ -55,7 +65,7 @@ async function main() {
 
   await admin`insert into public.jobs (tenant_id, kind, payload) values (${t.id}, 'plan_day', ${admin.json({ date: "2026-12-16" })})`;
   await drain("after plan+script+qc");
-  await admin`update public.content_items set status='approved' where status='pending_approval'`;
+  await asOwner((tx) => tx`update public.content_items set status='approved' where status='pending_approval'`);
   await admin`insert into public.jobs (tenant_id, kind, payload) select tenant_id, 'produce', jsonb_build_object('item_id', id) from public.content_items where status='approved'`;
   await drain("after produce");
   await admin`update public.jobs set run_after = now() where status='queued'`;
@@ -64,6 +74,31 @@ async function main() {
   console.table(pubs);
   const runs = await admin`select agent, count(*)::int n, sum(cost_idr)::int idr from public.agent_runs group by 1`;
   console.table(runs);
+  // ---------------------------------------------------------------- Studio Video (angle → scene → QC)
+  await admin`insert into public.claim_rules (tenant_id, rule_type, value) values
+    (${t.id}, 'blocked', 'sembuh total'), (${t.id}, 'required_text', 'Hasil dapat berbeda')`;
+  const [pd] = await admin`insert into public.kb_documents (tenant_id, title, kind, content_text)
+    values (${t.id}, 'Info produk: Serum', 'product', 'Nama produk: Serum\n- Mengandung niacinamide 5%\n- Ukuran 20 ml') returning id`;
+  await admin`insert into public.jobs (tenant_id, kind, payload) values (${t.id}, 'kb_embed', ${admin.json({ document_id: pd.id })})`;
+  await drain("studio: info produk");
+  const [{ id: sid }] = await asOwner((tx) => tx`select public.studio_submit(${t.id}, 'jualan', 'produk', '{}', 30, '{tiktok}') as id`);
+  await drain("studio: angles");
+  const [ang] = await admin`select status, jsonb_array_length(studio->'angles') n from public.content_items where id = ${sid}`;
+  if (ang.status !== "pilih_angle" || ang.n !== 3) throw new Error(`studio angles: ${JSON.stringify(ang)}`);
+  await asOwner((tx) => tx`select public.studio_pick_angle(${sid}, 1)`);
+  await drain("studio: scenes + qc");
+  const [st] = await admin`select status, revision, qc_score, credit_estimate, jsonb_array_length(script->'scenes') n, qc from public.content_items where id = ${sid}`;
+  if (st.status !== "pending_approval" || st.revision !== 1 || st.n !== 3 || st.credit_estimate !== 140) throw new Error(`studio qc: ${JSON.stringify(st)}`);
+  console.log("PASS: Studio angle → scene → QC (1 revisi karena overclaim diblok) → Persetujuan, estimasi", st.credit_estimate, "kredit, skor", st.qc_score);
+  await asOwner((tx) => tx`select public.studio_submit(${t.id}, 'edukasi', 'produk', '{}', 45, '{tiktok}')`);
+  await drain("studio 45s: angles");
+  const [{ id: big }] = await admin`select id from public.content_items where status = 'pilih_angle' limit 1`;
+  await asOwner((tx) => tx`select public.studio_pick_angle(${big}, 0)`);
+  await drain("studio 45s: scenes + qc");
+  const [bg] = await admin`select status, credit_estimate from public.content_items where id = ${big}`;
+  if (bg.status !== "butuh_izin" || bg.credit_estimate !== 210) throw new Error(`studio cost cap: ${JSON.stringify(bg)}`);
+  console.log("PASS: estimasi 210 kredit > batas 200 → butuh_izin");
+
   await admin`insert into public.jobs (tenant_id, kind, payload) values (${t.id}, 'outreach_kit', ${admin.json({})})`;
   await drain("outreach_kit without Citra hired");
   const [gate] = await admin`select status, attempts, last_error from public.jobs where kind = 'outreach_kit'`;

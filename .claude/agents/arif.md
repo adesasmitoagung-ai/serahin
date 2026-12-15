@@ -23,8 +23,8 @@ Status: Live (sudah bekerja di production)
 - Membaca hasil iklan → brham
 
 ## Yang dimiliki di runtime
-- Agent LLM: `strategist`
-- Job: `plan_day`
+- Agent LLM: `strategist`, `studio_strategist`
+- Job: `plan_day`, `studio_angles`
 - Integrasi: tidak ada (hanya data tenant)
 - Dijual lewat: Arif, Strategi & Riset Konten; Tim Konten (bundel)
 

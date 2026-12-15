@@ -23,8 +23,8 @@ Status: Live (sudah bekerja di production)
 - Copy halaman jualan → wildan
 
 ## Yang dimiliki di runtime
-- Agent LLM: `scriptwriter`
-- Job: `write_script`
+- Agent LLM: `scriptwriter`, `scene_writer`
+- Job: `write_script`, `write_scenes`
 - Integrasi: tidak ada (hanya data tenant)
 - Dijual lewat: Sekar, Penulis Konten; Tim Konten (bundel)
 

@@ -44,7 +44,7 @@ Fungsi pembantu: `app.is_member`, `app.has_role`, `app.current_tenant`, `app.is_
 ### Konten dan produksi
 | Tabel | Isi | Migrasi |
 | --- | --- | --- |
-| `content_items` | Satu konten: tanggal, `format` (`video_avatar`, `video_ai`, `video_quote`, `video_scenes`, `carousel`, `image`, `story`), status alur dari `idea` sampai `published` (+ `butuh_izin` bila melewati batas biaya), naskah dan hasil QC (jsonb), kolom Studio (`goal`, `source_mode`, `kb_scope`, `reference_id`, `preset`, `character_id`, `credit_estimate`, `qc_score`). Status `approved` hanya bisa diset owner/admin/approver | 001, 013, 021 |
+| `content_items` | Satu konten: tanggal, `format` (`video_avatar`, `video_ai`, `video_quote`, `video_scenes`, `carousel`, `image`, `story`), status alur dari `idea` sampai `published` (+ `pilih_angle` di Studio dan `butuh_izin` bila estimasi kredit melewati batas per video; keluar dari `butuh_izin` hanya owner/admin), naskah dan hasil QC (jsonb), kolom Studio (`goal`, `source_mode`, `kb_scope`, `reference_id`, `preset`, `character_id`, `credit_estimate`, `qc_score`, `studio` jsonb: durasi, brief, angle, sumber). Status `approved` hanya bisa diset owner/admin/approver | 001, 013, 021, 023 |
 | `approvals` | Keputusan approve/reject manusia | 001 |
 | `assets` | File hasil produksi; `provider` (`heygen`, `snapgen`, `apimart`, `manual`), `position` (urutan slide), `scene_index`, `storage_path` setelah disalin permanen, `expires_at` link provider; provider `tts`/`compose` dan kind `audio` untuk Studio | 001, 012, 021 |
 | `publications` | Jadwal tayang per platform, `attribution_code` unik (mis. `FFI-TT-012`), UTM, metrik | 001 |
@@ -78,7 +78,7 @@ Fungsi pembantu: `app.is_member`, `app.has_role`, `app.current_tenant`, `app.is_
 
 ## RPC penting
 
-- Tenant: `create_tenant`, `accept_invites`, `tenant_credit_status`, acara (`event_public` dan `event_rsvp` untuk publik, `event_checkin` untuk anggota).
+- Tenant: `create_tenant`, `accept_invites`, `tenant_credit_status`, Studio (`studio_submit`, `studio_pick_angle`, `studio_allow_cost`; satu-satunya jalan membuat job Studio), acara (`event_public` dan `event_rsvp` untuk publik, `event_checkin` untuk anggota).
 - Pusat Kendali (`admin_*`): kunci (`admin_provider_keys`, `admin_set_provider_key`, `admin_clear_provider_key`,
   `admin_record_provider_test`), tenant (`admin_tenants`, `admin_tenant_usage`, `admin_tenant_config`,
   `admin_set_tenant_config`, `admin_tenant_video`, `admin_set_tenant_video`, `admin_tenant_options`), kredit
@@ -86,6 +86,7 @@ Fungsi pembantu: `app.is_member`, `app.has_role`, `app.current_tenant`, `app.is_
   karyawan (`admin_employee_usage`, `admin_save_employee_version`, `admin_employee_runs`, `admin_employee_hires`),
   analisa video (`admin_set_video_insight_status`; `admin_apply_video_insight_kb` dihapus di `000022`), kesehatan (`admin_health`,
   `admin_provider_costs`).
+- Worker: `app.match_kb_chunks` dan `app.match_kb_chunks_in` (dipersempit ke dokumen terpilih), `app.similar_hook` (anti-duplikasi, pg_trgm); semuanya terkunci ke `app.current_tenant()`.
 - Kredit: `app.credit_rates`, `app.run_credits`, `app.run_kind`, `app.tenant_cost_status`.
 
 ## Storage dan jadwal

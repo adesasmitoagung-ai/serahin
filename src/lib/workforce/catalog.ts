@@ -75,12 +75,12 @@ export const EMPLOYEES: Employee[] = [
     agents: ["viral_scout"], jobs: ["viral_scout", "research_harvest"], receivesFrom: [], handsTo: ["arif"], integrations: ["Apify", "YouTube Data API"] },
   { id: "arif", name: "Arif", role: "Content Strategist", team: "konten", color: "#0f766e", status: "live",
     job: "Menyusun rencana konten harian per slot dan platform dari sinyal Laras, Bima, dan Nadia.",
-    agents: ["strategist"], jobs: ["plan_day"], receivesFrom: ["laras", "bima", "nadia"], handsTo: ["sekar"], integrations: [] },
+    agents: ["strategist", "studio_strategist"], jobs: ["plan_day", "studio_angles"], receivesFrom: ["laras", "bima", "nadia"], handsTo: ["sekar"], integrations: [] },
   { id: "sekar", name: "Sekar", role: "Scriptwriter", team: "konten", color: "#d9480f", status: "live",
     job: "Menulis hook, naskah, teks layar, dan caption per platform dengan gaya bicara pemilik bisnis.",
-    agents: ["scriptwriter"], jobs: ["write_script"], receivesFrom: ["arif"], handsTo: ["tari"], integrations: [] },
+    agents: ["scriptwriter", "scene_writer"], jobs: ["write_script", "write_scenes"], receivesFrom: ["arif"], handsTo: ["tari"], integrations: [] },
   { id: "tari", name: "Tari", role: "QC & Brand Guard", team: "konten", color: "#5c7cfa", status: "live",
-    job: "Memastikan kutipan akurat, nada konsisten, tanpa klaim berlebihan atau data pribadi, sebelum sampai ke approver.",
+    job: "Memastikan kutipan akurat dan naskah patuh Aturan klaim milik tenant serta bebas data pribadi, sebelum sampai ke approver.",
     agents: ["qc"], jobs: ["qc"], receivesFrom: ["sekar"], handsTo: ["dimas"], integrations: [] },
   { id: "dimas", name: "Dimas", role: "Video Producer (AI Twin)", team: "konten", color: "#c2255c", status: "live",
     job: "Membuat video AI Twin (wajah & suara pemilik, berlabel AI) atau mengolah rekaman asli dari naskah yang sudah disetujui.",
@@ -196,14 +196,16 @@ export const CAPABILITIES: Record<string, Capability[]> = {
   ],
   arif: [
     { id: "rencana_harian", label: "Rencana konten harian", desc: "Ide per slot dan platform yang dibagi ke pilar konten dan tahap funnel.", status: "live", route: "rencana", job: "plan_day", needs: ["signals"] },
+    { id: "angle_video", label: "3 angle video dari knowledge base", desc: "Di Studio, Arif mengusulkan 3 sudut cerita berdasarkan dokumen produk Anda; Anda pilih satu.", status: "live", route: "produksi/buat", job: "studio_angles", needs: ["kb"] },
     { id: "arahan", label: "Menerima arahan langsung", desc: "Beri fokus mingguan, Arif menyesuaikan rencana.", status: "live", route: "" },
   ],
   sekar: [
     { id: "naskah", label: "Hook, naskah & teks layar", desc: "Naskah dengan hook di 2 detik pertama, memakai gaya bicara Anda.", status: "live", route: "produksi", job: "write_script" },
+    { id: "naskah_scene", label: "Naskah video per scene", desc: "Visual, suara narator, dan teks layar per scene, setiap fakta bersumber dari knowledge base dan patuh Aturan klaim.", status: "live", route: "produksi/buat", job: "write_scenes", needs: ["kb"] },
     { id: "caption", label: "Caption per platform", desc: "Caption berbeda untuk Instagram, TikTok, Facebook, dan YouTube.", status: "live", route: "approval", job: "write_script" },
   ],
   tari: [
-    { id: "cek_kualitas", label: "Cek kutipan, nada & klaim", desc: "Memastikan kutipan akurat, nada konsisten, dan tidak ada klaim berlebihan sebelum sampai ke Anda.", status: "live", route: "approval", job: "qc" },
+    { id: "cek_kualitas", label: "Cek kutipan & Aturan klaim", desc: "Memastikan kutipan akurat dan naskah patuh Aturan klaim yang Anda isi, sebelum sampai ke Anda.", status: "live", route: "approval", job: "qc" },
     { id: "saring_pii", label: "Saring data pribadi", desc: "Konten yang memuat data pribadi tidak diteruskan.", status: "live", route: "approval", job: "qc" },
   ],
   dimas: [
