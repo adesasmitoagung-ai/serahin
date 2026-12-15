@@ -5,6 +5,9 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- **Menu "Perpustakaan aset" di sidebar** (grup Konten, di bawah Hasil produksi), bisa diatur di Katalog fitur (`aset`).
+  Sorotan menu kini memilih menu paling spesifik, jadi membuka Perpustakaan aset tidak ikut menyorot Hasil produksi. Tanpa migrasi.
+
 - **Studio: Perpustakaan aset + Video dari foto** (migrasi `20261215000030`): halaman baru Produksi → Perpustakaan aset
   untuk mengunggah foto, sampul, logo milik tenant (gratis, tanpa kredit; file di `tenant-files/<tenant_id>/library/`).
   Mode Studio "Dari foto yang diunggah" (`studio.foto`) kini siap: pilih 1–10 foto, Arif/Sekar/Tari menulis naskah per
