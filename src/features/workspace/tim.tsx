@@ -18,7 +18,7 @@ export async function TimView({ ctx }: { ctx: WorkspaceCtx }) {
     <>
       <section>
         <span className="eyebrow">Tim AI</span>
-        <h1 className="mt-2 text-3xl font-semibold leading-tight text-[var(--ink)]">Apa saja yang bisa dikerjakan tim AI Anda</h1>
+        <h1 className="page-title mt-2">Apa saja yang bisa dikerjakan tim AI Anda</h1>
         <p className="mt-2 max-w-2xl text-[var(--ink-2)]">
           {hired.length} karyawan aktif dengan {usable} kemampuan siap dipakai. Klik karyawan untuk melihat semua kemampuannya, hasil kerja 30 hari terakhir, dan apa yang perlu dilengkapi.
         </p>
@@ -56,7 +56,7 @@ function Card({ e, base, facts, locked }: { e: Employee; base: string; facts: Te
       <Avatar color={e.color} />
       <span className="min-w-0">
         <span className="font-semibold text-[var(--ink)]">{e.name}</span>
-        {locked && <span className="ml-1.5 rounded-full bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium text-neutral-500">{e.status === "soon" ? "Segera hadir" : "Belum direkrut"}</span>}
+        {locked && <span className="ml-1.5 rounded-full bg-neutral-100 px-1.5 py-0.5 text-xs font-medium text-neutral-500">{e.status === "soon" ? "Segera hadir" : "Belum direkrut"}</span>}
         <span className="block text-xs text-[var(--ink-3)]">{e.role}</span>
         <span className="mt-1 block text-[13px] leading-snug text-[var(--ink-2)]">{e.job}</span>
         <CapabilityChips caps={caps} max={4} />

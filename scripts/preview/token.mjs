@@ -1,0 +1,14 @@
+import { createPrivateKey, sign } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
+const dir = process.argv[2];
+const jwk = JSON.parse(readFileSync(`${dir}/jwk.priv.json`, "utf8"));
+const key = createPrivateKey({ key: jwk, format: "jwk" });
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+const jwt = (payload) => { const h = b64({ alg: "ES256", typ: "JWT", kid: "preview" }); const p = b64(payload); const s = sign("sha256", Buffer.from(`${h}.${p}`), { key, dsaEncoding: "ieee-p1363" }).toString("base64url"); return `${h}.${p}.${s}`; };
+const now = Math.floor(Date.now() / 1000), exp = now + 60 * 60 * 24 * 7;
+const anon = jwt({ role: "anon", iss: "supabase", iat: now, exp });
+const user = { id: "22222222-2222-4222-8222-222222222222", email: "pemilik@kopisenja.test", aud: "authenticated", role: "authenticated", app_metadata: {}, user_metadata: {} };
+const access = jwt({ sub: user.id, email: user.email, role: "authenticated", aud: "authenticated", iss: "http://127.0.0.1:54321/auth/v1", iat: now, exp, session_id: "preview", aal: "aal1" });
+const session = { access_token: access, token_type: "bearer", expires_in: exp - now, expires_at: exp, refresh_token: "preview", user };
+writeFileSync(`${dir}/anon.txt`, anon);
+writeFileSync(`${dir}/cookie.txt`, "base64-" + Buffer.from(JSON.stringify(session)).toString("base64url"));

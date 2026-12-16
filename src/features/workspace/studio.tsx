@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Sparkles } from "lucide-react";
 import type { WorkspaceCtx } from "@/lib/workspace/context";
 import { ProduksiTabs } from "@/features/workspace/produksi-tabs";
 import { approveOne, approveSelected, attachManualAsset, dropOne, rejectOne, rejectSelected, rerenderVisuals } from "@/app/t/[slug]/actions";
@@ -9,6 +10,7 @@ import { ContentPreview, Captions, DownloadLinks, FORMAT_LABEL, SceneList, Studi
 import { AutoRefresh } from "@/components/office";
 import { SceneRevise } from "./scene-revise";
 import { AutoApprovePanel } from "./auto-approve";
+import { SceneStrip } from "@/components/media-frames";
 import { MEDIA_COLS, byItem, resolveMedia, type MediaRow } from "@/lib/media/urls";
 
 /** Alur produksi = tab: dibaca kiri ke kanan seperti papan kerja. */
@@ -71,19 +73,16 @@ export async function StudioView({ ctx, searchParams }: { ctx: WorkspaceCtx; sea
       <ProduksiTabs ctx={ctx} current="produksi" />
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="eyebrow">Studio</div>
-          <h1 className="text-2xl font-semibold">Hasil produksi</h1>
-          <p className="mt-1 text-sm text-[var(--ink-3)]">Semua konten tim AI dari diracik sampai tayang. Putuskan yang menunggu, unduh yang siap, dan pantau biayanya di satu tempat.</p>
+          <h1 className="page-title">Hasil produksi</h1>
+          <p className="page-lead">Semua konten tim AI dari diracik sampai tayang. Putuskan yang menunggu dan unduh yang sudah siap.</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href={`${base}/produksi/buat`} className="btn">+ Racik video</Link>
-        </div>
+        <Link href={`${base}/produksi/buat`} className="btn"><Sparkles aria-hidden className="h-4 w-4" />Buat konten</Link>
       </header>
 
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Ringkasan">
         {kpis.map((k) => (
           <div key={k.label} className={`card !p-4 ${k.hot ? "border-[var(--brand)]" : ""}`}>
-            <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-3)]">{k.label}</div>
+            <div className="stat-label">{k.label}</div>
             <div className={`mt-1 text-xl font-semibold tabular-nums ${k.hot ? "text-[var(--brand)]" : ""}`}>{k.value}</div>
             <div className="text-xs text-[var(--ink-3)]">{k.sub}</div>
           </div>
@@ -92,14 +91,6 @@ export async function StudioView({ ctx, searchParams }: { ctx: WorkspaceCtx; sea
 
       <AutoApprovePanel slug={slug} score={(auto as { auto_approve_score?: number | null } | null)?.auto_approve_score ?? null}
         canEdit={["owner", "admin"].includes(role)} autoCount={autoIds.size} />
-
-      <div className="flex flex-wrap gap-2">
-        {STUDIO_MODES.filter((m) => ["produk", "foto", "naskah"].includes(m.id)).map((m) => (
-          <Link key={m.id} href={`${base}/produksi/buat?mode=${m.id}`} className="rounded-full border border-dashed border-[var(--brand-line)] px-3 py-1.5 text-xs text-[var(--ink-2)] hover:border-[var(--brand)] hover:text-[var(--brand)]">
-            + {m.label}
-          </Link>
-        ))}
-      </div>
 
       <nav className="flex flex-wrap items-center gap-1.5" aria-label="Alur produksi">
         {TABS.map((x, k) => {
@@ -168,8 +159,10 @@ export async function StudioView({ ctx, searchParams }: { ctx: WorkspaceCtx; sea
                       {Number(i.revision) > 0 && <span className="badge">Revisi {i.revision}</span>}
                     </div>
                   </div>
-                  {i.format === "video_scenes" ? null : <ContentPreview format={i.format} script={s} media={m} />}
-                  <h2 className="font-semibold leading-snug">{s?.hook ?? i.hook}</h2>
+                  {i.format === "video_scenes"
+                    ? <SceneStrip images={m.filter((x) => x.kind === "image" && x.status === "ready").sort((a, b) => a.position - b.position).map((x) => x.view)} scenes={s?.scenes ?? []} />
+                    : <ContentPreview format={i.format} script={s} media={m} />}
+                  <h2 className="text-base font-bold leading-snug">{s?.hook ?? i.hook}</h2>
                   {i.format === "video_scenes" && (
                     <details>
                       <summary className="cursor-pointer text-sm font-medium text-[var(--ink-2)]">

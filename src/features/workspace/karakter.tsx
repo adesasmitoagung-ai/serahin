@@ -84,7 +84,7 @@ export async function KarakterView({ ctx }: { ctx: WorkspaceCtx }) {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="eyebrow">Hasil produksi</div>
-          <h1 className="text-2xl font-semibold">Karakter & Model AI</h1>
+          <h1 className="page-title">Karakter & Model AI</h1>
           <p className="mt-1 max-w-2xl text-sm text-[var(--ink-3)]">
             Wajah dan suara tetap untuk video Anda. Buat model dengan wajah buatan AI, pilih kandidat terbaik, lalu pakai di Racik Video: wajahnya muncul konsisten di gambar tiap scene, suaranya jadi narator.
           </p>
@@ -96,7 +96,7 @@ export async function KarakterView({ ctx }: { ctx: WorkspaceCtx }) {
 
       {/* Model AI: buat kandidat wajah */}
       {modelState !== "off" && (
-        <section className="card space-y-3">
+        <section id="model" className="card scroll-mt-6 space-y-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="font-semibold">Buat model AI</h2>
             <span className="text-xs text-[var(--ink-3)]">≈ {CREDITS_PER_IMAGE} kredit per kandidat · orang buatan AI, bukan orang nyata</span>

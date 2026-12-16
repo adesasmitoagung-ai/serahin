@@ -18,25 +18,25 @@ export function TeamSidebar({ groups, base }: { groups: RosterGroup[]; base?: st
   return (
     <div className="space-y-3">
       <div className="flex items-baseline justify-between px-3">
-        <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-3)]">Tim AI Anda</div>
-        {waiting > 0 && <span className="text-[11px] font-semibold text-amber-700">{waiting} menunggu Anda</span>}
+        <div className="text-xs font-semibold text-[var(--ink-3)]">Tim AI Anda</div>
+        {waiting > 0 && <span className="text-xs font-semibold text-amber-700">{waiting} menunggu Anda</span>}
       </div>
       {groups.map((g) => (
         <div key={g.room}>
           <div className="flex items-baseline justify-between px-3 text-xs font-semibold text-[var(--ink-2)]" title={g.desc}>
-            <span>{g.name}</span><span className="text-[11px] font-normal text-[var(--ink-3)]">{g.people.length}</span>
+            <span>{g.name}</span><span className="text-xs font-normal text-[var(--ink-3)]">{g.people.length}</span>
           </div>
           <ul className="mt-1 space-y-0.5">
             {g.people.map((p) => {
               const body = (
                 <>
-                  <span className="relative grid h-7 w-7 shrink-0 place-items-center rounded-full text-[11px] font-semibold text-white" style={{ background: p.color }}>
+                  <span className="relative grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-semibold text-white" style={{ background: p.color }}>
                     {p.name[0]}
                     {p.status && <span className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white ${DOT[p.status]}`} />}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm text-[var(--ink)]">{p.name}</span>
-                    <span className="block truncate text-[11px] text-[var(--ink-3)]">
+                    <span className="block truncate text-xs text-[var(--ink-3)]">
                       {p.status ? (p.note ?? ROSTER_LABEL[p.status]) : p.role}
                     </span>
                   </span>
@@ -54,7 +54,7 @@ export function TeamSidebar({ groups, base }: { groups: RosterGroup[]; base?: st
           </ul>
         </div>
       ))}
-      <div className="flex flex-wrap gap-x-3 gap-y-1 px-3 text-[10px] text-[var(--ink-3)]">
+      <div className="flex flex-wrap gap-x-3 gap-y-1 px-3 text-xs text-[var(--ink-3)]">
         {(["work", "you", "idle"] as const).map((s) => (
           <span key={s} className="inline-flex items-center gap-1"><span className={`h-2 w-2 rounded-full ${DOT[s].replace(" animate-pulse", "")}`} />{ROSTER_LABEL[s]}</span>
         ))}

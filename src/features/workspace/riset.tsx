@@ -2,6 +2,8 @@ import type { WorkspaceCtx } from "@/lib/workspace/context";
 import { fmtCredits, researchBudget } from "@/lib/workforce/tenant-capabilities";
 import { runAutoResearch, runBookResearch, submitConversation, submitViral } from "@/app/t/[slug]/actions";
 
+const SRC: Record<string, string> = { book: "Dokumen", viral: "Video viral", conversation: "Chat pelanggan" };
+
 export async function RisetView({ ctx }: { ctx: WorkspaceCtx }) {
   const { slug } = ctx;
   const { supabase, tenant } = ctx;
@@ -18,50 +20,60 @@ export async function RisetView({ ctx }: { ctx: WorkspaceCtx }) {
   const by = (t: string) => (signals ?? []).filter((s) => s.source_type === t).length;
   return (
     <>
-      <h1 className="text-xl font-semibold">Riset · 3 sumber konten</h1>
+      <header>
+        <p className="eyebrow">Riset ide konten</p>
+        <h1 className="page-title mt-1">Ide konten yang dicari calon pembeli Anda</h1>
+        <p className="page-lead">Laras, Bima, dan Nadia mengumpulkan ide dari tiga tempat: dokumen bisnis Anda, video yang sedang ramai, dan chat pelanggan. Arif memakai ide ini untuk menyusun rencana konten.</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <span className="chip">{by("book")} dari dokumen</span><span className="chip">{by("viral")} format viral</span><span className="chip">{by("conversation")} dari chat pelanggan</span>
+        </div>
+      </header>
       <form action={runAutoResearch.bind(null, slug)} className="card flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="h2">Riset otomatis (Apify + YouTube API)</h2>
+          <h2 className="section-title">Pantau video yang sedang ramai</h2>
           <p className="text-sm text-neutral-600">
-            Tarik video TikTok/Reels/Shorts untuk {(research.hashtags ?? []).length} hashtag + {(research.keywords ?? []).length} keyword, cari yang performanya jauh di atas akunnya, ekstrak formatnya, lalu baca komentarnya.
+            Bima mencari video TikTok, Reels, dan Shorts untuk {(research.hashtags ?? []).length} hashtag dan {(research.keywords ?? []).length} kata kunci Anda, memilih yang jauh lebih ramai dari biasanya, mengambil polanya, lalu membaca komentarnya.
           </p>
-          <p className="text-xs text-neutral-500">Kuota riset bulan ini: {fmtCredits(budget.used)} dari {fmtCredits(budget.budget)} · hasil di-cache 24 jam · {research.enabled ? "aktif" : "nonaktif (aktifkan di Pengaturan)"}</p>
+          <p className="text-xs text-neutral-500">Jatah riset bulan ini: {fmtCredits(budget.used)} dari {fmtCredits(budget.budget)}. {research.enabled ? "Pemantauan aktif." : "Pemantauan belum aktif; hubungi tim serahin untuk menyalakannya."}</p>
         </div>
-        <button className="btn" disabled={!research.enabled}>Jalankan riset otomatis</button>
+        <button className="btn" disabled={!research.enabled}>Cari video ramai sekarang</button>
         {lastRun && (
           <p className="basis-full text-xs text-neutral-600">
             Terakhir: {new Date(lastRun.created_at).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })} ·{" "}
             {lastRun.status === "failed" ? <span className="text-red-700">gagal: {lastRun.last_error}</span>
               : lastRun.status !== "done" ? "sedang berjalan…"
-              : <>{last?.fetched ?? 0} video ditarik, {last?.viral_signals ?? 0} format viral, {last?.conversation_signals ?? 0} insight komentar</>}
+              : <>{last?.fetched ?? 0} video diperiksa, {last?.viral_signals ?? 0} format viral, {last?.conversation_signals ?? 0} ide dari komentar</>}
             {last?.skipped?.length ? <span className="text-amber-700"> · dilewati: {last.skipped.join(", ")}</span> : null}
           </p>
         )}
       </form>
       <div className="grid gap-4 md:grid-cols-3">
         <form action={runBookResearch.bind(null, slug)} className="card space-y-2">
-          <h2 className="h2">1. Topik dari buku ({by("book")})</h2>
-          <p className="text-sm text-neutral-600">AI membaca potongan naskah yang paling jarang dipakai, lalu membuat 6–10 topik. Kutipan dicek persis ke naskah.</p>
-          <button className="btn">Jalankan riset buku</button>
+          <h2 className="font-semibold">Dari dokumen Anda <span className="font-normal text-[var(--ink-3)]">({by("book")})</span></h2>
+          <p className="text-sm text-neutral-600">Laras membaca bagian dokumen yang belum pernah dipakai, lalu membuat 6–10 topik baru. Setiap kutipan dicocokkan kata per kata dengan dokumennya.</p>
+          <button className="btn">Cari topik dari dokumen</button>
         </form>
         <form action={submitViral.bind(null, slug)} className="card space-y-2">
-          <h2 className="h2">2. Format viral ({by("viral")})</h2>
-          <textarea name="notes" required rows={6} className="input" placeholder="Tempel link + hook + ringkasan/transkrip + views vs rata-rata akun. Satu referensi per paragraf." />
-          <button className="btn">Ekstrak formula</button>
+          <h2 className="font-semibold">Dari video yang Anda temukan <span className="font-normal text-[var(--ink-3)]">({by("viral")})</span></h2>
+          <p className="text-sm text-[var(--ink-2)]">Lihat video bagus di TikTok atau Reels? Tempel di sini. Bima mengambil polanya, tidak menyalin videonya.</p>
+          <textarea name="notes" required rows={6} className="input" placeholder={"Link video, hook-nya, dan ringkasan isinya.\nSatu video per paragraf."} />
+          <button className="btn">Ambil pola videonya</button>
         </form>
         <form action={submitConversation.bind(null, slug)} className="card space-y-2">
-          <h2 className="h2">3. DM & WhatsApp ({by("conversation")})</h2>
-          <textarea name="transcript" required rows={6} className="input" placeholder="Tempel chat DM/WA. Nomor & email dihapus otomatis sebelum ke AI." />
-          <button className="btn">Ambil insight</button>
+          <h2 className="font-semibold">Dari chat pelanggan <span className="font-normal text-[var(--ink-3)]">({by("conversation")})</span></h2>
+          <p className="text-sm text-[var(--ink-2)]">Pertanyaan pelanggan adalah ide konten terbaik. Nadia merangkum pertanyaan dan keberatannya.</p>
+          <textarea name="transcript" required rows={6} className="input" placeholder="Tempel chat DM atau WhatsApp. Nomor dan email dihapus otomatis sebelum dibaca AI." />
+          <button className="btn">Rangkum chat ini</button>
         </form>
       </div>
       <section className="card">
-        <h2 className="h2">Sinyal terbaru</h2>
+        <h2 className="section-title">Ide terbaru</h2>
+        {!(signals ?? []).length && <p className="mt-1 text-sm text-[var(--ink-3)]">Belum ada ide. Mulai dari salah satu kotak di atas.</p>}
         <ul className="mt-2 divide-y divide-neutral-100 text-sm">
           {(signals ?? []).map((s) => (
             <li key={s.id} className="py-2">
-              <span className="badge mr-2">{s.source_type}</span>{s.title}
-              <span className="ml-2 text-xs text-neutral-500">dipakai {s.used_count}×</span>
+              <span className="badge mr-2">{SRC[s.source_type] ?? s.source_type}</span>{s.title}
+              <span className="ml-2 text-xs text-neutral-500">dipakai {s.used_count} kali</span>
               {(s.payload as { quote?: string }).quote && <div className="mt-1 text-xs italic text-neutral-600">“{(s.payload as { quote?: string }).quote}”</div>}
             </li>
           ))}

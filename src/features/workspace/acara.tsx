@@ -27,7 +27,7 @@ export async function AcaraView({ ctx, searchParams }: { ctx: WorkspaceCtx; sear
     <>
       <AutoRefresh every={10000} />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><Link href={`${base}/launch`} className="text-xs text-[var(--ink-3)]">← Launch & pre-order</Link><h1 className="text-2xl font-semibold">Mode hari-H: check-in & antrian tanda tangan</h1></div>
+        <div><Link href={`${base}/launch`} className="text-xs text-[var(--ink-3)]">← Launch & pre-order</Link><h1 className="page-title">Mode hari-H: check-in & antrian tanda tangan</h1></div>
         <div className="flex gap-2 text-sm">
           <span className="badge">{all.length} terdaftar</span><span className="badge">{queue.length} antre</span><span className="badge">{signed} selesai TTD</span>
           {stockN > 0 && <span className={`badge ${stockN - signed < 10 ? "!bg-red-50 !text-red-700" : ""}`}>stok ±{Math.max(stockN - signed, 0)}</span>}

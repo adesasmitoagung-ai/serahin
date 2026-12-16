@@ -133,3 +133,8 @@ setiap env baru wajib ditambahkan di sana (tanpa nilai asli).
    Key atau `.env.example`), supaya fitur tidak live dalam keadaan setengah jalan.
 6. Perubahan karyawan AI, agent, atau job kind: ikuti `docs/WORKFORCE.md` dan jalankan `npm run check:workforce`.
 7. Fitur yang belum siap untuk klien disembunyikan di Production (contoh: `VERCEL_ENV` untuk testimoni contoh).
+8. Perubahan tampilan klien: muat skill `.claude/skills/ui-ux-pro-max` sebelum menulis kode, pakai komponen bersama
+   (`page-title`, `page-lead`, `section-title`, `src/components/media-frames.tsx`, ikon `lucide-react`), teks minimal
+   12px, tanpa emoji sebagai ikon. Setiap fitur tampil dengan hasil visualnya, manfaat, perkiraan kredit, dan satu
+   tombol. Jalankan pratinjau lokal (`scripts/preview/README.md`), foto di 1440px dan 390px, cek sendiri, dan
+   lampirkan fotonya ke PR. Tampilan yang belum dilihat sendiri belum boleh diserahkan ke pemilik.
