@@ -1,3 +1,4 @@
+import { FilePicker } from "@/components/file-picker";
 import Link from "next/link";
 import type { WorkspaceCtx } from "@/lib/workspace/context";
 import { ActionForm } from "@/components/action-form";
@@ -75,7 +76,7 @@ export async function LeadsView({ ctx, searchParams }: { ctx: WorkspaceCtx; sear
     <>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div><div className="eyebrow">Leads & Closing</div><h1 className="page-title">Dari calon pembeli sampai jadi customer</h1>
-          <p className="mt-1 max-w-2xl text-sm text-[var(--ink-2)]">Hazna membaca setiap chat dan menaruh calon pembeli di tahap yang tepat: Cold, Warm, Hot, atau Customer, lengkap dengan alasan dan draf balasan berikutnya.</p></div>
+          <p className="mt-1 max-w-2xl text-sm text-[var(--ink-2)]">Hazna membaca setiap chat, menandai seberapa siap calon pembeli membeli (Cold = baru kenal, Warm = tertarik, Hot = siap beli, Customer = sudah beli), lalu menyiapkan balasan berikutnya.</p></div>
         <a href={`/t/${slug}/pembaca/export?s=${tab.id}`} className="btn-ghost text-xs">Unduh CSV</a>
       </div>
       {(busy.data ?? []).length > 0 && <AutoRefresh every={6000} />}
@@ -169,7 +170,7 @@ export async function LeadsView({ ctx, searchParams }: { ctx: WorkspaceCtx; sear
                 <label className="label">Nama calon pembeli<input name="name" placeholder="boleh kosong jika unggah file" className="input" /></label>
                 <label className="label">WhatsApp<input name="phone" type="tel" inputMode="tel" placeholder="08…" className="input" /></label>
                 <label className="label">Chat<textarea name="chat" rows={6} placeholder={"Halo kak, bukunya harganya berapa?\nBisa COD?"} className="input text-sm" /></label>
-                <label className="label">atau file ekspor WhatsApp (.txt)<input name="file" type="file" accept=".txt,text/plain" className="input text-xs" /></label>
+                <div><span className="label mb-1">atau file ekspor chat WhatsApp</span><FilePicker name="file" accept=".txt,text/plain" compact label="Pilih file chat" hint="File .txt dari menu Ekspor chat di WhatsApp" /></div>
                 <label className="label">Catatan<input name="note" placeholder="sumber: iklan IG, acara, dll." className="input" /></label>
               </ActionForm>
               <p className="mt-3 text-xs text-[var(--ink-3)]">Setelah WhatsApp Business API & DM Instagram terhubung, chat masuk ke sini otomatis tanpa perlu ditempel.</p>

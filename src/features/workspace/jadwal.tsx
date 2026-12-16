@@ -42,7 +42,7 @@ export async function JadwalView({ ctx, searchParams = {} }: { ctx: WorkspaceCtx
       <div className="flex flex-wrap items-center justify-between gap-2">
         <CalendarTabs base={base} active="jadwal" />
         <div className="flex gap-2">
-          <a href={`/t/${slug}/export`} className="btn-ghost">Export CSV untuk scheduler</a>
+          <a href={`/t/${slug}/export`} className="btn-ghost">Unduh jadwal (CSV)</a>
           {drafts.length > 0 && (
             <form action={markScheduled.bind(null, slug, drafts)}>
               <button className="btn">
@@ -88,12 +88,12 @@ export async function JadwalView({ ctx, searchParams = {} }: { ctx: WorkspaceCtx
       </section>
 
       <p className="text-sm text-neutral-600">
-        Setiap posting punya kode atribusi (UTM + pesan pembuka WA). Video AI Twin sudah membawa label AI di caption; aktifkan juga label &quot;AI-generated&quot; bawaan platform saat menjadwalkan.
+        Setiap posting membawa kode pelacak, jadi Anda tahu chat WhatsApp mana yang datang dari posting mana. Video AI Twin sudah membawa label AI di caption; aktifkan juga label &quot;AI-generated&quot; bawaan platform saat menjadwalkan.
         {igLive && " Posting Instagram yang dijadwalkan pemilik, admin, atau approver dikirim otomatis bila kontennya sudah disetujui."}
       </p>
       <section className="card overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="text-left text-xs text-neutral-500"><tr><th>Waktu (WIB)</th><th>Platform</th><th>Kode</th><th>Konten</th><th>Status</th><th></th></tr></thead>
+          <thead className="text-left text-xs text-neutral-500"><tr><th className="py-2">Waktu (WIB)</th><th>Platform</th><th>Kode pelacak</th><th>Konten</th><th>Status</th><th></th></tr></thead>
           <tbody>
             {pubs.map((p) => {
               const st = p.platform === "instagram" && p.publish_state ? STATE[p.publish_state] : null;

@@ -73,9 +73,9 @@ export async function BuatVideoView({ ctx, initialMode }: { ctx: WorkspaceCtx; i
 
       {!initialMode ? <Etalase ctx={ctx} /> : !firstOn ? (
         <div className="card text-sm">
-          <p className="font-medium">{list.length ? "Isi Info produk dulu." : "Isi Knowledge base dulu."}</p>
-          <p className="mt-1 text-[var(--ink-3)]">Studio hanya memakai fakta dari Knowledge base Anda. Isi form Info produk cepat (2 menit), tunggu statusnya “siap”, lalu kembali ke sini.</p>
-          <Link href={`${base}/kb`} className="btn mt-3 inline-block">Buka Knowledge base</Link>
+          <p className="font-medium">{list.length ? "Isi Info produk dulu." : "Isi dokumen bisnis dulu."}</p>
+          <p className="mt-1 text-[var(--ink-3)]">Tim hanya memakai fakta dari dokumen bisnis Anda. Isi form Info produk cepat (2 menit), tunggu statusnya “siap”, lalu kembali ke sini.</p>
+          <Link href={`${base}/kb`} className="btn mt-3 inline-block">Isi info produk</Link>
         </div>
       ) : (
         <StudioWizard
@@ -83,7 +83,7 @@ export async function BuatVideoView({ ctx, initialMode }: { ctx: WorkspaceCtx; i
           modes={modes.map((m) => ({
             id: m.id, label: m.label, hint: m.hint, agents: AGENTS[m.id] ?? "Tim konten",
             on: m.state === "on" && !m.blocked, soon: m.state === "soon",
-            blockedWhy: m.blocked ? "Butuh dokumen Info produk di Knowledge base." : undefined,
+            blockedWhy: m.blocked ? "Isi Info produk dulu (2 menit)." : undefined,
           }))}
           goals={GOALS}
           docs={list.map((d) => ({ id: d.id, label: d.title, hint: KB_KIND_LABEL[d.kind as KbKind] ?? d.kind }))}

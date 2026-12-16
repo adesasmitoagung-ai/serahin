@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Check, CircleCheckBig, Lightbulb, ListChecks, Send, Sparkles } from "lucide-react";
 import type { WorkspaceCtx } from "@/lib/workspace/context";
 import { dailySlots } from "@/lib/agents/slots";
 import { employee } from "@/lib/workforce/catalog";
@@ -142,14 +143,6 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
   // Video Studio: posisi tiap video di jalur angle → naskah → persetujuan → produksi → siap.
   const studioRows = itemRows.filter((i) => i.format === "video_scenes");
   const sc = (...st: string[]) => studioRows.filter((i) => st.includes(i.status)).length;
-  const studioLine = [
-    ["Pilih angle", sc("pilih_angle"), "menunggu pilihan Anda", "pilih"],
-    ["Naskah & cek", sc("idea", "scripting", "qc"), "Sekar menulis, Tari memeriksa", ""],
-    ["Butuh izin biaya", sc("butuh_izin"), "di atas batas kredit per video", "izin"],
-    ["Persetujuan", sc("pending_approval"), "menunggu keputusan", "setuju"],
-    ["Produksi", sc("approved", "producing"), "suara + gambar + susun video", ""],
-    ["Siap tayang", sc("ready", "scheduled", "published"), "bisa diunduh di Studio", ""],
-  ] as const;
   const studioFailed = sc("failed");
 
   // Daftar "Perlu Anda lakukan": hanya hal yang menunggu klien, urut dari yang paling mendesak.
@@ -176,7 +169,7 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
   if (studioFailed || failedOther > 0)
     todos.push({ key: "gagal", tone: "bad", title: `${studioFailed + Math.max(0, failedOther)} hasil produksi gagal dibuat`, detail: "Kredit tidak dipotong untuk bagian yang gagal. Coba buat ulang.", href: `${base}/produksi?t=gagal`, cta: "Lihat & ulangi" });
   if (ask.openCritical.length)
-    todos.push({ key: "tanya", tone: "warn", title: `Tim AI butuh ${ask.openCritical.length} jawaban penting dari Anda`, detail: ask.openCritical.slice(0, 2).map((q) => q.label).join(" · "), href: `${base}/pertanyaan`, cta: `Jawab (${ask.pct}% terisi)` });
+    todos.push({ key: "tanya", tone: "warn", title: `Tim AI butuh ${ask.openCritical.length} jawaban penting dari Anda`, detail: `Contoh: ${ask.openCritical.slice(0, 2).map((q) => q.label).join("; ")}. Jawaban dipakai di caption, balasan WhatsApp, dan halaman jualan.`, href: `${base}/pertanyaan`, cta: "Jawab sekarang" });
   if (!claimRules.error && !claimRules.count)
     todos.push({ key: "aturan", tone: "info", title: "Aturan klaim belum diisi", detail: "Tim AI tidak menambah larangan sendiri, jadi semua klaim akan lolos pemeriksaan aturan.", href: `${base}/aturan`, cta: "Isi aturan" });
   if (!hasProductInfo && ctx.active.has("dimas"))
@@ -205,77 +198,84 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
   return (
     <>
       <AutoRefresh />
-      {/* Hero */}
-      <section className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-end">
+      {/* Hero: sapaan, satu kalimat status, satu tombol utama. Angka detail ada di baris di bawahnya. */}
+      <section className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
         <div>
           <div className="flex items-center gap-3">
-            <span className="rounded-full border-[3px] border-[var(--accent)]"><Avatar color="#c2186f" photo={branding.author_photo_url} size={60} /></span>
+            <span className="rounded-full border-[3px] border-[var(--accent)]"><Avatar color="#c2186f" photo={branding.author_photo_url} size={52} /></span>
             {bookTitle && (
-              <div aria-label={`Sampul buku ${bookTitle}`} className="relative flex h-[88px] w-16 -rotate-3 flex-col justify-end rounded-[3px_6px_6px_3px] bg-[linear-gradient(160deg,#ff3ea5,#e0007a)] p-1.5 text-white shadow-[4px_6px_0_#0003]">
-                <b className="text-[13px] font-bold leading-[0.95]">{bookTitle}</b>
+              <div aria-label={`Sampul buku ${bookTitle}`} className="relative flex h-[76px] w-14 -rotate-3 flex-col justify-end rounded-[3px_6px_6px_3px] bg-[linear-gradient(160deg,#ff3ea5,#e0007a)] p-1.5 text-white shadow-[4px_6px_0_#0003]">
+                <b className="text-xs font-bold leading-[0.95]">{bookTitle}</b>
               </div>)}
             <span className="eyebrow">Kantor tim pemasaran {tenant.name}</span>
           </div>
-          <h1 className="mt-3 text-3xl font-semibold leading-tight text-[var(--ink)] md:text-4xl">
-            {greet}{name ? `, ${name}` : ""}. {working > 0 ? `${working} karyawan AI Anda sedang bekerja.` : `${active} karyawan AI Anda siap bekerja.`}
+          <h1 className="mt-3 text-3xl font-bold leading-tight tracking-tight text-[var(--ink)] md:text-4xl [text-wrap:balance]">
+            {greet}{name ? `, ${name}` : ""}.
           </h1>
-          <p className="mt-2 max-w-2xl text-[var(--ink-2)]">Mulai dari daftar <b>Perlu Anda lakukan</b> di bawah. Sisanya dikerjakan tim AI dan diperiksa sebelum tayang.</p>
-          <details className="mt-2 max-w-2xl text-sm">
-            <summary className="cursor-pointer font-medium text-[var(--brand)]">Bagaimana tim ini bekerja?</summary>
-            <p className="mt-2 rounded-xl border-l-4 border-[var(--brand)] bg-white p-3 text-[var(--ink-2)]">Tim dibagi tiga ruangan seperti agensi: <b>Riset &amp; Strategi</b> menentukan apa yang perlu dibicarakan, <b>Studio Produksi</b> membuat naskah, gambar, dan video, dan <b>Distribusi &amp; Penjualan</b> menayangkan, membalas DM/WhatsApp, dan mengarahkan pelanggan ke link beli. Semua yang tayang atas nama Anda menunggu persetujuan Anda dulu, dan operator manusia dari tim kami mengawasi semuanya.</p>
-          </details>
+          <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-[var(--ink-2)]">
+            {todos.length
+              ? <><b className="text-[var(--ink)]">{todos.length} hal menunggu keputusan Anda.</b> Sisanya dikerjakan {active} karyawan AI Anda, dan tidak ada yang tayang sebelum Anda setujui.</>
+              : <>Tidak ada yang menunggu Anda. {working > 0 ? `${working} karyawan AI sedang bekerja` : `${active} karyawan AI siap bekerja`}; hasilnya muncul di sini saat butuh keputusan Anda.</>}
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link href={`${base}/produksi/buat`} className="btn"><Sparkles aria-hidden className="h-4 w-4" />Buat konten baru</Link>
+            {pendingCount > 0 && <Link href={`${base}/approval`} className="btn-ghost"><CircleCheckBig aria-hidden className="h-4 w-4" />Tinjau {pendingCount} konten</Link>}
+          </div>
         </div>
-        <div className="grid grid-cols-2 gap-3 rounded-3xl bg-[var(--brand)] p-5 text-white">
-          <Kpi v={readyToday} l={`konten selesai hari ini (target ${target || "–"})`} hint="Video & posting yang sudah lolos cek dan siap tayang hari ini." />
-          <Kpi v={byStatus.pending_approval ?? 0} l="menunggu persetujuan Anda" hint={(byStatus.pending_approval ?? 0) ? "Tidak ada yang tayang sebelum Anda setujui. Klik untuk memeriksa." : "Tidak ada yang menunggu keputusan Anda."} href={`${base}/approval`} />
-          <Kpi v={ideasToday.count ?? 0} l="ide konten baru dari riset" hint="Topik baru dari bahan bisnis, tren, dan percakapan pelanggan." />
-          <Kpi v={doneToday.count ?? 0} l="tugas diselesaikan hari ini" hint="Pekerjaan tim AI yang tuntas sejak pukul 00.00 WIB." />
-          {launchDays !== null && (
-            <div className="col-span-2 flex items-center justify-between border-t border-white/25 pt-3">
-              <span className="text-sm text-white/85">{branding.launch_label || "Menuju launch"}</span>
-              <b className="text-2xl">{launchDays > 0 ? `${launchDays} hari lagi` : launchDays === 0 ? "Hari ini" : "Sudah launch"}</b>
-            </div>
-          )}
-        </div>
+        {launchDays !== null && (
+          <div className="rounded-2xl bg-[var(--brand)] px-5 py-4 text-white lg:min-w-56">
+            <span className="block text-sm text-white/85">{branding.launch_label || "Menuju launch"}</span>
+            <b className="block text-3xl font-bold">{launchDays > 0 ? `${launchDays} hari lagi` : launchDays === 0 ? "Hari ini" : "Sudah launch"}</b>
+          </div>
+        )}
       </section>
 
-      {/* Cara kerja: 4 langkah dengan angka nyata, supaya klien tahu posisinya dan langkah berikutnya. */}
-      <section aria-labelledby="flow-h">
-        <h2 id="flow-h" className="sr-only">Cara kerja tim AI</h2>
-        <ol className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-          {flow.map((f, i) => (
-            <li key={f.t}>
-              <FlowCard href={f.href} className={`flex h-full gap-3 rounded-2xl border bg-white p-3 ${f.href ? "hover:border-[var(--brand)]" : ""} ${f.now ? "border-amber-300 ring-2 ring-amber-100" : "border-[var(--brand-line)]"}`}>
-                <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-semibold ${f.done ? "bg-[var(--brand)] text-white" : f.now ? "bg-amber-500 text-white" : "bg-[var(--ground)] text-[var(--ink-3)]"}`}>{f.done ? "✓" : i + 1}</span>
-                <span className="min-w-0">
-                  <span className="block text-sm font-semibold">{f.t} <span className="font-normal text-[var(--ink-3)]">· {f.who}</span></span>
-                  <span className="block text-xs text-[var(--ink-2)]">{f.d}</span>
-                  <span className={`mt-1 block text-xs font-medium ${f.now ? "text-amber-800" : "text-[var(--ink-3)]"}`}>{f.state}</span>
-                </span>
-              </FlowCard>
-            </li>
-          ))}
-        </ol>
+      {/* Ringkasan hari ini: empat angka, masing-masing dengan arti singkat. */}
+      <section aria-label="Ringkasan hari ini" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <Stat icon={<Send aria-hidden className="h-4 w-4" />} v={target ? `${readyToday}/${target}` : readyToday} l="siap tayang hari ini" hint={target ? `Target harian ${target} konten` : "Konten yang lolos cek hari ini"} />
+        <Stat icon={<CircleCheckBig aria-hidden className="h-4 w-4" />} v={pendingCount} l="menunggu persetujuan" hint={pendingCount ? "Klik untuk meninjau" : "Tidak ada yang menunggu"} href={`${base}/approval`} hot={pendingCount > 0} />
+        <Stat icon={<Lightbulb aria-hidden className="h-4 w-4" />} v={ideasToday.count ?? 0} l="ide konten baru" hint="Dari dokumen, tren, dan chat pelanggan" />
+        <Stat icon={<ListChecks aria-hidden className="h-4 w-4" />} v={doneToday.count ?? 0} l="tugas tim selesai" hint="Sejak pukul 00.00 WIB" />
       </section>
 
       {/* Yang perlu dilakukan klien: satu daftar, satu tombol per tindakan. */}
       <section className="card" aria-labelledby="todo-h">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="todo-h" className="text-lg font-semibold">{todos.length ? `Perlu Anda lakukan (${todos.length})` : "Semua beres"}</h2>
-          <span className="text-xs text-[var(--ink-3)]">diperbarui otomatis</span>
+          <h2 id="todo-h" className="section-title">{todos.length ? `Perlu Anda lakukan (${todos.length})` : "Semua beres"}</h2>
+          <span className="text-xs text-[var(--ink-3)]">Diperbarui otomatis</span>
         </div>
         {todos.length === 0 ? (
-          <p className="mt-1 text-sm text-[var(--ink-3)]">Tidak ada yang menunggu Anda. Tim AI sedang bekerja; hasilnya muncul di sini saat butuh keputusan.</p>
+          <p className="mt-1 text-sm text-[var(--ink-3)]">Tidak ada yang menunggu Anda. Mau menambah konten? Pilih jenisnya di bawah.</p>
         ) : (
-          <ul className="mt-3 divide-y divide-[var(--brand-line)]">
+          <ul className="mt-2 divide-y divide-[var(--brand-line)]">
             {todos.map((t) => (
-              <li key={t.key} className="flex flex-wrap items-center gap-3 py-3">
-                <span aria-hidden className={`h-2.5 w-2.5 shrink-0 rounded-full ${t.tone === "bad" ? "bg-red-600" : t.tone === "warn" ? "bg-amber-500" : "bg-[var(--brand)]"}`} />
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium">{t.title}</p>
-                  {t.detail && <p className="text-sm text-[var(--ink-3)]">{t.detail}</p>}
+              <li key={t.key} className="py-3">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span aria-hidden className={`h-2.5 w-2.5 shrink-0 rounded-full ${t.tone === "bad" ? "bg-red-600" : t.tone === "warn" ? "bg-amber-500" : "bg-[var(--brand)]"}`} />
+                  <div className="min-w-0 flex-1 basis-[calc(100%-2rem)] sm:basis-0">
+                    <p className="font-semibold">{t.title}</p>
+                    {t.detail && <p className="text-sm text-[var(--ink-3)]">{t.detail}</p>}
+                  </div>
+                  {t.href && t.cta && <Link href={t.href} className={`${t.tone === "info" ? "btn-ghost" : "btn"} ml-5 w-[calc(100%-1.25rem)] shrink-0 sm:ml-0 sm:w-auto`}>{t.cta}</Link>}
                 </div>
-                {t.href && t.cta && <Link href={t.href} className={t.tone === "info" ? "btn-ghost shrink-0" : "btn shrink-0"}>{t.cta}</Link>}
+                {t.key === "setuju" && (pending.data?.length ?? 0) > 0 && (
+                  <div className="mt-3 grid gap-2 sm:grid-cols-2 sm:pl-5 lg:grid-cols-3">
+                    {pending.data!.map((p) => {
+                      const thumb = pendingThumbs.get(p.id);
+                      return (
+                        <Link key={p.id} href={`${base}/approval`} className="flex min-h-11 gap-3 rounded-xl border border-[var(--brand-line)] bg-[var(--ground)] p-2 transition-colors duration-150 hover:border-[var(--brand)]">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          {thumb ? <img src={thumb} alt="" loading="lazy" className="aspect-[9/16] w-12 shrink-0 rounded-lg object-cover" />
+                            : <span aria-hidden className="aspect-[9/16] w-12 shrink-0 rounded-lg bg-[linear-gradient(160deg,var(--brand),var(--brand-ink))]" />}
+                          <span className="min-w-0 self-center">
+                            <span className="block text-xs text-[var(--ink-3)]">{FORMAT_LABEL[p.format] ?? p.format}</span>
+                            <span className="mt-0.5 line-clamp-2 block text-sm font-semibold leading-snug">{p.hook}</span>
+                          </span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
               </li>
             ))}
           </ul>
@@ -284,78 +284,33 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
 
       <FiturStrip ctx={ctx} />
 
-      {/* Production line + feed */}
+      {/* Satu jalur produksi (riset sampai closing) + aktivitas tim. */}
       <section className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <div className="card">
-          <h2 className="text-lg font-semibold">Jalur produksi hari ini</h2>
-          <p className="text-sm text-[var(--ink-3)]">Satu ide berjalan dari riset sampai penjualan. Angka = jumlah konten di tiap tahap.</p>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="section-title">Jalur produksi</h2>
+            <Link href={`${base}/produksi`} className="text-sm font-semibold text-[var(--brand)] hover:underline">Lihat hasil produksi</Link>
+          </div>
+          <p className="text-sm text-[var(--ink-3)]">Posisi semua konten Anda saat ini, dari ide sampai calon pembeli di WhatsApp.</p>
           <ol className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">
             {line.map(([t, v, w, who], i) => (
               <li key={t} className="relative flex min-h-[104px] flex-col rounded-2xl border border-[var(--brand-line)] bg-[var(--ground)] p-3">
                 <div className="text-sm font-semibold">{t}</div>
-                <b className={`block text-2xl font-semibold ${v > 0 ? "text-[var(--brand)]" : "text-[var(--ink)]"}`}>{v}</b>
-                <div className="mt-auto text-xs leading-snug text-[var(--ink-3)]">{w} · {memberById(who)?.name}</div>
+                <b className={`block text-2xl font-bold ${v > 0 ? "text-[var(--brand)]" : "text-[var(--ink-3)]"}`}>{v}</b>
+                <div className="mt-auto text-xs leading-snug text-[var(--ink-3)]">{w}<span className="block font-medium text-[var(--ink-2)]">{memberById(who)?.name}</span></div>
                 {i < line.length - 1 && <span aria-hidden className="absolute -right-[9px] top-1/2 z-10 hidden h-2 w-2 -translate-y-1/2 rotate-45 border-r-2 border-t-2 border-[var(--brand)] xl:block" />}
               </li>
             ))}
           </ol>
-          <div className="mt-5 rounded-2xl border border-[var(--brand-line)] p-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-semibold">Video Studio</h3>
-              <Link href={`${base}/produksi/buat`} className="text-sm font-medium text-[var(--brand)]">+ Buat video</Link>
-            </div>
-            {studioRows.length === 0 ? (
-              <p className="mt-1 text-sm text-[var(--ink-3)]">Belum ada video Studio. Pilih tujuan dan durasi, tim AI menyiapkan angle, naskah per scene, suara narator, dan videonya.</p>
-            ) : (
-              <>
-                <ol className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
-                  {studioLine.map(([t, v, w, act]) => {
-                    const hot = v > 0 && act !== "";
-                    const href = act === "setuju" ? `${base}/approval?f=video` : act ? `${base}/produksi/buat` : `${base}/produksi${t === "Produksi" ? "?t=proses" : ""}`;
-                    return (
-                      <li key={t}>
-                        <Link href={href} className={`flex h-full flex-col rounded-xl border p-2.5 hover:border-[var(--brand)] ${hot ? "border-amber-300 bg-amber-50" : "border-[var(--brand-line)] bg-[var(--ground)]"}`}>
-                          <span className="text-xs font-semibold">{t}</span>
-                          <b className={`text-xl ${v > 0 ? (hot ? "text-amber-800" : "text-[var(--brand)]") : "text-[var(--ink)]"}`}>{v}</b>
-                          <span className="mt-auto text-xs leading-snug text-[var(--ink-3)]">{w}</span>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ol>
-                {studioFailed > 0 && (
-                  <p className="mt-2 text-sm text-red-700">{studioFailed} video gagal diproduksi. <Link href={`${base}/produksi?t=gagal`} className="underline">Lihat dan render ulang</Link>.</p>
-                )}
-              </>
-            )}
-          </div>
-          {pending.data && pending.data.length > 0 && (
-            <div className="mt-5">
-              <div className="flex items-center justify-between"><h3 className="font-semibold">Menunggu persetujuan Anda</h3><Link href={`${base}/approval`} className="text-sm font-medium text-[var(--brand)]">Lihat semua →</Link></div>
-              <div className="mt-2 grid gap-2 md:grid-cols-3">
-                {pending.data.map((p) => {
-                  const thumb = pendingThumbs.get(p.id);
-                  return (
-                    <Link key={p.id} href={`${base}/approval`} className="flex gap-3 rounded-2xl border border-[var(--brand-line)] bg-[var(--ground)] p-2.5 transition-colors duration-150 hover:border-[var(--brand)]">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      {thumb ? <img src={thumb} alt="" loading="lazy" className="aspect-[9/16] w-14 shrink-0 rounded-lg object-cover" />
-                        : <span aria-hidden className="aspect-[9/16] w-14 shrink-0 rounded-lg bg-[linear-gradient(160deg,var(--brand),var(--brand-ink))]" />}
-                      <span className="min-w-0">
-                        <span className="block text-xs text-[var(--ink-3)]">{FORMAT_LABEL[p.format] ?? p.format}</span>
-                        <span className="mt-0.5 line-clamp-3 block text-sm font-semibold leading-snug">{p.hook}</span>
-                      </span>
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
+          {studioFailed > 0 && (
+            <p className="mt-3 text-sm text-red-700">{studioFailed} video gagal diproduksi. Kredit tidak dipotong. <Link href={`${base}/produksi?t=gagal`} className="font-semibold underline">Buat ulang</Link></p>
           )}
         </div>
         <div className="card">
-          <div className="flex items-baseline justify-between"><h2 className="text-lg font-semibold">Aktivitas tim</h2><span className="text-xs text-[var(--ink-3)]">diperbarui otomatis</span></div>
+          <div className="flex items-baseline justify-between"><h2 className="section-title">Aktivitas tim</h2><span className="text-xs text-[var(--ink-3)]">Diperbarui otomatis</span></div>
           {feed.length === 0
-            ? <p className="mt-4 text-sm text-[var(--ink-3)]">Belum ada aktivitas. Begitu dokumen bisnis diunggah ke Knowledge base, tim mulai mempelajarinya dan aktivitas tim muncul di sini.</p>
-            : <ul className="mt-3 max-h-96 divide-y divide-[var(--brand-line)] overflow-y-auto">
+            ? <p className="mt-3 text-sm text-[var(--ink-3)]">Belum ada aktivitas. Tim mulai bekerja setelah Anda mengisi <Link href={`${base}/kb`} className="font-semibold text-[var(--brand)] underline">Info produk</Link>.</p>
+            : <ul className="mt-3 max-h-80 divide-y divide-[var(--brand-line)] overflow-y-auto">
                 {feed.slice(0, 15).map((f, i) => {
                   const m = memberById(f.who);
                   return (
@@ -370,13 +325,35 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
         </div>
       </section>
 
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 className="section-title">Meja kerja tim AI Anda</h2>
+          <p className="text-sm text-[var(--ink-3)]">Apa yang sedang dikerjakan tiap karyawan. Klik nama untuk melihat semua kemampuannya.</p>
+        </div>
+        <Link href={`${base}/tim`} className="text-sm font-semibold text-[var(--brand)] hover:underline">Semua kemampuan tim</Link>
+      </div>
       <Office base={base} rooms={ROOMS.map((r) => ({ ...r, desc: say(r.desc, ctx.vocab) }))} desks={desks} twin={twinOn ? twin : null} photo={branding.author_photo_url}
         canBrief={["owner", "admin", "approver", "editor"].includes(role)} sendBrief={sendBrief.bind(null, slug)} />
 
       {/* Materi strategi: dilipat supaya Beranda fokus pada tindakan dan hasil. */}
       <details className="card">
-        <summary className="cursor-pointer text-lg font-semibold">Strategi & cara kerja tim</summary>
+        <summary className="cursor-pointer text-lg font-semibold">Bagaimana tim ini bekerja?</summary>
         <div className="mt-4 space-y-4">
+      <ol className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        {flow.map((f, i) => (
+          <li key={f.t}>
+            <FlowCard href={f.href} className={`flex h-full gap-3 rounded-2xl border bg-white p-3 ${f.href ? "hover:border-[var(--brand)]" : ""} ${f.now ? "border-amber-300 ring-2 ring-amber-100" : "border-[var(--brand-line)]"}`}>
+              <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-semibold ${f.done ? "bg-[var(--brand)] text-white" : f.now ? "bg-amber-500 text-white" : "bg-[var(--ground)] text-[var(--ink-3)]"}`}>{f.done ? <Check aria-hidden className="h-4 w-4" /> : i + 1}</span>
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold">{f.t} <span className="font-normal text-[var(--ink-3)]">({f.who})</span></span>
+                <span className="block text-xs text-[var(--ink-2)]">{f.d}</span>
+                <span className={`mt-1 block text-xs font-medium ${f.now ? "text-amber-800" : "text-[var(--ink-3)]"}`}>{f.state}</span>
+              </span>
+            </FlowCard>
+          </li>
+        ))}
+      </ol>
+      <p className="max-w-3xl text-sm text-[var(--ink-2)]">Tim dibagi tiga ruangan seperti agensi: <b>Riset &amp; Strategi</b> menentukan apa yang perlu dibicarakan, <b>Studio Produksi</b> membuat naskah, gambar, dan video, dan <b>Distribusi &amp; Penjualan</b> menayangkan, membalas DM dan WhatsApp, lalu mengarahkan pelanggan ke link beli. Operator manusia dari tim serahin ikut mengawasi.</p>
       {/* Reader journey */}
       <section>
         <h2 className="text-lg font-semibold">Perjalanan pelanggan: dari kenal sampai membeli</h2>
@@ -474,13 +451,14 @@ function FlowCard({ href, className, children }: { href: string | null; classNam
   return href ? <Link href={href} className={className}>{children}</Link> : <div className={className}>{children}</div>;
 }
 
-function Kpi({ v, l, hint, href }: { v: string | number; l: string; hint: string; href?: string }) {
+function Stat({ icon, v, l, hint, href, hot }: { icon: React.ReactNode; v: string | number; l: string; hint: string; href?: string; hot?: boolean }) {
+  const cls = `flex h-full flex-col rounded-2xl border bg-white p-4 ${hot ? "border-amber-300 ring-2 ring-amber-100" : "border-[var(--brand-line)]"}`;
   const body = (
-    <div>
-      <b className="block text-3xl font-semibold">{v}</b>
-      <span className="block text-sm text-white/90">{l}</span>
-      <span className="mt-0.5 block text-xs leading-snug text-white/70">{hint}</span>
-    </div>
+    <>
+      <span className="flex items-center gap-2 text-sm font-medium text-[var(--ink-2)]"><span className="grid h-7 w-7 place-items-center rounded-lg bg-[var(--brand-soft)] text-[var(--brand)]">{icon}</span>{l}</span>
+      <b className="mt-2 block text-3xl font-bold tabular-nums text-[var(--ink)]">{v}</b>
+      <span className="mt-0.5 block text-xs text-[var(--ink-3)]">{hint}</span>
+    </>
   );
-  return href ? <Link href={href} className="rounded-xl hover:bg-white/10">{body}</Link> : body;
+  return href ? <Link href={href} className={`${cls} transition-colors duration-150 hover:border-[var(--brand)]`}>{body}</Link> : <div className={cls}>{body}</div>;
 }

@@ -128,7 +128,7 @@ export async function Etalase({ ctx }: { ctx: WorkspaceCtx }) {
     },
     {
       id: "foto", title: "Video dari foto produk Anda", icon: Images, state: mode("foto"),
-      promise: "Foto asli produk Anda digerakkan jadi video dengan suara narator. Tanpa gambar AI, jadi produk tampil persis aslinya.",
+      promise: "Foto asli produk Anda digerakkan jadi video dengan suara narator. Produk tampil dari foto Anda sendiri, bukan gambar buatan AI.",
       gets: ["Foto asli dari Perpustakaan aset", "Gerakan kamera halus per foto", "Suara narator + teks layar"],
       cost: `±${PER_SCENE.foto} kredit per scene (30 detik ≈ ${PER_SCENE.foto * 4} kredit)`, team: ["arif", "sekar", "dimas"],
       href: `${base}/produksi/buat?mode=foto`, cta: "Buat video dari foto", own: !!(foto || photos.length),
@@ -156,8 +156,8 @@ export async function Etalase({ ctx }: { ctx: WorkspaceCtx }) {
     },
     {
       id: "model_ai", title: "Model AI untuk wajah brand", icon: UserRound, state: mode("model_ai"),
-      promise: "Buat wajah model buatan AI, pilih yang paling cocok, lalu pakai sebagai narator tetap di semua video Anda.",
-      gets: ["Hingga 4 kandidat wajah sekaligus", "Variasi sudut dari wajah terpilih", "Wajah konsisten di setiap scene"],
+      promise: "Belum punya model? Buat wajah model dengan AI, pilih yang paling cocok dengan brand Anda, lalu simpan sebagai narator video.",
+      gets: ["Hingga 4 kandidat wajah sekaligus", "Variasi sudut dari wajah terpilih", "Wajah terpilih disimpan untuk video berikutnya"],
       cost: `±${PER_IMAGE} kredit per kandidat`, team: ["dimas"],
       href: `${base}/produksi/karakter#model`, cta: "Buat model AI", own: faces.length > 0,
       visual: <FaceGrid srcs={faces} />,

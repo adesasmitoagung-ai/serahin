@@ -18,7 +18,7 @@ export async function TimView({ ctx }: { ctx: WorkspaceCtx }) {
     <>
       <section>
         <span className="eyebrow">Tim AI</span>
-        <h1 className="mt-2 text-3xl font-semibold leading-tight text-[var(--ink)]">Apa saja yang bisa dikerjakan tim AI Anda</h1>
+        <h1 className="page-title mt-2">Apa saja yang bisa dikerjakan tim AI Anda</h1>
         <p className="mt-2 max-w-2xl text-[var(--ink-2)]">
           {hired.length} karyawan aktif dengan {usable} kemampuan siap dipakai. Klik karyawan untuk melihat semua kemampuannya, hasil kerja 30 hari terakhir, dan apa yang perlu dilengkapi.
         </p>

@@ -5,6 +5,7 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- Audit tampilan klien (lanjutan): Beranda disederhanakan (satu jalur produksi, konten menunggu persetujuan tampil dengan gambarnya, ringkasan 4 angka); istilah teknis diganti bahasa awam (jabatan karyawan dalam bahasa Indonesia, "dokumen bisnis" bukan "knowledge base", status konten tidak lagi berupa kode); halaman Info bisnis, Rencana, dan Riset ditulis ulang; kotak unggah baru menggantikan "Choose File"; panduan desain tetap di `design-system/serahin/MASTER.md`.
 - **Tampilan dashboard klien dirombak supaya fitur terlihat dan layak jual** (tanpa migrasi):
   - **Etalase "Buat konten"** (`/produksi/buat`): lima fitur (video jualan dari info produk, video dari foto, gambar
     dari referensi, model AI wajah, naskah saja) tampil sebagai kartu dengan contoh visual dari bahan/hasil tenant

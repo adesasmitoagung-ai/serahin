@@ -1,3 +1,4 @@
+import { FilePicker } from "@/components/file-picker";
 import Link from "next/link";
 import { ImagePlus, Images } from "lucide-react";
 import type { WorkspaceCtx } from "@/lib/workspace/context";
@@ -81,7 +82,7 @@ export async function AsetView({ ctx }: { ctx: WorkspaceCtx }) {
       <section className="card">
         <h2 className="font-semibold">Unggah foto</h2>
         <ActionForm action={uploadLibrary.bind(null, slug)} submit="Unggah" className="mt-3 space-y-3">
-          <input type="file" name="file" accept="image/jpeg,image/png,image/webp" multiple required className="input" />
+          <FilePicker name="file" accept="image/jpeg,image/png,image/webp" multiple required label="Pilih foto produk" hint="Boleh beberapa sekaligus. JPG, PNG, atau WebP" />
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-sm">
               Jenis

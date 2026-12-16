@@ -62,8 +62,8 @@ export const FEATURES: Feature[] = [
   { key: "leads", path: "leads", label: "Leads & closing", hint: "Calon pembeli dari DM dan WhatsApp sampai closing", group: "konten", also: ["pembaca"], owners: ["nadia", "hazna", "aiza"], stage: "aktif", badge: "lead_panas" },
   { key: "launch", path: "launch", label: "Launch & pre-order", hint: "Rencana launch, penawaran, dan acara (butuh tanggal launch)", group: "jualan", owners: [], stage: "aktif", needs: "launch_date", inMenu: false },
   { key: "penulis", path: "penulis", label: "Brand & PR", hint: "Cerita pendiri, media, komunitas, ulasan", group: "jualan", also: ["media"], owners: ["citra", "wulan"], stage: "aktif", inMenu: false },
-  { key: "kb", path: "kb", label: "Info bisnis & dokumen", hint: "Knowledge base: satu-satunya sumber fakta produksi", group: "bisnis", owners: [], stage: "aktif", locked: true },
-  { key: "aturan", path: "aturan", label: "Aturan klaim", hint: "Aturan klaim milik tenant, dipakai Sekar dan Tari", group: "bisnis", owners: [], stage: "aktif" },
+  { key: "kb", path: "kb", label: "Info bisnis & dokumen", hint: "Satu-satunya sumber fakta untuk semua konten", group: "bisnis", owners: [], stage: "aktif", locked: true },
+  { key: "aturan", path: "aturan", label: "Aturan klaim", hint: "Kata yang boleh dan dilarang, dipakai Sekar dan Tari", group: "bisnis", owners: [], stage: "aktif" },
   { key: "tim", path: "tim", label: "Tim AI", hint: "Karyawan AI yang direkrut dan profilnya", group: "bisnis", owners: [], stage: "aktif", inMenu: false },
   { key: "pengaturan", path: "pengaturan", label: "Pengaturan", hint: "Tampilan workspace dan tim internal", group: "bisnis", owners: [], stage: "aktif", locked: true },
 ];
@@ -74,7 +74,7 @@ export const FEATURES: Feature[] = [
  */
 export type StudioMode = { key: string; id: string; label: string; hint: string; stage: Stage; ready: boolean };
 export const STUDIO_MODES: StudioMode[] = [
-  { key: "studio.produk", id: "produk", label: "Dari info produk", hint: "Naskah per scene dari Knowledge base, dirender jadi video (gambar AI + suara)", stage: "aktif", ready: true },
+  { key: "studio.produk", id: "produk", label: "Dari info produk", hint: "Naskah per scene dari dokumen bisnis, dirender jadi video (gambar AI + suara)", stage: "aktif", ready: true },
   { key: "studio.naskah", id: "naskah", label: "Naskah saja", hint: "Naskah per scene tanpa render, untuk direkam sendiri", stage: "aktif", ready: true },
   { key: "studio.foto", id: "foto", label: "Dari foto yang diunggah", hint: "Foto asli dari Perpustakaan aset dijadikan video bergerak + suara narator, tanpa gambar AI", stage: "segera", ready: true },
   { key: "studio.model", id: "model", label: "Model AI", hint: "Model atau karakter buatan AI yang membawakan produk", stage: "segera", ready: false },

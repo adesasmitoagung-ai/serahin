@@ -34,47 +34,47 @@ export const TEAM: Member[] = [
   { id: "laras", name: "Laras", role: "Riset Topik {Produk}", room: "riset", color: "#2f9e8f", stage: "tofu", kinds: ["kb_embed", "book_research"],
     job: "Membaca {isi} per bagian dan mencari topik yang benar-benar dicari {pelanggan}.",
     how: ["Mempelajari {bahan} dan menandai kutipan kuat", "Mencocokkan tema bab dengan pertanyaan yang dicari orang", "Menyerahkan daftar topik ke Arif (Strategist)"] },
-  { id: "bima", name: "Bima", role: "Viral Scout", room: "riset", color: "#3a86c8", stage: "tofu", kinds: ["viral_scout", "research_harvest"],
+  { id: "bima", name: "Bima", role: "Pemantau Tren Viral", room: "riset", color: "#3a86c8", stage: "tofu", kinds: ["viral_scout", "research_harvest"],
     job: "Memantau Reels, TikTok, dan Shorts yang sedang naik di {tema}, lalu mengambil formatnya (bukan menyalin videonya).",
     how: ["Memindai video yang sedang naik", "Mencatat hook, struktur, dan durasi yang berhasil", "Mengusulkan format serupa yang sesuai {isi}"] },
-  { id: "nadia", name: "Nadia", role: "Conversation Miner", room: "riset", color: "#8a63d2", stage: "mofu", kinds: ["conversation_miner"],
+  { id: "nadia", name: "Nadia", role: "Perangkum Chat Pelanggan", room: "riset", color: "#8a63d2", stage: "mofu", kinds: ["conversation_miner"],
     job: "Merangkum pertanyaan dan keberatan calon {pelanggan} dari DM dan WhatsApp menjadi ide konten. Data pribadi selalu dihapus.",
     how: ["Mengelompokkan pertanyaan yang sering muncul", "Mencatat alasan orang ragu membeli", "Mengubahnya menjadi ide konten untuk Arif"] },
-  { id: "arif", name: "Arif", role: "Content Strategist", room: "riset", color: "#0f766e", stage: "tofu", kinds: ["plan_day", "studio_angles"],
+  { id: "arif", name: "Arif", role: "Perencana Konten", room: "riset", color: "#0f766e", stage: "tofu", kinds: ["plan_day", "studio_angles"],
     job: "Menyusun rencana konten harian dengan 5 pilar (inspirasi, edukasi, cerita, bukti sosial, penjualan) untuk setiap platform.",
     how: ["Menggabungkan topik dari {sumber}, tren, dan percakapan", "Membagi ke tahap kenal, terhubung, dan membeli", "Menyerahkan brief ke Sekar (Scriptwriter)"] },
-  { id: "sekar", name: "Sekar", role: "Scriptwriter", room: "studio", color: "#d9480f", stage: "tofu", kinds: ["write_script", "write_scenes"],
+  { id: "sekar", name: "Sekar", role: "Penulis Naskah", room: "studio", color: "#d9480f", stage: "tofu", kinds: ["write_script", "write_scenes"],
     job: "Menulis hook, naskah, teks layar, dan caption yang berbeda untuk setiap platform, dengan gaya bicara {pemilik}.",
     how: ["Mengambil brief dan kutipan dari {sumber}", "Menulis naskah dengan hook di 2 detik pertama", "Menyerahkan ke Tari untuk QC"] },
-  { id: "tari", name: "Tari", role: "QC & Brand Guard", room: "studio", color: "#5c7cfa", stage: "mofu", kinds: ["qc"],
+  { id: "tari", name: "Tari", role: "Pemeriksa Mutu & Klaim", room: "studio", color: "#5c7cfa", stage: "mofu", kinds: ["qc"],
     job: "Memastikan kutipan sesuai {sumber}, nada konsisten, tidak ada klaim berlebihan, dan musik serta footage aman hak cipta.",
     how: ["Mencocokkan kutipan dengan naskah asli", "Mengecek nada dan kalimat terlarang", "Meneruskan ke {pemilik} untuk persetujuan"] },
-  { id: "dimas", name: "Dimas", role: "Video Producer", room: "studio", color: "#c2255c", stage: "tofu", kinds: ["produce", "video_poll", "render_visuals", "media_poll", "render_scene", "compose_video", "library_image"],
+  { id: "dimas", name: "Dimas", role: "Pembuat Video", room: "studio", color: "#c2255c", stage: "tofu", kinds: ["produce", "video_poll", "render_visuals", "media_poll", "render_scene", "compose_video", "library_image"],
     job: "Membuat video dengan AI Twin (wajah dan suara {pemilik}) atau rekaman asli, lengkap dengan subtitle dan label AI.",
     how: ["Mengambil naskah yang sudah disetujui", "Membuat video AI Twin atau mengedit rekaman asli", "Menambah subtitle dan label AI, format 9:16 dan 16:9"] },
-  { id: "yoga", name: "Nathan", role: "Multi-Platform Publisher", room: "distribusi", color: "#1098ad", stage: "tofu", kinds: ["build_publications"],
+  { id: "yoga", name: "Nathan", role: "Pengatur Jadwal Tayang", room: "distribusi", color: "#1098ad", stage: "tofu", kinds: ["build_publications"],
     job: "Menyiapkan dan menayangkan konten ke Instagram, Facebook, TikTok, dan YouTube di jam terbaik, dengan kode pelacak penjualan.",
     how: ["Menyesuaikan ukuran dan caption per platform", "Memilih jam tayang terbaik", "Menayangkan dan mencatat kode pelacak untuk tiap posting"] },
-  { id: "rani", name: "Hazna", role: "DM & WhatsApp Closer", room: "distribusi", color: "#2b8a3e", stage: "bofu", kinds: ["wa_kit", "lead_classify"],
+  { id: "rani", name: "Hazna", role: "Admin WhatsApp & Closing", room: "distribusi", color: "#2b8a3e", stage: "bofu", kinds: ["wa_kit", "lead_classify"],
     job: "Membaca chat calon pembeli dan menaruhnya di tahap Cold, Warm, Hot, atau Customer, lalu menyiapkan balasan WhatsApp & DM yang mengantar sampai membeli: FAQ, jawaban keberatan, closing, dan broadcast. Balas otomatis 24 jam menyusul setelah WhatsApp Business API terhubung.",
     how: ["Membaca harga, link beli, dan bonus dari jawaban tim", "Menjawab keberatan yang ditemukan Nadia dari percakapan", "Mengelola daftar WhatsApp {pelanggan} yang sudah setuju dihubungi"] },
-  { id: "fajar", name: "Aiza", role: "Follow-up & Review", room: "distribusi", color: "#e67700", stage: "bofu", kinds: ["follow_up_kit"],
+  { id: "fajar", name: "Aiza", role: "Follow-up & Ulasan", room: "distribusi", color: "#e67700", stage: "bofu", kinds: ["follow_up_kit"],
     job: "Menyusun pengingat tamu acara, alur {awal} sampai memberi ulasan, dan permintaan review setelah {produk} diterima.",
     how: ["Pengingat RSVP H-3, H-1, dan pagi hari-H", "Mengantar {awal} dari percobaan pertama sampai ulasan", "Mencatat ulasan ke papan ulasan"] },
-  { id: "citra", name: "Citra", role: "Media & Creator Outreach", room: "distribusi", color: "#ae3ec9", stage: "mofu", kinds: ["outreach_kit"],
+  { id: "citra", name: "Citra", role: "Penghubung Media & Kreator", room: "distribusi", color: "#ae3ec9", stage: "mofu", kinds: ["outreach_kit"],
     job: "Menyiapkan pitch ke media, podcast, bookstagrammer, dan BookTok creator, lalu menindaklanjutinya.",
     how: ["Menyusun daftar media dan creator yang relevan", "Menulis pitch dan press kit", "Menindaklanjuti dan mencatat jadwal interview"] },
-  { id: "wulan", name: "Wulan", role: "Community Host", room: "distribusi", color: "#f76707", stage: "mofu", kinds: ["community_kit"],
+  { id: "wulan", name: "Wulan", role: "Pengelola Komunitas", room: "distribusi", color: "#f76707", stage: "mofu", kinds: ["community_kit"],
     job: "Merancang reading circle, live Q&A, dan Meet the Author agar {pelanggan} merasa jadi bagian dari percakapan.",
     how: ["Merancang topik diskusi dari {isi}", "Mengundang komunitas yang relevan", "Merangkum diskusi menjadi konten"] },
-  { id: "reza", name: "Brham", role: "Ads & Insight Analyst", room: "distribusi", color: "#495057", stage: "bofu", kinds: ["ads_report"],
+  { id: "reza", name: "Brham", role: "Analis Iklan & Hasil", room: "distribusi", color: "#495057", stage: "bofu", kinds: ["ads_report"],
     job: "Membaca hasil konten dan iklan Meta/TikTok, lalu menyusun laporan mingguan dan rekomendasi.",
     how: ["Mengumpulkan hasil per posting lewat kode pelacak", "Membandingkan materi mana yang paling menghasilkan", "Melaporkan hasil dan rekomendasi tiap minggu"] },
 ];
 
 export const TWIN = {
   id: "twin", name: "AI Twin", role: "Wajah & suara {pemilik}", color: "#d99a00",
-  job: "Versi digital {pemilik} yang belajar dari satu sesi rekaman master: wajah, suara, intonasi, dan gaya bicara. Dipakai untuk insight dan kutipan harian; cerita personal tetap memakai rekaman asli.",
+  job: "Versi digital {pemilik} yang belajar dari satu video rekaman: wajah, suara, intonasi, dan gaya bicara. Dipakai untuk insight dan kutipan harian; cerita personal tetap memakai rekaman asli.",
   how: ["{Pemilik} merekam satu sesi master (±1 jam)", "AI mempelajari wajah, suara, dan gaya bicara", "Setiap video tetap menunggu persetujuan dan diberi label AI"],
 };
 
@@ -153,7 +153,7 @@ function liveStateRaw(m: Member | typeof TWIN, f: Facts): Live {
       return { status: "wait", text: "Menunggu naskah dari Sekar", progress: 0, metrics: [["0", "sedang dicek"], ["0", "menunggu persetujuan"], [n(it("rejected")), "dikembalikan"]] };
     }
     case "dimas": {
-      if (!f.avatarReady) return { status: "wait", text: "Menunggu rekaman master untuk melatih AI Twin", progress: 0, metrics: [[n(it("producing")), "dirender"], [n(it("ready")), "video siap"], ["9:16", "format"]] };
+      if (!f.avatarReady) return { status: "wait", text: "Menunggu satu video rekaman wajah & suara Anda", progress: 0, metrics: [[n(it("producing")), "dirender"], [n(it("ready")), "video siap"], ["9:16", "format"]] };
       if (running(["produce", "video_poll"]) || it("producing")) return { status: "work", text: `Merender ${n(Math.max(it("producing"), 1))} video`, progress: 55, metrics: [[n(it("producing")), "dirender"], [n(it("ready")), "video siap"], ["9:16", "format"]] };
       return { status: it("approved") ? "wait" : "done", text: it("approved") ? `${n(it("approved"))} naskah disetujui, siap diproduksi` : `${n(it("ready"))} video siap tayang`, progress: it("approved") ? 10 : 100, metrics: [[n(it("producing")), "dirender"], [n(it("ready")), "video siap"], ["9:16", "format"]] };
     }
@@ -181,7 +181,7 @@ function liveStateRaw(m: Member | typeof TWIN, f: Facts): Live {
     case "twin":
       return f.avatarReady
         ? { status: "done", text: "Siap dipakai untuk video harian", progress: 100, metrics: [["1", "sesi rekaman"], ["0", "syuting harian"], ["100%", "disetujui {pemilik}"]] }
-        : { status: "wait", text: "Menunggu satu sesi rekaman master", progress: 0, metrics: [["1", "sesi rekaman"], ["0", "syuting harian"], ["100%", "disetujui {pemilik}"]] };
+        : { status: "wait", text: "Menunggu satu video rekaman wajah & suara Anda", progress: 0, metrics: [["1", "sesi rekaman"], ["0", "syuting harian"], ["100%", "disetujui {pemilik}"]] };
     default: {
       const need: Record<string, string> = {
         reza: "Aktif setelah akun iklan Meta & TikTok terhubung",

@@ -96,7 +96,7 @@ export async function PersetujuanView({ ctx, searchParams }: { ctx: WorkspaceCtx
                 {i.format === "video_scenes" ? (
                   <details open>
                     <summary className="cursor-pointer text-sm font-medium text-[var(--ink-2)]">
-                      Naskah per scene{i.qc_score != null ? ` · skor cek ${Math.round(Number(i.qc_score))}` : ""}{i.source_mode === "naskah" ? " · naskah saja" : i.credit_estimate != null ? ` · ≈ ${i.credit_estimate} kredit render` : ""}
+                      Naskah per scene{i.qc_score != null ? `, nilai cek Tari ${Math.round(Number(i.qc_score))}/100` : ""}{i.source_mode === "naskah" ? ", naskah saja" : i.credit_estimate != null ? `, ≈ ${i.credit_estimate} kredit untuk dibuat jadi video` : ""}
                     </summary>
                     <div className="mt-2"><SceneRevise slug={slug} id={i.id} script={s} canAct={canDecide} /></div>
                   </details>

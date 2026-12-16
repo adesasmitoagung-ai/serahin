@@ -98,7 +98,7 @@ export function StudioWizard({ action, modes, goals, docs, photos, characters, c
         {/* 2. Sumber */}
         <section className={step === 1 ? "space-y-4" : "hidden"}>
           <div><div className="eyebrow">Langkah 2</div><h2 className="text-lg font-semibold">Siapkan bahannya</h2>
-            <p className="text-sm text-[var(--ink-3)]">Fakta hanya diambil dari Knowledge base Anda sendiri.</p></div>
+            <p className="text-sm text-[var(--ink-3)]">Fakta hanya diambil dari dokumen bisnis Anda sendiri.</p></div>
           <div className={v.mode === "foto" ? "space-y-2" : "hidden"}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <span className="text-sm font-medium">Pilih foto (1–10, urutan = urutan scene) · {v.photos.length} dipilih</span>
@@ -121,7 +121,7 @@ export function StudioWizard({ action, modes, goals, docs, photos, characters, c
             )}
           </div>
           <fieldset>
-            <legend className="text-sm font-medium">Dokumen Knowledge base (kosongkan = semua dokumen siap)</legend>
+            <legend className="text-sm font-medium">Dokumen yang dipakai (kosongkan = semua dokumen siap)</legend>
             <div className="mt-2 grid gap-1 sm:grid-cols-2">
               {docs.map((d) => (
                 <label key={d.id} className="flex items-center gap-2 text-sm">

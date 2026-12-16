@@ -14,7 +14,7 @@ export function SceneRevise({ slug, id, script, canAct }: { slug: string; id: st
         <li key={i} className="rounded-xl bg-[var(--ground)] p-3 text-sm">
           <div className="mb-1 flex flex-wrap items-center gap-2 text-xs text-[var(--ink-3)]">
             <b className="text-[var(--ink-2)]">Scene {i + 1}</b><span>{s.seconds} detik</span>
-            <span>{s.sources?.length ? `${s.sources.length} sumber KB` : "tanpa sumber KB"}</span>
+            <span>{s.sources?.length ? `${s.sources.length} fakta dari dokumen Anda` : "belum ada fakta dari dokumen"}</span>
           </div>
           <p className="text-xs text-[var(--ink-3)]">Visual: {s.visual}</p>
           <p className="mt-1">🎙 {s.voiceover}</p>

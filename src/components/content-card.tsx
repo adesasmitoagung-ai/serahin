@@ -5,6 +5,14 @@ export const FORMAT_LABEL: Record<string, string> = {
   video_avatar: "Video AI Twin", video_ai: "Video AI", video_scenes: "Video per scene", video_quote: "Video kutipan",
   carousel: "Carousel", image: "Gambar feed", story: "Stories",
 };
+
+/** Status konten dalam bahasa klien (bukan kode database). */
+export const STATUS_LABEL: Record<string, string> = {
+  idea: "Ide", scripting: "Sedang ditulis", qc: "Sedang dicek", pilih_angle: "Menunggu Anda pilih sudut cerita",
+  butuh_izin: "Butuh izin biaya", pending_approval: "Menunggu persetujuan Anda", approved: "Disetujui",
+  producing: "Sedang diproduksi", ready: "Siap tayang", scheduled: "Terjadwal", published: "Sudah tayang",
+  failed: "Gagal, bisa dibuat ulang", rejected: "Ditolak",
+};
 const PLATFORM: Record<string, string> = { tiktok: "TikTok", instagram: "Instagram", facebook: "Facebook", youtube: "YouTube" };
 
 export type Script = {
@@ -24,7 +32,7 @@ export function SceneList({ script }: { script: Script | null }) {
         <li key={i} className="rounded-xl bg-[var(--ground)] p-3 text-sm">
           <div className="mb-1 flex flex-wrap items-center gap-2 text-xs text-[var(--ink-3)]">
             <b className="text-[var(--ink-2)]">Scene {i + 1}</b><span>{s.seconds} detik</span>
-            <span>{s.sources?.length ? `${s.sources.length} sumber KB` : "tanpa sumber KB"}</span>
+            <span>{s.sources?.length ? `${s.sources.length} fakta dari dokumen Anda` : "belum ada fakta dari dokumen"}</span>
           </div>
           <p className="text-xs text-[var(--ink-3)]">Visual: {s.visual}</p>
           <p className="mt-1">🎙 {s.voiceover}</p>

@@ -1,3 +1,4 @@
+import { FilePicker } from "@/components/file-picker";
 import type { WorkspaceCtx } from "@/lib/workspace/context";
 import { BUSINESS_KINDS, BUSINESS_LABEL } from "@/lib/workspace/vocab";
 import { saveConfig, saveBranding } from "@/app/t/[slug]/actions";
@@ -26,7 +27,7 @@ export async function PengaturanView({ ctx, searchParams }: { ctx: WorkspaceCtx;
   const editable = ["owner", "admin"].includes(role);
   return (
     <>
-      <h1 className="page-title">Pengaturan</h1>
+      <header><h1 className="page-title">Pengaturan</h1><p className="page-lead">Atur tampilan kantor, foto pemilik, dan siapa saja dari tim Anda yang boleh ikut menyetujui konten.</p></header>
       {sp.ok && <p className="rounded-xl bg-green-50 p-3 text-sm text-green-800">Tersimpan.</p>}
       {sp.e && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{sp.e}</p>}
       <form action={saveBranding.bind(null, slug)} className="card space-y-5">
@@ -52,7 +53,7 @@ export async function PengaturanView({ ctx, searchParams }: { ctx: WorkspaceCtx;
             // eslint-disable-next-line @next/next/no-img-element
             ? <img src={branding.author_photo_url} alt={`Foto ${ctx.vocab.pemilik}`} className="h-16 w-16 rounded-full border-2 border-[var(--brand)] object-cover" />
             : <span className="grid h-16 w-16 place-items-center rounded-full bg-[var(--brand-soft)] text-xs text-[var(--ink-3)]">foto</span>}
-          <label className="label">Foto {ctx.vocab.pemilik} (JPG/PNG/WebP, maks 3 MB)<input type="file" name="author_photo" accept="image/jpeg,image/png,image/webp" disabled={!editable} className="mt-1 block text-sm" /></label>
+          <div className="min-w-64 flex-1"><span className="label mb-1">Foto {ctx.vocab.pemilik}</span><FilePicker name="author_photo" accept="image/jpeg,image/png,image/webp" disabled={!editable} compact label="Pilih foto" hint="JPG, PNG, atau WebP, maks 3 MB" /></div>
         </div>
         {editable && <button className="btn">Simpan tampilan</button>}
       </form>

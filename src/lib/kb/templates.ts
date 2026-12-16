@@ -8,7 +8,7 @@ export const KB_KIND_LABEL: Record<KbKind, string> = {
   product: "Info produk",
   claims: "Bukti klaim",
   creative: "Gaya kreatif",
-  playbook: "Playbook konten",
+  playbook: "Konten yang pernah berhasil",
   book: "Naskah buku",
   bio: "Bio / profil",
   faq: "FAQ",
@@ -18,7 +18,7 @@ export const KB_KIND_LABEL: Record<KbKind, string> = {
 export const KB_CORE: { kind: KbKind; title: string; why: string; include: string[] }[] = [
   {
     kind: "product", title: "Info produk",
-    why: "Sumber utama fakta tentang produk. Tanpa ini Studio tidak bisa memproduksi video.",
+    why: "Sumber utama fakta tentang produk. Tanpa ini tim belum bisa membuat video.",
     include: ["Nama, varian, ukuran, harga resmi", "Manfaat dan cara pakai", "Komposisi/bahan/spesifikasi", "Link toko atau halaman produk"],
   },
   {
@@ -32,9 +32,9 @@ export const KB_CORE: { kind: KbKind; title: string; why: string; include: strin
     include: ["Target audiens dan masalah mereka", "Nada bicara dan kata khas brand", "Warna, suasana, contoh konten yang disukai"],
   },
   {
-    kind: "playbook", title: "Playbook konten",
+    kind: "playbook", title: "Konten yang pernah berhasil",
     why: "Pola konten yang sudah terbukti untuk brand Anda.",
-    include: ["Hook dan angle yang pernah berhasil", "Pertanyaan/keberatan pembeli yang sering muncul", "CTA yang dipakai"],
+    include: ["Kalimat pembuka dan sudut cerita yang pernah laris", "Pertanyaan/keberatan pembeli yang sering muncul", "Ajakan beli yang biasa dipakai"],
   },
 ];
 
