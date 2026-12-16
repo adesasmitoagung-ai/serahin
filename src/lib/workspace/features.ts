@@ -74,12 +74,12 @@ export const FEATURES: Feature[] = [
  */
 export type StudioMode = { key: string; id: string; label: string; hint: string; stage: Stage; ready: boolean };
 export const STUDIO_MODES: StudioMode[] = [
-  { key: "studio.produk", id: "produk", label: "Dari info produk", hint: "Naskah per scene dari dokumen bisnis, dirender jadi video (gambar AI + suara)", stage: "aktif", ready: true },
-  { key: "studio.naskah", id: "naskah", label: "Naskah saja", hint: "Naskah per scene tanpa render, untuk direkam sendiri", stage: "aktif", ready: true },
+  { key: "studio.produk", id: "produk", label: "Dari info produk", hint: "Naskah per scene dari dokumen bisnis, dibuat jadi video (gambar AI + suara)", stage: "aktif", ready: true },
+  { key: "studio.naskah", id: "naskah", label: "Naskah saja", hint: "Naskah per scene untuk Anda rekam sendiri", stage: "aktif", ready: true },
   { key: "studio.foto", id: "foto", label: "Dari foto yang diunggah", hint: "Foto asli dari Perpustakaan aset dijadikan video bergerak + suara narator, tanpa gambar AI", stage: "segera", ready: true },
-  { key: "studio.model", id: "model", label: "Model AI", hint: "Model atau karakter buatan AI yang membawakan produk", stage: "segera", ready: false },
-  { key: "studio.remake", id: "remake", label: "Remake video referensi", hint: "Tiru struktur video viral, ganti karakter dan produk", stage: "segera", ready: false },
-  { key: "studio.gabungan", id: "gabungan", label: "Gabungan", hint: "Struktur dari video referensi, fakta dari Knowledge base", stage: "segera", ready: false },
+  { key: "studio.model", id: "model", label: "Video dibawakan model AI", hint: "Model AI Anda tampil di video dan memperagakan produk", stage: "segera", ready: false },
+  { key: "studio.remake", id: "remake", label: "Remake video referensi", hint: "Pakai alur video yang sedang ramai, dengan produk dan karakter Anda sendiri", stage: "segera", ready: false },
+  { key: "studio.gabungan", id: "gabungan", label: "Gabungan referensi + produk", hint: "Alur dari video contoh, isi dan fakta dari dokumen bisnis Anda", stage: "segera", ready: false },
   { key: "studio.footage", id: "footage", label: "Dari footage sendiri", hint: "Rekaman asli Anda dipotong otomatis + suara", stage: "mati", ready: false },
   { key: "studio.premium", id: "premium", label: "Klip AI sinematik (premium)", hint: "Klip video AI per scene, kredit lebih besar", stage: "mati", ready: false },
 ];

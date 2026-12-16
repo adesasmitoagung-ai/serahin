@@ -124,7 +124,7 @@ export async function Etalase({ ctx }: { ctx: WorkspaceCtx }) {
       gets: ["Naskah per scene yang sudah dicek Aturan klaim", "Gambar tiap scene + suara narator", "Caption siap pakai per platform"],
       cost: `±${PER_SCENE.produk} kredit per scene (30 detik ≈ ${PER_SCENE.produk * 4} kredit)`, team: ["arif", "sekar", "tari", "dimas"],
       href: `${base}/produksi/buat?mode=produk`, cta: "Buat video jualan", own: !!produk,
-      visual: <PhoneFrame src={produk?.src} alt="Scene pertama video jualan Anda" caption={produk?.hook ?? "Hook 2 detik pertama"} />,
+      visual: <PhoneFrame src={produk?.src} alt="Scene pertama video jualan Anda" caption={produk?.hook ?? "Kalimat pembuka 2 detik pertama"} />,
     },
     {
       id: "foto", title: "Video dari foto produk Anda", icon: Images, state: mode("foto"),
@@ -166,7 +166,7 @@ export async function Etalase({ ctx }: { ctx: WorkspaceCtx }) {
       id: "naskah", title: "Naskah saja, rekam sendiri", icon: FileText, state: mode("naskah"),
       promise: "Naskah per scene lengkap dengan teks layar dan caption, untuk Anda rekam sendiri dengan HP.",
       gets: ["Naskah per scene dengan detik", "Teks layar + caption per platform", "Dicek Aturan klaim sebelum dipakai"],
-      cost: "Hanya kredit teks, tanpa biaya render", team: ["arif", "sekar", "tari"],
+      cost: "Hanya kredit teks, kredit video tidak terpakai", team: ["arif", "sekar", "tari"],
       href: `${base}/produksi/buat?mode=naskah`, cta: "Buat naskah", own: scriptLines.length > 0,
       visual: <ScriptSheet lines={scriptLines} />,
     },

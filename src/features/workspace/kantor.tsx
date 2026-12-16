@@ -232,10 +232,10 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
 
       {/* Ringkasan hari ini: empat angka, masing-masing dengan arti singkat. */}
       <section aria-label="Ringkasan hari ini" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <Stat icon={<Send aria-hidden className="h-4 w-4" />} v={target ? `${readyToday}/${target}` : readyToday} l="siap tayang hari ini" hint={target ? `Target harian ${target} konten` : "Konten yang lolos cek hari ini"} />
-        <Stat icon={<CircleCheckBig aria-hidden className="h-4 w-4" />} v={pendingCount} l="menunggu persetujuan" hint={pendingCount ? "Klik untuk meninjau" : "Tidak ada yang menunggu"} href={`${base}/approval`} hot={pendingCount > 0} />
-        <Stat icon={<Lightbulb aria-hidden className="h-4 w-4" />} v={ideasToday.count ?? 0} l="ide konten baru" hint="Dari dokumen, tren, dan chat pelanggan" />
-        <Stat icon={<ListChecks aria-hidden className="h-4 w-4" />} v={doneToday.count ?? 0} l="tugas tim selesai" hint="Sejak pukul 00.00 WIB" />
+        <Stat icon={<Send aria-hidden className="h-4 w-4" />} v={target ? `${readyToday}/${target}` : readyToday} l="Siap tayang hari ini" hint={target ? `Target harian ${target} konten` : "Konten yang lolos cek hari ini"} />
+        <Stat icon={<CircleCheckBig aria-hidden className="h-4 w-4" />} v={pendingCount} l="Menunggu persetujuan" hint={pendingCount ? "Klik untuk meninjau" : "Tidak ada yang menunggu"} href={`${base}/approval`} hot={pendingCount > 0} />
+        <Stat icon={<Lightbulb aria-hidden className="h-4 w-4" />} v={ideasToday.count ?? 0} l="Ide konten baru" hint="Dari dokumen, tren, dan chat pelanggan" />
+        <Stat icon={<ListChecks aria-hidden className="h-4 w-4" />} v={doneToday.count ?? 0} l="Tugas tim selesai" hint="Sejak pukul 00.00 WIB" />
       </section>
 
       {/* Yang perlu dilakukan klien: satu daftar, satu tombol per tindakan. */}
