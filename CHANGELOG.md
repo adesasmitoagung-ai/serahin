@@ -5,6 +5,11 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- **Lolos otomatis** (migrasi `20261216000036`): di Ruang Video owner/admin memilih ambang skor cek Tari (Mati, 80+,
+  90+, 95+). Video Studio yang lolos cek dengan skor setinggi itu langsung disetujui dan diproduksi tanpa klik; video yang
+  perlu izin biaya tetap menunggu. Persetujuan otomatis tercatat di riwayat (`Lolos otomatis: skor …`) dan kartunya
+  berlabel "Lolos otomatis". RPC `set_auto_approve` (owner/admin), fungsi worker `app.studio_auto_approve` (hanya
+  tenant yang di-scope); pengaman persetujuan tetap menolak klien dan worker yang mencoba menyetujui langsung.
 - **Revisi per scene** (migrasi `20261215000033`): di video yang menunggu keputusan (Ruang Video dan Persetujuan), tiap
   scene punya "Revisi scene ini saja". Catatan dikirim ke Sekar; worker hanya mengganti scene itu (scene lain, hook, dan
   caption dipertahankan persis, kecuali hook bila scene 1 yang direvisi), lalu Tari mengecek ulang. RPC

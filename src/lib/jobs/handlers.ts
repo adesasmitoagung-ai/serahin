@@ -241,7 +241,18 @@ const qc: Handler = async (tx, job) => {
     const estimate = creditEstimate(item.source_mode, Number(item.studio?.duration ?? 30));
     const status = estimate > cap ? "butuh_izin" : "pending_approval";
     await tx`update public.content_items set qc = ${tx.json(verdict as never)}, qc_score = ${score}, credit_estimate = ${estimate}, status = ${status} where id = ${id}`;
-    return { ...verdict, estimate, status };
+    // Lolos otomatis: bila tenant menyalakan ambang skor dan video ini memenuhinya, langsung disetujui
+    // (fungsi database mengecek ambang, status, dan tenant; worker tidak bisa menyetujui sendiri).
+    let autoApproved = false;
+    if (status === "pending_approval") {
+      try {
+        const [row] = await tx.savepoint((sp) => sp`select app.studio_auto_approve(${id}) as ok`);
+        autoApproved = Boolean(row?.ok);
+      } catch {
+        // Migrasi lolos otomatis belum diterapkan: biarkan menunggu keputusan.
+      }
+    }
+    return { ...verdict, estimate, status: autoApproved ? "approved" : status, auto_approved: autoApproved };
   }
   await tx`update public.content_items set qc = ${tx.json(verdict as never)}, qc_score = ${score}, status = 'pending_approval' where id = ${id}`;
   // Visual formats are rendered now, so the approver decides on the finished image, not only text.
