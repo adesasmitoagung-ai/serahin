@@ -5,6 +5,14 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- **Angle konten khusus buku** (tanpa migrasi): langkah 4 Racik Video berganti nama dari "Resep konten" menjadi
+  "Angle konten" dan punya pilihan **Produk yang dijual: Barang / Buku** (pilihan terakhir diingat per workspace di
+  browser). Untuk Buku: 8 angle (kutipan, masalah → bab, satu bab dalam 30 detik, mitos vs fakta, langsung praktik,
+  buku ini untuk kamu kalau…, intip isi buku, cerita di balik buku), hook "Kutipan", dan pola potongan khusus buku.
+  Barang tetap memakai daftar lama. Arahan ke Arif/Sekar menegaskan buku dijual lewat isinya; kutipan tetap hanya dari
+  knowledge base (dicek Tari). Panel samping menjadi "Ringkasan video Anda"; tombol akhir "minta 3 ide judul".
+  Nama pilihan "Barang" bisa diganti per tenant lewat `tenant_config.branding.product_label` (mis. "Karangan bunga";
+  nama ini juga diteruskan ke Arif/Sekar), dan tenant berjenis bisnis buku otomatis mulai dari pilihan Buku.
 - **Status Instagram di Beranda** (tanpa migrasi): kartu "Instagram tayang otomatis" kini tampil di Beranda dashboard
   klien untuk semua peran, dengan status Belum aktif / Belum terhubung / Terhubung / Izin habis dan tombol ke Kalender
   konten → Jadwal tayang. Super-admin juga melihat tautan ke Pusat Kendali → Integrasi selama App ID/Secret belum diisi.
