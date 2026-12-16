@@ -124,7 +124,7 @@ export async function Etalase({ ctx }: { ctx: WorkspaceCtx }) {
       gets: ["Naskah per scene yang sudah dicek Aturan klaim", "Gambar tiap scene + suara narator", "Caption siap pakai per platform"],
       cost: `±${PER_SCENE.produk} kredit per scene (30 detik ≈ ${PER_SCENE.produk * 4} kredit)`, team: ["arif", "sekar", "tari", "dimas"],
       href: `${base}/produksi/buat?mode=produk`, cta: "Buat video jualan", own: !!produk,
-      visual: <PhoneFrame src={produk?.src} alt="Scene pertama video jualan Anda" caption={produk?.hook ?? "Kalimat pembuka 2 detik pertama"} />,
+      visual: <PhoneFrame src={produk?.src} alt="Scene pertama video jualan Anda" caption={produk?.hook ?? "Hook 2 detik pertama"} />,
     },
     {
       id: "foto", title: "Video dari foto produk Anda", icon: Images, state: mode("foto"),

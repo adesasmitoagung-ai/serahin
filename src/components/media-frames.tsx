@@ -64,7 +64,7 @@ export function FaceGrid({ srcs }: { srcs: (string | null)[] }) {
 
 /** Lembar naskah: baris scene dengan detik, untuk fitur Naskah saja. */
 export function ScriptSheet({ lines }: { lines: string[] }) {
-  const rows = lines.length ? lines.slice(0, 4) : ["Kalimat pembuka", "Masalah pembeli", "Solusi dari produk", "Ajakan pesan"];
+  const rows = lines.length ? lines.slice(0, 4) : ["Hook", "Masalah pembeli", "Solusi dari produk", "Ajakan pesan"];
   return (
     <div className="w-full rounded-xl border border-[var(--brand-line)] bg-white p-3 shadow-sm">
       <div className="text-xs font-semibold text-[var(--ink-3)]">Naskah 30 detik</div>

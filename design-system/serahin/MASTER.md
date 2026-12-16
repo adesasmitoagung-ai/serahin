@@ -39,8 +39,8 @@ isi 14–15, keterangan 12. Minimum 12px. Tanpa huruf kapital semua dan tanpa tr
 
 ## Bahasa (dari `.claude/product-marketing.md` + skill copywriting)
 Sapaan "Anda", kalimat pendek, kata kerja aktif, karyawan disebut nama + perannya dalam bahasa Indonesia
-("Sekar, Penulis Naskah"). Dilarang di UI klien: knowledge base, tenant, render, QC, angle, hook, niche, scheduler,
-UTM, master, pipeline. CTA menyebut hasilnya ("Minta tim menyusun rencana", bukan "Submit"). Tidak ada klaim,
+("Sekar, Penulis Naskah"). Dilarang di UI klien: knowledge base, tenant, render, QC, angle, niche, scheduler,
+UTM, master, pipeline. Istilah konten yang populer tetap dipakai: hook, caption, scene (keputusan Pak Ade, 16 Des 2026). CTA menyebut hasilnya ("Minta tim menyusun rencana", bukan "Submit"). Tidak ada klaim,
 testimoni, atau angka karangan. Tidak pernah rupiah atau biaya provider; hanya kredit.
 
 ## Checklist sebelum PR (ui-ux-pro-max)

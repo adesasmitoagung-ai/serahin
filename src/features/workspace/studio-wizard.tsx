@@ -188,7 +188,7 @@ export function StudioWizard({ action, modes, goals, docs, photos, characters, c
             </div>
           </fieldset>
           <fieldset>
-            <legend className="text-sm font-medium">Gaya kalimat pembuka (3 detik pertama)</legend>
+            <legend className="text-sm font-medium">Tipe hook (3 detik pertama)</legend>
             <div className="mt-2 grid gap-2 sm:grid-cols-3">
               {HOOKS.map((h, i) => (
                 <label key={h.id} className={`${card} cursor-pointer`}>
@@ -245,7 +245,7 @@ export function StudioWizard({ action, modes, goals, docs, photos, characters, c
           <dt className="text-[var(--ink-3)]">Narator</dt><dd>{v.character ? label(characters, v.character) : "Tanpa karakter khusus"}</dd>
           <dt className="text-[var(--ink-3)]">Gaya</dt><dd>{label(TONES, v.tone)}</dd>
           <dt className="text-[var(--ink-3)]">Strategi</dt><dd>{label(STRATEGIES, v.strategy)}</dd>
-          <dt className="text-[var(--ink-3)]">Kalimat pembuka</dt><dd>{label(HOOKS, v.hook)}</dd>
+          <dt className="text-[var(--ink-3)]">Hook</dt><dd>{label(HOOKS, v.hook)}</dd>
           <dt className="text-[var(--ink-3)]">Pola</dt><dd>{label(PATTERNS, v.pattern)}</dd>
           <dt className="text-[var(--ink-3)]">CTA</dt><dd>{v.cta || "Dibuat agent"}</dd>
           <dt className="text-[var(--ink-3)]">Naskah</dt><dd>Dibuat agent dari KB</dd>

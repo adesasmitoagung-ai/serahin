@@ -56,7 +56,7 @@ export async function RisetView({ ctx }: { ctx: WorkspaceCtx }) {
         <form action={submitViral.bind(null, slug)} className="card space-y-2">
           <h2 className="font-semibold">Dari video yang Anda temukan <span className="font-normal text-[var(--ink-3)]">({by("viral")})</span></h2>
           <p className="text-sm text-[var(--ink-2)]">Lihat video bagus di TikTok atau Reels? Tempel di sini. Bima mengambil polanya, tidak menyalin videonya.</p>
-          <textarea name="notes" required rows={6} className="input" placeholder={"Link video, kalimat pembuka, dan ringkasan isinya.\nSatu video per paragraf."} />
+          <textarea name="notes" required rows={6} className="input" placeholder={"Link video, hook-nya, dan ringkasan isinya.\nSatu video per paragraf."} />
           <button className="btn">Ambil pola videonya</button>
         </form>
         <form action={submitConversation.bind(null, slug)} className="card space-y-2">

@@ -34,7 +34,7 @@ export const KB_CORE: { kind: KbKind; title: string; why: string; include: strin
   {
     kind: "playbook", title: "Konten yang pernah berhasil",
     why: "Pola konten yang sudah terbukti untuk brand Anda.",
-    include: ["Kalimat pembuka dan sudut cerita yang pernah laris", "Pertanyaan/keberatan pembeli yang sering muncul", "Ajakan beli yang biasa dipakai"],
+    include: ["Hook dan sudut cerita yang pernah laris", "Pertanyaan/keberatan pembeli yang sering muncul", "Ajakan beli yang biasa dipakai"],
   },
 ];
 
