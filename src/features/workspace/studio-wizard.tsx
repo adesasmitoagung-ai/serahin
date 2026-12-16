@@ -33,7 +33,8 @@ export function StudioWizard({ action, modes, goals, docs, photos, characters, c
 }) {
   const [state, formAction, pending] = useActionState(action, { ok: false });
   const firstOn = modes.find((m) => m.on && m.id === initialMode)?.id ?? modes.find((m) => m.on)?.id ?? "";
-  const [step, setStep] = useState(0);
+  // Datang dari etalase dengan jenis yang sudah dipilih: langsung ke langkah Bahan.
+  const [step, setStep] = useState(initialMode && firstOn === initialMode ? 1 : 0);
   const [v, setV] = useState({
     mode: firstOn, goal: goals[0]?.id ?? "", duration: 30, platforms: ["tiktok", "instagram"], character: "",
     photos: [] as string[], docs: [] as string[], strategy: STRATEGIES[0].id, hook: HOOKS[0].id, pattern: PATTERNS[0].id, tone: TONES[0].id, cta: "",
@@ -75,7 +76,7 @@ export function StudioWizard({ action, modes, goals, docs, photos, characters, c
             {modes.map((m) => (
               <label key={m.id} className={`${card} flex flex-col gap-1 ${m.on ? "cursor-pointer" : "opacity-50"}`}>
                 <input type="radio" name="mode" value={m.id} defaultChecked={m.id === firstOn} disabled={!m.on} className="sr-only" />
-                <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--brand)]">{m.agents}</span>
+                <span className="text-xs font-semibold text-[var(--brand)]">{m.agents}</span>
                 <span className="font-semibold">{m.label}{m.soon && <span className="badge ml-2">Segera</span>}</span>
                 <span className="text-xs text-[var(--ink-3)]">{m.blockedWhy ?? m.hint}</span>
               </label>
@@ -97,7 +98,7 @@ export function StudioWizard({ action, modes, goals, docs, photos, characters, c
         {/* 2. Sumber */}
         <section className={step === 1 ? "space-y-4" : "hidden"}>
           <div><div className="eyebrow">Langkah 2</div><h2 className="text-lg font-semibold">Siapkan bahannya</h2>
-            <p className="text-sm text-[var(--ink-3)]">Fakta hanya diambil dari Knowledge base Anda sendiri.</p></div>
+            <p className="text-sm text-[var(--ink-3)]">Fakta hanya diambil dari dokumen bisnis Anda sendiri.</p></div>
           <div className={v.mode === "foto" ? "space-y-2" : "hidden"}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <span className="text-sm font-medium">Pilih foto (1–10, urutan = urutan scene) · {v.photos.length} dipilih</span>
@@ -112,15 +113,15 @@ export function StudioWizard({ action, modes, goals, docs, photos, characters, c
                       // eslint-disable-next-line @next/next/no-img-element
                       ? <img src={p.view} alt={p.title} className="aspect-[3/4] w-full rounded-md object-cover" loading="lazy" />
                       : <div className="aspect-[3/4] w-full rounded-md bg-[var(--ground)]" />}
-                    <span className="mt-1 block truncate text-[11px]">{p.title}</span>
-                    <span className="block text-[10px] text-[var(--ink-3)]">{p.kindLabel}</span>
+                    <span className="mt-1 block truncate text-xs">{p.title}</span>
+                    <span className="block text-xs text-[var(--ink-3)]">{p.kindLabel}</span>
                   </label>
                 ))}
               </div>
             )}
           </div>
           <fieldset>
-            <legend className="text-sm font-medium">Dokumen Knowledge base (kosongkan = semua dokumen siap)</legend>
+            <legend className="text-sm font-medium">Dokumen yang dipakai (kosongkan = semua dokumen siap)</legend>
             <div className="mt-2 grid gap-1 sm:grid-cols-2">
               {docs.map((d) => (
                 <label key={d.id} className="flex items-center gap-2 text-sm">

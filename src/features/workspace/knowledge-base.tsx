@@ -1,3 +1,4 @@
+import { FilePicker } from "@/components/file-picker";
 import type { WorkspaceCtx } from "@/lib/workspace/context";
 import { uploadKb } from "@/app/t/[slug]/actions";
 import { addKbText, addProductInfo, deleteKbDocument, retryKbDocument } from "@/app/t/[slug]/kb-actions";
@@ -31,22 +32,28 @@ export async function KnowledgeBaseView({ ctx, searchParams }: { ctx: WorkspaceC
 
   return (
     <>
-      <div>
-        <h1 className="text-xl font-semibold">Knowledge base</h1>
-        <p className="text-sm text-neutral-600">
-          Bahan yang dipakai tim AI untuk menulis naskah dan video. Isinya hanya bisa dibaca workspace ini, tidak dibagikan ke klien lain.
+      <header>
+        <p className="eyebrow">Info bisnis & dokumen</p>
+        <h1 className="page-title mt-1">Bahan yang dipelajari tim AI Anda</h1>
+        <p className="page-lead">
+          Setiap fakta di naskah, caption, dan balasan WhatsApp diambil dari halaman ini. Makin lengkap isinya, makin tepat tulisannya.
+          Dokumen hanya dibaca tim Anda sendiri, tidak pernah dipakai untuk bisnis lain.
         </p>
-      </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <span className="chip">{list.length} dokumen tersimpan</span>
+          <span className="chip">{KB_CORE.filter((c) => count(c.kind) > 0).length} dari {KB_CORE.length} dokumen inti terisi</span>
+        </div>
+      </header>
 
       {!hasProduct && (
         <div className="card border-amber-300 bg-amber-50 text-sm text-amber-900">
-          Belum ada <b>Info produk</b>. Tanpa info produk, Studio Video belum bisa memproduksi. Cara tercepat: isi form di bawah (cukup 2 menit).
+          <b>Mulai dari sini:</b> isi Info produk di bawah (sekitar 2 menit). Setelah itu tim bisa langsung membuat video dan naskah untuk produk Anda.
         </div>
       )}
 
       <section className="card">
-        <h2 className="font-semibold">Info produk cepat</h2>
-        <p className="text-sm text-neutral-600">Isi nama dan 3–5 fakta yang benar tentang produk. Tim AI hanya memakai fakta yang Anda tulis.</p>
+        <h2 className="section-title">Info produk cepat</h2>
+        <p className="text-sm text-[var(--ink-2)]">Tulis nama produk dan 3–5 fakta yang benar, misalnya ukuran, bahan, harga, cara pakai. Tim AI tidak menambah fakta di luar yang Anda tulis.</p>
         <ActionForm action={addProductInfo.bind(null, slug)} submit="Simpan info produk" className="mt-3 space-y-2">
           <input name="name" required maxLength={160} placeholder="Nama produk (wajib)" className="input" />
           <input name="link" type="url" maxLength={500} placeholder="Link toko / halaman produk (opsional)" className="input" />
@@ -58,24 +65,27 @@ export async function KnowledgeBaseView({ ctx, searchParams }: { ctx: WorkspaceC
       </section>
 
       <section className="space-y-3">
-        <h2 className="font-semibold">4 dokumen inti</h2>
+        <div>
+          <h2 className="section-title">4 dokumen inti</h2>
+          <p className="text-sm text-[var(--ink-2)]">Unggah file yang sudah ada, atau ketik langsung. Format PDF, DOCX, TXT, atau MD.</p>
+        </div>
         <div className="grid gap-3 md:grid-cols-2">
           {KB_CORE.map((c) => (
             <div key={c.kind} className="card space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="font-medium">{c.title}</h3>
-                <span className="badge">{count(c.kind) ? `${count(c.kind)} dokumen` : "belum ada"}</span>
+                <h3 className="font-semibold">{c.title}</h3>
+                {count(c.kind) ? <span className="badge">{count(c.kind)} dokumen</span> : <span className="chip">Belum diisi</span>}
               </div>
-              <p className="text-sm text-neutral-600">{c.why}</p>
-              <ul className="list-disc pl-5 text-xs text-neutral-500">{c.include.map((x) => <li key={x}>{x}</li>)}</ul>
-              <form action={upload} className="flex flex-wrap items-center gap-2">
+              <p className="text-sm text-[var(--ink-2)]">{c.why}</p>
+              <ul className="list-disc pl-5 text-xs text-[var(--ink-3)]">{c.include.map((x) => <li key={x}>{x}</li>)}</ul>
+              <form action={upload} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                 <input type="hidden" name="_base" value={base} />
                 <input type="hidden" name="kind" value={c.kind} />
-                <input type="file" name="file" accept=".pdf,.docx,.txt,.md" required className="text-xs" />
-                <button className="btn">Upload</button>
+                <FilePicker name="file" accept=".pdf,.docx,.txt,.md" required compact label={`Pilih file ${c.title.toLowerCase()}`} hint="PDF, DOCX, TXT, atau MD" />
+                <button className="btn">Unggah</button>
               </form>
               <details>
-                <summary className="cursor-pointer text-sm text-neutral-600">atau tulis langsung</summary>
+                <summary className="cursor-pointer text-sm font-medium text-[var(--brand)]">Tidak punya file? Ketik langsung</summary>
                 <ActionForm action={addKbText.bind(null, slug)} submit="Simpan" className="mt-2 space-y-2">
                   <input type="hidden" name="kind" value={c.kind} />
                   <input name="title" maxLength={200} placeholder={`Judul (opsional), mis. ${c.title}`} className="input" />
@@ -89,21 +99,21 @@ export async function KnowledgeBaseView({ ctx, searchParams }: { ctx: WorkspaceC
 
       <form action={upload} className="card space-y-3">
         <input type="hidden" name="_base" value={base} />
-        <h2 className="font-semibold">Dokumen lain</h2>
-        <p className="text-sm text-neutral-600">Naskah buku, bio/profil, FAQ, atau dokumen pendukung lain (PDF, DOCX, TXT, MD).</p>
-        <input type="file" name="file" accept=".pdf,.docx,.txt,.md" required className="text-sm" />
-        <select name="kind" className="input max-w-xs">
+        <h2 className="section-title">Dokumen lain</h2>
+        <p className="text-sm text-[var(--ink-2)]">FAQ pelanggan, profil bisnis, naskah buku, atau dokumen pendukung lain.</p>
+        <FilePicker name="file" accept=".pdf,.docx,.txt,.md" required hint="PDF, DOCX, TXT, atau MD" />
+        <label className="label">Jenis dokumen<select name="kind" className="input max-w-xs">
           {(["book", "bio", "faq", "other"] as KbKind[]).map((k) => <option key={k} value={k}>{KB_KIND_LABEL[k]}</option>)}
-        </select>
-        <button className="btn">Upload & proses</button>
+        </select></label>
+        <button className="btn">Unggah dokumen</button>
         {e && <p className="text-sm text-red-600">{e}</p>}
       </form>
 
       <section className="card">
-        <h2 className="mb-2 font-semibold">Semua dokumen</h2>
-        {list.length === 0 ? <p className="text-sm text-neutral-500">Belum ada dokumen.</p> : (
+        <h2 className="section-title mb-2">Semua dokumen</h2>
+        {list.length === 0 ? <p className="text-sm text-[var(--ink-3)]">Belum ada dokumen. Mulai dari Info produk cepat di atas.</p> : (
           <table className="w-full text-sm">
-            <thead className="text-left text-xs text-neutral-500"><tr><th>Dokumen</th><th>Jenis</th><th>Status</th><th>Potongan</th><th></th></tr></thead>
+            <thead className="text-left text-xs text-[var(--ink-3)]"><tr><th className="py-2">Dokumen</th><th>Jenis</th><th>Status</th><th><span title="Jumlah bagian yang sudah dipelajari tim">Bagian dipelajari</span></th><th></th></tr></thead>
             <tbody>
               {list.map((d) => {
                 const stuck = isStuck(d);

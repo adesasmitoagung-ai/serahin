@@ -5,6 +5,21 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- Audit tampilan klien (lanjutan): Beranda disederhanakan (satu jalur produksi, konten menunggu persetujuan tampil dengan gambarnya, ringkasan 4 angka); istilah teknis diganti bahasa awam (jabatan karyawan dalam bahasa Indonesia, "dokumen bisnis" bukan "knowledge base", status konten tidak lagi berupa kode); halaman Info bisnis, Rencana, dan Riset ditulis ulang; kotak unggah baru menggantikan "Choose File"; panduan desain tetap di `design-system/serahin/MASTER.md`.
+- **Tampilan dashboard klien dirombak supaya fitur terlihat dan layak jual** (tanpa migrasi):
+  - **Etalase "Buat konten"** (`/produksi/buat`): lima fitur (video jualan dari info produk, video dari foto, gambar
+    dari referensi, model AI wajah, naskah saja) tampil sebagai kartu dengan contoh visual dari bahan/hasil tenant
+    sendiri (atau ilustrasi berlabel jelas), apa yang didapat, perkiraan kredit, tim yang mengerjakan, dan satu tombol.
+    Remake dan Gabungan tampil di "Segera hadir". Memilih kartu langsung membuka langkah Bahan di wizard.
+  - **Gambar konten tampil di mana-mana**: video per scene yang belum disusun kini menampilkan gambar scene di layar
+    9:16 + deret scene (Persetujuan), papan cerita per scene (Hasil produksi), dan gambar kecil di kartu "Menunggu
+    persetujuan" Beranda. Sebelumnya hanya kotak teks.
+  - **Beranda**: deret "Yang bisa dibuat tim Anda" dengan satu klik ke tiap fitur.
+  - **Fondasi tampilan**: font Plus Jakarta Sans (sesuai draft), ikon garis Lucide di menu dan tombol, abu-abu teks
+    lebih gelap (kontras 5,9:1), tidak ada teks di bawah 12px, label menu tanpa huruf kapital semua, tombol "Buat
+    konten", gaya judul halaman seragam. Perpustakaan aset menampilkan koleksi lebih dulu.
+  - **Pratinjau lokal** `scripts/preview/` (Postgres + PostgREST + gateway kecil, tenant fiktif) dan aturan baru di
+    `AGENTS.md`: tampilan wajib difoto dan dicek sendiri sebelum PR.
 - **Revisi per scene** (migrasi `20261215000033`): di video yang menunggu keputusan (Ruang Video dan Persetujuan), tiap
   scene punya "Revisi scene ini saja". Catatan dikirim ke Sekar; worker hanya mengganti scene itu (scene lain, hook, dan
   caption dipertahankan persis, kecuali hook bila scene 1 yang direvisi), lalu Tari mengecek ulang. RPC

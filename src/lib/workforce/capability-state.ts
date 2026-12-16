@@ -24,12 +24,12 @@ export type TenantCapabilityFacts = {
 export type CapabilityVM = Capability & { state: CapabilityState; hint?: string; hintRoute?: string };
 
 const NEED: Record<CapabilityNeed, { ok: (f: TenantCapabilityFacts) => boolean; hint: string; route?: string }> = {
-  kb: { ok: (f) => f.kbDocs > 0, hint: "Unggah dokumen ke knowledge base dulu", route: "kb" },
+  kb: { ok: (f) => f.kbDocs > 0, hint: "Unggah dokumen bisnis dulu", route: "kb" },
   research: { ok: (f) => f.researchEnabled, hint: "Riset otomatis belum diaktifkan tim serahin" },
   contacts: { ok: (f) => f.contacts > 0, hint: "Tambahkan calon pembeli atau chat pertama", route: "leads" },
   signals: { ok: (f) => f.signals > 0, hint: "Butuh topik dari tim riset (Laras, Bima, Nadia)", route: "riset" },
   approved: { ok: (f) => f.approved > 0, hint: "Butuh naskah yang sudah Anda setujui", route: "approval" },
-  avatar: { ok: (f) => f.avatarReady, hint: "Butuh rekaman master untuk AI Twin", route: "pengaturan" },
+  avatar: { ok: (f) => f.avatarReady, hint: "Butuh satu video rekaman wajah & suara Anda", route: "pengaturan" },
   channels: { ok: (f) => f.channels > 0, hint: "Hubungkan akun Instagram di halaman Jadwal", route: "jadwal" },
 };
 

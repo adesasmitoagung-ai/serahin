@@ -5,6 +5,14 @@ export const FORMAT_LABEL: Record<string, string> = {
   video_avatar: "Video AI Twin", video_ai: "Video AI", video_scenes: "Video per scene", video_quote: "Video kutipan",
   carousel: "Carousel", image: "Gambar feed", story: "Stories",
 };
+
+/** Status konten dalam bahasa klien (bukan kode database). */
+export const STATUS_LABEL: Record<string, string> = {
+  idea: "Ide", scripting: "Sedang ditulis", qc: "Sedang dicek", pilih_angle: "Menunggu Anda pilih sudut cerita",
+  butuh_izin: "Butuh izin biaya", pending_approval: "Menunggu persetujuan Anda", approved: "Disetujui",
+  producing: "Sedang diproduksi", ready: "Siap tayang", scheduled: "Terjadwal", published: "Sudah tayang",
+  failed: "Gagal, bisa dibuat ulang", rejected: "Ditolak",
+};
 const PLATFORM: Record<string, string> = { tiktok: "TikTok", instagram: "Instagram", facebook: "Facebook", youtube: "YouTube" };
 
 export type Script = {
@@ -24,7 +32,7 @@ export function SceneList({ script }: { script: Script | null }) {
         <li key={i} className="rounded-xl bg-[var(--ground)] p-3 text-sm">
           <div className="mb-1 flex flex-wrap items-center gap-2 text-xs text-[var(--ink-3)]">
             <b className="text-[var(--ink-2)]">Scene {i + 1}</b><span>{s.seconds} detik</span>
-            <span>{s.sources?.length ? `${s.sources.length} sumber KB` : "tanpa sumber KB"}</span>
+            <span>{s.sources?.length ? `${s.sources.length} fakta dari dokumen Anda` : "belum ada fakta dari dokumen"}</span>
           </div>
           <p className="text-xs text-[var(--ink-3)]">Visual: {s.visual}</p>
           <p className="mt-1">🎙 {s.voiceover}</p>
@@ -47,6 +55,27 @@ export function ContentPreview({ format, script, media }: { format: string; scri
   if (video) {
     return <video src={video.view!} controls playsInline preload="metadata" className={`${ratio} w-full rounded-xl bg-black object-cover`} />;
   }
+  // Video per scene yang belum disusun jadi MP4: tampilkan gambar scene pertama di layar 9:16 + deret scene lainnya.
+  const scenesReady = format === "video_scenes" ? ready.filter((m) => m.kind === "image").sort((a, b) => a.position - b.position) : [];
+  if (scenesReady.length) {
+    return (
+      <div className="space-y-1.5">
+        <div className="relative aspect-[9/16] w-full overflow-hidden rounded-xl bg-black">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={scenesReady[0].view!} alt="Scene 1" loading="lazy" className="h-full w-full object-cover" />
+          {script?.hook && <p className="absolute inset-x-2 bottom-2 rounded-lg bg-black/55 px-2 py-1.5 text-sm font-semibold leading-snug text-white">{script.hook}</p>}
+        </div>
+        {scenesReady.length > 1 && (
+          <div className="grid grid-cols-4 gap-1">
+            {scenesReady.slice(1, 5).map((m) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={m.id} src={m.view!} alt={`Scene ${m.position + 1}`} loading="lazy" className="aspect-[9/16] w-full rounded-md object-cover" />
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
   if (isVisual(format) && ready.length) {
     return (
       <div className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1">
@@ -61,12 +90,12 @@ export function ContentPreview({ format, script, media }: { format: string; scri
   const lines = (format === "carousel" || format === "story" ? script?.slides : script?.on_screen_text) ?? [];
   return (
     <div className={`${ratio} relative flex w-full flex-col justify-between overflow-hidden rounded-xl bg-gradient-to-b from-[var(--brand)] to-[var(--brand-ink)] p-4 text-white`}>
-      <div className="text-[11px] font-medium opacity-80">{FORMAT_LABEL[format] ?? format}</div>
+      <div className="text-xs font-medium opacity-80">{FORMAT_LABEL[format] ?? format}</div>
       <div className="space-y-2">
         <p className="text-lg font-semibold leading-tight">{script?.hook}</p>
         {lines.slice(0, 3).map((l, i) => <p key={i} className="text-xs leading-snug opacity-90">{l}</p>)}
       </div>
-      <div className="rounded-lg bg-black/25 px-3 py-2 text-[11px] leading-snug">
+      <div className="rounded-lg bg-black/25 px-3 py-2 text-xs leading-snug">
         {rendering ? <span className="dot-work">Dimas sedang membuat {format === "carousel" ? "slide" : "gambar"}…</span>
           : isVisual(format) ? (media.some((m) => m.status === "failed") ? "Gambar gagal dibuat. Coba buat ulang." : "Gambar dibuat setelah naskah lolos cek.")
           : "Pratinjau naskah. Video dibuat setelah disetujui."}
@@ -88,7 +117,7 @@ export function StudioProgress({ script, media, status }: { script: Script | nul
   const steps: [string, number, number][] = [["Suara narator", voice, total], ["Gambar scene", image, total]];
   return (
     <div className="aspect-[9/16] flex w-full flex-col justify-between rounded-xl bg-gradient-to-b from-[var(--brand)] to-[var(--brand-ink)] p-4 text-white">
-      <div className="text-[11px] font-medium opacity-80">Video per scene · {total} scene</div>
+      <div className="text-xs font-medium opacity-80">Video per scene · {total} scene</div>
       <div className="space-y-3">
         <p className="text-lg font-semibold leading-tight">{script?.hook}</p>
         {steps.map(([label, done, of]) => (
@@ -100,7 +129,7 @@ export function StudioProgress({ script, media, status }: { script: Script | nul
           </div>
         ))}
       </div>
-      <div className="rounded-lg bg-black/25 px-3 py-2 text-[11px] leading-snug">
+      <div className="rounded-lg bg-black/25 px-3 py-2 text-xs leading-snug">
         {status === "failed" || failed ? "Sebagian scene gagal dibuat. Render ulang dari tab Perlu tindakan."
           : composing ? <span className="dot-work">Dimas sedang menyusun video…</span>
           : status === "approved" ? "Disetujui. Produksi dimulai sebentar lagi."
