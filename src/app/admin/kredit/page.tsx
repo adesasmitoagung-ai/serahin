@@ -13,6 +13,7 @@ const CREDIT_DEFAULT: Record<string, { value: string; unit: string; label: strin
   CREDIT_PER_IMAGE: { value: "30", unit: "kredit / gambar", label: "Satu gambar", hint: "Dipotong per gambar yang berhasil." },
   CREDIT_PER_VIDEO: { value: "150", unit: "kredit / video", label: "Satu video", hint: "Dipotong per video yang berhasil." },
   CREDIT_PER_VOICE: { value: "5", unit: "kredit / scene", label: "Suara narator Studio", hint: "Per scene video hemat. Scene = 1 gambar + 1 suara (30 + 5 = 35 kredit)." },
+  CREDIT_PER_IG_POST: { value: "2", unit: "kredit / posting", label: "Posting Instagram", hint: "Per posting yang berhasil tayang lewat API (foto, reels, carousel, story)." },
 };
 const ORDER = Object.keys(CREDIT_DEFAULT);
 

@@ -267,6 +267,7 @@ export const employeeForAgent = (agent: string) => byAgent.get(agent);
 export function employeeIdForRun(agent: string): string | null {
   if (agent === "image_render" || agent === "video_render" || agent === "voice_render") return employeeForJob("render_visuals")?.id ?? null;
   if (agent.startsWith("research:")) return employeeForJob("research_harvest")?.id ?? null;
+  if (agent === "ig_publish") return employeeForJob("ig_publish")?.id ?? null;
   return employeeForAgent(agent)?.id ?? null;
 }
 export const teamOf = (id: TeamId) => TEAMS.find((t) => t.id === id)!;

@@ -97,6 +97,12 @@ async function main() {
   await drain();
   const [again] = await admin`select result from public.jobs where kind = 'ig_publish' and payload->>'publication_id' = ${image.pub} order by created_at desc limit 1`;
   check(JSON.stringify(again.result).includes("sudah tayang"), "posting yang sudah tayang tidak dikirim ulang");
+  const [runs] = await admin`select count(*)::int n, count(*) filter (where employee_id is not null)::int owned
+                             from public.agent_runs where tenant_id = ${t.id} and agent = 'ig_publish' and ok`;
+  check(runs.n === 4 && runs.owned === 4, "kredit dicatat sekali per posting tayang (4), tidak untuk yang gagal atau diulang");
+  const [cr] = await admin`select sum(app.run_credits(agent, ok, cost_idr, 100, 3, 30, 150))::int c
+                           from public.agent_runs where tenant_id = ${t.id} and agent = 'ig_publish'`;
+  check(cr.c === 8, "4 posting tayang = 8 kredit");
 
   // 4. Perpanjangan token menyimpan token baru di Vault dan menjadwalkan perpanjangan berikutnya.
   await admin`insert into public.jobs (tenant_id, kind, payload) values (${t.id}, 'ig_token_refresh', ${admin.json({ channel_id: ch })})`;

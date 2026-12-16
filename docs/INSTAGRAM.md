@@ -15,7 +15,8 @@ lewat **Instagram API with Instagram Login** (graph.instagram.com). Tidak butuh 
 5. Token diperpanjang otomatis tiap 30 hari (`ig_token_refresh`, job platform). Bila token dicabut, akun ditandai
    "izin habis" dan pemilik diminta hubungkan ulang. Posting yang gagal bisa diulang dengan **Coba lagi**.
 
-Kredit: Tahap 1 belum memotong kredit untuk posting API (usulan 2 kredit per posting, menunggu keputusan).
+Kredit: setiap posting yang berhasil tayang lewat API memotong 2 kredit (keputusan 16 Des 2026). Posting yang gagal
+tidak dipotong. Tarifnya `CREDIT_PER_IG_POST` di Pusat Kendali → Kredit (migrasi `20261216000035`).
 
 ## Tahap 0: yang hanya bisa dikerjakan pemilik akun Meta
 
@@ -27,7 +28,7 @@ Kredit: Tahap 1 belum memotong kredit untuk posting API (usulan 2 kredit per pos
 5. Selama app masih mode Development: tambahkan akun Instagram serahin dan Fight For It sebagai **Instagram testers**
    (App roles → Roles), lalu terima undangan dari aplikasi Instagram (Settings → Apps and websites → Tester invites).
 6. Salin **Instagram app ID** dan **Instagram app secret**, tempel di **Pusat Kendali → Integrasi & API Key → Instagram**.
-   Begitu keduanya terisi, tombol Hubungkan Instagram muncul untuk owner/admin tenant.
+   Kartu Instagram selalu tampil di Jadwal tayang; begitu keduanya terisi, tombol Hubungkan Instagram aktif untuk owner/admin tenant.
 7. Agar semua tenant (bukan hanya tester) bisa terhubung: ajukan **App Review** untuk izin
    `instagram_business_basic` dan `instagram_business_content_publish` (Advanced Access) dan selesaikan **Business
    Verification**. Siapkan video demo alur di atas.

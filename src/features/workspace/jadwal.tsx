@@ -1,6 +1,7 @@
 import { CalendarTabs } from "@/components/calendar-tabs";
 import type { WorkspaceCtx } from "@/lib/workspace/context";
 import { appCredentials } from "@/lib/channels/instagram/api";
+import { isPlatformAdmin } from "@/lib/admin/auth";
 import { disconnectInstagram, markPublished, markScheduled, retryInstagram } from "@/app/t/[slug]/actions";
 
 type Pub = {
@@ -22,20 +23,20 @@ export async function JadwalView({ ctx, searchParams = {} }: { ctx: WorkspaceCtx
   const { slug, base, supabase, tenant, role } = ctx;
   const isAdmin = ["owner", "admin"].includes(role);
   const canQueue = isAdmin || role === "approver";
-  const [{ data: pubsRaw }, { data: chans }, app] = await Promise.all([
+  const [{ data: pubsRaw }, { data: chans }, app, platformAdmin] = await Promise.all([
     supabase.from("publications")
       .select("id, platform, scheduled_at, status, attribution_code, caption, publish_state, publish_error, permalink, content_items(hook)")
       .eq("tenant_id", tenant.id).order("scheduled_at", { ascending: true }).limit(200),
     supabase.from("channels").select("id, username, handle, status, token_expires_at, last_error")
       .eq("tenant_id", tenant.id).eq("platform", "instagram").eq("publish_via", "api").order("connected_at", { ascending: false }).limit(1),
-    isAdmin ? appCredentials().catch(() => null) : Promise.resolve(null),
+    appCredentials().catch(() => null),
+    isPlatformAdmin(supabase).catch(() => false),
   ]);
   const pubs = (pubsRaw ?? []) as unknown as Pub[];
   const ig = ((chans ?? []) as IgChannel[])[0];
   const igLive = ig?.status === "active";
   const drafts = pubs.filter((p) => p.status === "draft" || p.status === "exported").map((p) => p.id);
   const igDrafts = drafts.filter((id) => pubs.find((p) => p.id === id)?.platform === "instagram").length;
-  const showCard = isAdmin && (!!app || !!ig);
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -55,28 +56,36 @@ export async function JadwalView({ ctx, searchParams = {} }: { ctx: WorkspaceCtx
       {searchParams.ig && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{searchParams.ig}</p>}
       {searchParams.igok && <p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{searchParams.igok}</p>}
 
-      {showCard && (
-        <section className="card flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="font-semibold">Instagram tayang otomatis <span className="badge">beta</span></h2>
-            {ig && ig.status !== "disconnected" ? (
-              <p className="text-sm text-neutral-600">
-                {igLive ? "Terhubung" : ig.status === "expired" ? "Izin habis, hubungkan ulang" : "Ada kendala"} sebagai <b>@{ig.username ?? ig.handle}</b>
-                {igLive && ig.token_expires_at && <> · izin berlaku sampai {dateId(ig.token_expires_at)}, diperpanjang otomatis</>}
-                {!igLive && ig.last_error && <> · {ig.last_error}</>}
-              </p>
-            ) : (
-              <p className="text-sm text-neutral-600">Hubungkan akun Instagram Bisnis atau Kreator. Setelah itu, posting Instagram yang Anda jadwalkan dan sudah disetujui akan tayang sendiri pada jamnya.</p>
-            )}
-          </div>
-          <div className="flex gap-2">
-            {app && (!ig || !igLive) && <a href={`/api/channels/instagram/connect?slug=${encodeURIComponent(slug)}`} className="btn">{ig && ig.status !== "disconnected" ? "Hubungkan ulang" : "Hubungkan Instagram"}</a>}
-            {ig && ig.status !== "disconnected" && (
-              <form action={disconnectInstagram.bind(null, slug, ig.id)}><button className="btn-ghost">Putuskan</button></form>
-            )}
-          </div>
-        </section>
-      )}
+      {/* Kartu selalu tampil, juga sebelum integrasi siap, supaya terlihat apa yang sudah dibangun dan apa langkah berikutnya. */}
+      <section className="card flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="font-semibold">Instagram tayang otomatis <span className="badge">beta</span></h2>
+          {ig && ig.status !== "disconnected" ? (
+            <p className="text-sm text-neutral-600">
+              {igLive ? "Terhubung" : ig.status === "expired" ? "Izin habis, hubungkan ulang" : "Ada kendala"} sebagai <b>@{ig.username ?? ig.handle}</b>
+              {igLive && ig.token_expires_at && <> · izin berlaku sampai {dateId(ig.token_expires_at)}, diperpanjang otomatis</>}
+              {!igLive && ig.last_error && <> · {ig.last_error}</>}
+            </p>
+          ) : (
+            <p className="text-sm text-neutral-600">Hubungkan akun Instagram Bisnis atau Kreator. Setelah itu, posting Instagram yang Anda jadwalkan dan sudah disetujui akan tayang sendiri pada jamnya. Setiap posting yang tayang memakai 2 kredit.</p>
+          )}
+          {!app && (
+            <p className="mt-1 text-sm text-amber-800">
+              Belum aktif: koneksi Instagram sedang disiapkan serahin.
+              {platformAdmin && <> Isi App ID dan App Secret Instagram di <a href="/admin/integrasi" className="underline">Pusat Kendali → Integrasi</a> (langkahnya di docs/INSTAGRAM.md).</>}
+            </p>
+          )}
+          {app && !isAdmin && !igLive && <p className="mt-1 text-sm text-neutral-500">Hanya owner atau admin workspace yang bisa menghubungkan akun.</p>}
+        </div>
+        <div className="flex gap-2">
+          {(!ig || !igLive) && (app && isAdmin
+            ? <a href={`/api/channels/instagram/connect?slug=${encodeURIComponent(slug)}`} className="btn">{ig && ig.status !== "disconnected" ? "Hubungkan ulang" : "Hubungkan Instagram"}</a>
+            : <button className="btn" disabled aria-disabled="true" title={app ? "Hanya owner atau admin" : "Koneksi Instagram belum aktif"}>Hubungkan Instagram</button>)}
+          {isAdmin && ig && ig.status !== "disconnected" && (
+            <form action={disconnectInstagram.bind(null, slug, ig.id)}><button className="btn-ghost">Putuskan</button></form>
+          )}
+        </div>
+      </section>
 
       <p className="text-sm text-neutral-600">
         Setiap posting punya kode atribusi (UTM + pesan pembuka WA). Video AI Twin sudah membawa label AI di caption; aktifkan juga label &quot;AI-generated&quot; bawaan platform saat menjadwalkan.
