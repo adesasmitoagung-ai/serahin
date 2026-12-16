@@ -23,8 +23,8 @@ Status: Live (sudah bekerja di production)
 
 ## Yang dimiliki di runtime
 - Agent LLM: belum ada
-- Job: `build_publications`
-- Integrasi: Export CSV scheduler, YouTube Data API (rencana), Instagram/TikTok API (rencana)
+- Job: `build_publications`, `ig_publish` (posting otomatis Instagram); `ig_token_refresh` adalah job platform
+- Integrasi: Export CSV scheduler, Instagram API (Instagram Login, beta), YouTube Data API (rencana), TikTok API (rencana)
 - Dijual lewat: Dimas, Video AI Twin; Tim Konten (bundel)
 
 ## Wilayah kode
@@ -32,11 +32,15 @@ Status: Live (sudah bekerja di production)
 - src/lib/jobs/handlers.ts → `build_publications`
 - src/app/t/[slug]/jadwal/**
 - src/app/t/[slug]/export/route.ts
-- src/lib/channels/{youtube,instagram,tiktok}/ (rencana)
+- src/lib/channels/instagram/** (klien API + OAuth), src/app/api/channels/instagram/** (tombol Hubungkan)
+- src/lib/jobs/instagram.ts → `ig_publish`, `ig_token_refresh`
+- src/lib/channels/{youtube,tiktok}/ (rencana)
+- Panduan setup Meta app: docs/INSTAGRAM.md
 
 ## Backlog fitur
 - Posting langsung YouTube Shorts (OAuth per channel)
-- Instagram/TikTok API setelah App Review
+- Instagram: lolos App Review (Advanced Access) supaya semua tenant bisa terhubung; Tahap 2 balas komentar & DM (Hazna/Aiza)
+- TikTok API setelah audit
 - Jam tayang terbaik dari data hasil per tenant
 - Tandai terbit otomatis dari webhook platform
 

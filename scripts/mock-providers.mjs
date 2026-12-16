@@ -47,16 +47,52 @@ function answer(system, user) {
   return {};
 }
 
+const igContainers = new Map(); // id → { polls, published }
+let igSeq = 0;
+function instagram(req, res, raw) {
+  const u = new URL(req.url, "http://mock");
+  const p = u.pathname.replace(/^\/ig\/(api|graph)/, "").replace(/^\/v\d+\.\d+/, "");
+  const token = u.searchParams.get("access_token") ?? (req.headers.authorization ?? "").replace(/^Bearer /, "");
+  if (p === "/oauth/access_token") {
+    const f = new URLSearchParams(raw.toString());
+    if (!f.get("code") || !f.get("client_secret")) return json(res, 400, { error_type: "OAuthException", code: 400, error_message: "missing code" });
+    return json(res, 200, { data: [{ access_token: "IGshort_mock_token_0123456789", user_id: "17841400000000001", permissions: "instagram_business_basic,instagram_business_content_publish" }] });
+  }
+  if (p === "/access_token") return json(res, 200, { access_token: "IGlong_mock_token_0123456789abcdef", token_type: "bearer", expires_in: 5184000 });
+  if (p === "/refresh_access_token") return json(res, 200, { access_token: "IGlong_refreshed_mock_token_0123456789", token_type: "bearer", expires_in: 5184000 });
+  if (token === "IGexpired") return json(res, 400, { error: { message: "Error validating access token", type: "OAuthException", code: 190 } });
+  if (p === "/me") return json(res, 200, { user_id: "17841400000000001", username: "serahin.mock", account_type: "BUSINESS" });
+  let m = p.match(/^\/(\d+)\/content_publishing_limit$/);
+  if (m) return json(res, 200, { data: [{ quota_usage: 1, config: { quota_total: 100 } }] });
+  m = p.match(/^\/(\d+)\/media$/);
+  if (m && req.method === "POST") { const id = `c_${++igSeq}`; igContainers.set(id, { polls: 0, published: false }); return json(res, 200, { id }); }
+  m = p.match(/^\/(\d+)\/media_publish$/);
+  if (m && req.method === "POST") {
+    const id = JSON.parse(raw.toString() || "{}").creation_id; const c = igContainers.get(id);
+    if (!c) return json(res, 400, { error: { message: "container not found", code: 100 } });
+    c.published = true; return json(res, 200, { id: `m_${id}` });
+  }
+  m = p.match(/^\/(c_\d+)$/);
+  if (m) { const c = igContainers.get(m[1]); if (!c) return json(res, 404, { error: { message: "nf", code: 100 } }); c.polls++; return json(res, 200, { status_code: c.published ? "PUBLISHED" : c.polls > 1 ? "FINISHED" : "IN_PROGRESS", id: m[1] }); }
+  m = p.match(/^\/(m_c_\d+)$/);
+  if (m) return json(res, 200, { id: m[1], permalink: `https://www.instagram.com/p/${m[1]}/` });
+  return json(res, 404, { error: { message: `mock: ${p}`, code: 100 } });
+}
+
 http.createServer(async (req, res) => {
   const chunks = []; for await (const c of req) chunks.push(c);
   const raw = Buffer.concat(chunks);
-  const st = req.url.match(/^\/storage\/v1\/object\/tenant-files\/(.+)$/);
+  const sg = req.url.match(/^\/storage\/v1\/object\/sign\/tenant-files\/(.+)$/);
+  if (sg && req.method === "POST") return json(res, 200, { signedURL: `/object/tenant-files/${sg[1]}?token=mock` });
+  const st = req.url.match(/^\/storage\/v1\/object\/tenant-files\/([^?]+)/);
   if (st) {
     if (req.method === "POST") { files.set(st[1], { type: req.headers["content-type"], bytes: raw }); return json(res, 200, { Key: st[1] }); }
     const f = files.get(st[1]);
     if (!f) return json(res, 404, { error: "not found" });
     res.writeHead(200, { "content-type": f.type }); return res.end(f.bytes);
   }
+  // Instagram API with Instagram Login tiruan (INSTAGRAM_API_BASE=http://127.0.0.1:4010/ig/api, INSTAGRAM_GRAPH_BASE=http://127.0.0.1:4010/ig/graph).
+  if (req.url.startsWith("/ig/")) return instagram(req, res, raw);
   if (req.url.startsWith("/png/")) { res.writeHead(200, { "content-type": "image/png" }); return res.end(PNG); }
   const b = raw.length ? JSON.parse(raw.toString()) : {};
   if (req.url === "/v1/images/generations") return json(res, 200, { data: [{ task_id: `img_${++images}` }] });

@@ -18,6 +18,8 @@ export const PROVIDER_KEYS = [
   "SUPABASE_SECRET_KEY",
   "GOOGLE_TTS_API_KEY",
   "GEMINI_API_KEY",
+  "INSTAGRAM_APP_ID",
+  "INSTAGRAM_APP_SECRET",
 ] as const;
 export type ProviderKey = (typeof PROVIDER_KEYS)[number];
 

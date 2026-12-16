@@ -1,7 +1,10 @@
 import { loadFeature } from "@/lib/workspace/context";
 import { JadwalView } from "@/features/workspace/jadwal";
 
-export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
+export default async function Page({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ ig?: string; igok?: string }> }) {
   const ctx = await loadFeature((await params).slug, "jadwal");
-  return <JadwalView ctx={ctx} />;
+  const sp = await searchParams;
+  // Pesan dari login Instagram: teks pendek saja, bukan HTML.
+  const clip = (v?: string) => (typeof v === "string" ? v.slice(0, 200) : undefined);
+  return <JadwalView ctx={ctx} searchParams={{ ig: clip(sp.ig), igok: clip(sp.igok) }} />;
 }

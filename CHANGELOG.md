@@ -5,6 +5,13 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- **Instagram tayang otomatis, Tahap 1 (beta)** (migrasi `20261215000034`): owner/admin menghubungkan akun Instagram
+  Bisnis/Kreator lewat Instagram Login di halaman Jadwal tayang; token disimpan di Vault dan diperpanjang otomatis tiap
+  30 hari. Posting Instagram yang dijadwalkan owner/admin/approver dan kontennya disetujui approver dikirim Nathan pada
+  jamnya (foto, reels, carousel, story) lewat job `ig_publish` dua tahap yang aman diulang; status, galat, dan permalink
+  tampil per baris. Kunci app (`INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET`) di Pusat Kendali → Integrasi. Halaman baru
+  **Skill Registry** di Pusat Kendali (14 skill Instagram, tahap aktif/beta/rencana/mati). Tes `99_instagram_connect_test.sql`
+  dan `scripts/e2e-instagram.ts` (Instagram tiruan). Belum memotong kredit. Setup Meta app: `docs/INSTAGRAM.md`.
 - **Menu kiri dashboard klien disamakan dengan draft "Mockup dashboard member" yang disepakati** (tanpa migrasi):
   urutannya kini kotak "Kredit bulan ini" (hanya kredit, tidak pernah rupiah) → "+ Buat video" → Hari ini → Tim AI Anda
   per divisi + "+ Rekrut karyawan AI" → Konten & penjualan (Hasil produksi, Kalender konten, Leads & closing) → Bisnis

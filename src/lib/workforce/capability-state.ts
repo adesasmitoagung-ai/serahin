@@ -30,7 +30,7 @@ const NEED: Record<CapabilityNeed, { ok: (f: TenantCapabilityFacts) => boolean; 
   signals: { ok: (f) => f.signals > 0, hint: "Butuh topik dari tim riset (Laras, Bima, Nadia)", route: "riset" },
   approved: { ok: (f) => f.approved > 0, hint: "Butuh naskah yang sudah Anda setujui", route: "approval" },
   avatar: { ok: (f) => f.avatarReady, hint: "Butuh rekaman master untuk AI Twin", route: "pengaturan" },
-  channels: { ok: (f) => f.channels > 0, hint: "Hubungkan akun media sosial", route: "pengaturan" },
+  channels: { ok: (f) => f.channels > 0, hint: "Hubungkan akun Instagram di halaman Jadwal", route: "jadwal" },
 };
 
 export function capabilityState(employeeId: string, cap: Capability, f: TenantCapabilityFacts): CapabilityVM {
