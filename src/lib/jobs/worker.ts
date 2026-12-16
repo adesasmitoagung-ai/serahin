@@ -52,6 +52,13 @@ export async function runWorker(limit = 4, maxMs = 50_000, opts: { heavy?: boole
             run_after = now() + make_interval(secs => 60 * attempts * attempts),
             last_error = ${msg}
           where id = ${job.id}`);
+        // Paket konten: tampilkan penyebabnya di layar, dan tandai gagal bila job tidak akan dicoba lagi.
+        if (typeof job.payload?.package_id === "string") {
+          await withTenant(job.tenant_id, (tx) => tx`
+            update public.content_packages set error = ${msg},
+              status = case when (select j.status from public.jobs j where j.id = ${job.id}) = 'failed' then 'gagal' else status end
+            where id = ${job.payload.package_id as string} and status = 'antri'`).catch(() => undefined);
+        }
         results.push({ id: job.id, kind: job.kind, ok: false, error: msg });
       }
     }));

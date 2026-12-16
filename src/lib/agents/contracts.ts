@@ -141,5 +141,85 @@ export type TDayPlan = z.infer<typeof DayPlan>;
 export type TScript = z.infer<typeof Script>;
 export type TMessageKit = z.infer<typeof MessageKit>;
 export type TQcVerdict = z.infer<typeof QcVerdict>;
+/** Content Intelligence (paket konten). Fakta, kutipan, dan testimoni hanya dari potongan dokumen bernomor. */
+const Refs = z.array(z.number().int()).max(5).default([]).describe("nomor potongan [n] sumber fakta");
+export const ContentStrategy = z.object({
+  title: z.string().min(3).max(120).describe("judul kerja paket, singkat"),
+  summary: z.object({
+    goal: z.string().max(300).describe("apa yang ingin dicapai video ini"),
+    audience_insight: z.string().max(400).describe("apa yang dirasakan persona, dari data persona yang diberikan"),
+    key_message: z.string().max(300),
+    why_now: z.string().max(300).describe("kenapa relevan sekarang (tahap funnel, momen, jarak ke tanggal penting)"),
+  }),
+  concepts: z.array(z.object({
+    name: z.string().min(3).max(100),
+    idea: z.string().max(500),
+    why: z.string().max(300),
+    chunk_refs: Refs,
+  })).min(3).max(3),
+  recommended: z.number().int().min(0).max(2).describe("index konsep yang paling disarankan"),
+  hooks: z.array(z.object({
+    text: z.string().min(3).max(160),
+    type: z.string().max(40).describe("key tipe hook dari daftar"),
+    reason: z.string().max(240).describe("alasan hook ini cocok; jangan mengklaim pasti viral"),
+  })).min(5).max(8),
+  needs: z.array(z.string().max(200)).max(6).default([]).describe("data yang belum ada di sumber dan perlu diisi klien"),
+});
+
+export const ContentScript = z.object({
+  script: z.object({
+    hook: z.string().max(200),
+    body: z.array(z.string().max(400)).min(1).max(8),
+    cta: z.string().max(200),
+  }),
+  scenes: z.array(z.object({
+    seconds: z.number().int().min(2).max(15),
+    visual: z.string().max(400),
+    camera: z.string().max(160).describe("sudut dan gerak kamera"),
+    voiceover: z.string().max(400),
+    on_screen_text: z.string().max(120).default(""),
+    sound: z.string().max(120).default(""),
+    transition: z.string().max(80).default(""),
+    image_prompt: z.string().max(600).describe("prompt gambar/video AI bahasa Inggris, vertikal 9:16, tanpa teks terbaca, tanpa wajah orang nyata"),
+    chunk_refs: Refs,
+  })).min(2).max(10),
+  voiceover: z.object({
+    tone: z.string().max(120),
+    pace: z.string().max(80),
+    full_text: z.string().max(2000),
+  }),
+  social: z.object({
+    caption_instagram: z.string().max(2200),
+    caption_tiktok: z.string().max(2200),
+    youtube_title: z.string().max(100),
+    youtube_description: z.string().max(1000),
+    hashtags: z.array(z.string().max(40)).max(10),
+    comment_prompt: z.string().max(200).describe("pertanyaan untuk memancing komentar"),
+  }),
+});
+
+export const ContentDiscovery = z.object({
+  ideas: z.array(z.object({
+    title: z.string().min(3).max(120),
+    objective: z.string().max(40).describe("key tujuan dari daftar"),
+    funnel: z.enum(["tofu", "mofu", "bofu"]),
+    angle: z.string().max(40).describe("key angle dari daftar, atau key angle baru di new_angle"),
+    new_angle: z.object({
+      key: z.string().regex(/^[a-z0-9][a-z0-9-]{0,40}$/),
+      label: z.string().max(100),
+      category: z.string().max(60),
+      trigger: z.string().max(60),
+    }).nullable().default(null),
+    persona: z.string().max(40).describe("key persona dari daftar"),
+    format: z.string().max(40).describe("key format dari daftar"),
+    hook: z.string().max(160),
+    why: z.string().max(400).describe("alasan berbasis data yang diberikan, tanpa klaim pasti viral"),
+    chunk_refs: Refs,
+  })).min(3).max(5),
+});
+
 export type TStudioAngles = z.infer<typeof StudioAngles>;
 export type TScenes = z.infer<typeof Scenes>;
+export type TContentStrategy = z.infer<typeof ContentStrategy>;
+export type TContentScript = z.infer<typeof ContentScript>;
+export type TContentDiscovery = z.infer<typeof ContentDiscovery>;

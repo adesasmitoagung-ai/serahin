@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  BookOpen, CalendarDays, CircleCheckBig, Clapperboard, Handshake, House, Images, Lightbulb, Megaphone,
+  BookOpen, CalendarDays, CircleCheckBig, Clapperboard, Handshake, House, Images, Lightbulb, Megaphone, Sparkles,
   MessageCircleQuestion, Rocket, Settings, ShieldCheck, UserRound, Users, type LucideIcon,
 } from "lucide-react";
 
@@ -10,7 +10,7 @@ import {
 const ICONS: Record<string, LucideIcon> = {
   beranda: House, approval: CircleCheckBig, pertanyaan: MessageCircleQuestion, produksi: Clapperboard, aset: Images,
   karakter: UserRound, rencana: CalendarDays, riset: Lightbulb, leads: Handshake, launch: Rocket, penulis: Megaphone,
-  kb: BookOpen, aturan: ShieldCheck, tim: Users, pengaturan: Settings,
+  kb: BookOpen, aturan: ShieldCheck, tim: Users, pengaturan: Settings, ide_konten: Sparkles,
 };
 
 export type NavItem = { path: string; label: string; also?: string[]; badge?: number; soon?: boolean; icon?: string };

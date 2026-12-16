@@ -11,7 +11,7 @@ import { enqueue } from "./queue";
  * jadi potongan KB, Aturan klaim, dan karakter tenant lain tidak pernah terbaca.
  */
 type Job = { id: string; payload: Record<string, unknown> };
-type Chunk = { id: string; content: string; source_ref: string | null };
+export type Chunk = { id: string; content: string; source_ref: string | null };
 export type Rule = { rule_type: "allowed" | "blocked" | "forbidden_mention" | "required_text" | "pronunciation"; value: string; detail: string | null };
 export type Issue = { severity: "block" | "warn"; rule: string; detail: string };
 
@@ -49,23 +49,48 @@ async function itemOf(tx: Tx, id: string) {
   return item as Record<string, unknown> & { id: string; kb_scope: string[]; studio: Record<string, unknown>; goal: string; source_mode: string; revision: number };
 }
 
-/** Potongan KB: info produk (selalu) + hasil pencarian di dokumen terpilih. Maks ~10, tanpa duplikat. */
-async function chunksFor(tx: Tx, scope: string[], query: string, pinned: string[] = []): Promise<Chunk[]> {
+/** Pesan jelas untuk kegagalan penyedia AI (mis. saldo habis), supaya tidak tertutup "KB belum siap". */
+export function providerProblem(err: unknown): string | null {
+  const m = err instanceof Error ? err.message : String(err);
+  if (/HTTP 402|insufficient balance|insufficient_quota/i.test(m)) return "Saldo penyedia AI habis, jadi pencarian dokumen tidak bisa jalan. Isi ulang saldo penyedia AI di Pusat Kendali, lalu coba lagi.";
+  if (/HTTP 401|HTTP 403/i.test(m)) return "Kunci penyedia AI ditolak. Periksa pengaturan penyedia AI di Pusat Kendali.";
+  return null;
+}
+
+/**
+ * Potongan KB: info produk (selalu) + hasil pencarian di dokumen terpilih. Maks ~10, tanpa duplikat.
+ * Tenant tanpa dokumen "Info produk" (mis. penerbit buku) tetap dapat potongan awal dari dokumen siap lain.
+ * Kegagalan pencarian vektor tidak lagi ditelan: bila tidak ada potongan sama sekali, penyebabnya ikut dilaporkan.
+ */
+export async function chunksFor(tx: Tx, scope: string[], query: string, pinned: string[] = []): Promise<Chunk[]> {
   const out = new Map<string, Chunk>();
   if (pinned.length) {
     for (const c of await tx`select id, content, source_ref from public.kb_chunks where id = any(${pinned}::uuid[]) order by idx`) out.set(c.id, c as unknown as Chunk);
   }
-  const product = await tx`
+  let base = await tx`
     select c.id, c.content, c.source_ref from public.kb_chunks c join public.kb_documents d on d.id = c.document_id
     where d.kind = 'product' and d.status = 'ready' and c.idx < 2
     order by d.created_at desc, c.idx limit 4`;
-  for (const c of product) out.set(c.id, c as unknown as Chunk);
+  if (!base.length) {
+    base = await tx`
+      select c.id, c.content, c.source_ref from public.kb_chunks c join public.kb_documents d on d.id = c.document_id
+      where d.status = 'ready' and (cardinality(${scope}::uuid[]) = 0 or d.id = any(${scope}::uuid[])) and c.idx < 2
+      order by d.created_at desc, c.idx limit 4`;
+  }
+  for (const c of base) out.set(c.id, c as unknown as Chunk);
+  let searchError: unknown = null;
   try {
     const [v] = await embed([query]);
     const hits = await tx`select id, content, source_ref from app.match_kb_chunks_in(${JSON.stringify(v)}::extensions.vector, 8, ${scope}::uuid[])`;
     for (const c of hits) if (out.size < 10) out.set(c.id, c as unknown as Chunk);
-  } catch {
-    // Pencarian vektor gagal: lanjut dengan info produk saja.
+  } catch (e) {
+    searchError = e;
+  }
+  if (searchError) {
+    const problem = providerProblem(searchError);
+    // Saldo habis atau kunci ditolak: langkah AI berikutnya pasti gagal juga, jadi hentikan dengan pesan jelas.
+    if (problem) throw new Error(problem);
+    if (!out.size) throw new Error(`Pencarian dokumen gagal: ${searchError instanceof Error ? searchError.message.slice(0, 200) : "tidak diketahui"}`);
   }
   return [...out.values()];
 }
@@ -117,7 +142,7 @@ export async function studioAngles(tx: Tx, job: Job) {
   if (item.status !== "idea") return { skipped: item.status };
   const brief = String(item.studio.brief ?? "");
   const chunks = await chunksFor(tx, item.kb_scope ?? [], `${GOAL[item.goal] ?? item.goal}\n${brief}`);
-  if (!chunks.length) throw new Error("Knowledge base belum siap dipakai. Pastikan Info produk berstatus siap.");
+  if (!chunks.length) throw new Error("Knowledge base belum siap dipakai. Pastikan minimal satu dokumen di Info bisnis & dokumen berstatus siap.");
   const used = await tx`select hook from public.content_items where hook is not null and id <> ${item.id} order by created_at desc limit 20`;
   const prompt = [
     `Tujuan video: ${GOAL[item.goal] ?? item.goal}. Durasi: ${item.studio.duration} detik, vertikal 9:16.`,
