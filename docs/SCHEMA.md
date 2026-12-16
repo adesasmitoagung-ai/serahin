@@ -73,7 +73,7 @@ Fungsi pembantu: `app.is_member`, `app.has_role`, `app.current_tenant`, `app.is_
 | --- | --- | --- |
 | `app.platform_admins` | Daftar super-admin | 015 |
 | `app.provider_keys` | Slot kunci provider (nilai di Supabase Vault lewat `vault_id`), status tes terakhir. Dibaca worker lewat `app.provider_secrets()` | 015, 018, 019 |
-| `app.platform_settings` | Rute model, model media, harga kredit (`CREDIT_PRICE_IDR`, `CREDIT_TEXT_MARKUP`, `CREDIT_PER_IMAGE`, `CREDIT_PER_VIDEO`) | 015, 016 |
+| `app.platform_settings` | Rute model, model media, harga kredit (`CREDIT_PRICE_IDR`, `CREDIT_TEXT_MARKUP`, `CREDIT_PER_IMAGE`, `CREDIT_PER_VIDEO`, `CREDIT_PER_VOICE`, `CREDIT_PER_IG_POST`) | 015, 016, 024, 035 |
 | `change_requests` | Permintaan perubahan tampilan/fitur dari Pusat Kendali (+ bucket privat `platform-requests`) | 016 |
 | `employee_versions` | Arahan dan model karyawan AI per versi (global atau per tenant), append-only; dibaca lewat `app.employee_overrides()` | 016 |
 | `video_analyses`, `video_insights` | Analisa link video dan ide turunannya; worker hanya lewat fungsi `app.claim_video_analysis`, `app.finish_video_analysis`, `app.fail_video_analysis` | 017 |
@@ -89,7 +89,7 @@ Fungsi pembantu: `app.is_member`, `app.has_role`, `app.current_tenant`, `app.is_
   analisa video (`admin_set_video_insight_status`; `admin_apply_video_insight_kb` dihapus di `000022`), kesehatan (`admin_health`,
   `admin_provider_costs`).
 - Worker: `app.match_kb_chunks` dan `app.match_kb_chunks_in` (dipersempit ke dokumen terpilih), `app.similar_hook` (anti-duplikasi, pg_trgm); semuanya terkunci ke `app.current_tenant()`.
-- Kredit: `app.credit_rates`, `app.run_credits`, `app.run_kind`, `app.tenant_cost_status`. Sejak 024 `voice_render` (suara narator per scene) = `CREDIT_PER_VOICE` (default 5) dan dihitung jenis `video`; kunci `GOOGLE_TTS_API_KEY` dan setelan `STUDIO_TTS_VOICE` ada di `provider_keys`/`platform_settings`. Sejak 025: kunci cadangan `GEMINI_API_KEY` dan setelan `STUDIO_GEMINI_TTS_MODEL`. Sejak 026: `public.admin_studio_usage()` (super-admin) merangkum video Studio dan kredit gambar/suara Studio per tenant bulan ini.
+- Kredit: `app.credit_rates`, `app.run_credits`, `app.run_kind`, `app.tenant_cost_status`. Sejak 024 `voice_render` (suara narator per scene) = `CREDIT_PER_VOICE` (default 5) dan dihitung jenis `video`; kunci `GOOGLE_TTS_API_KEY` dan setelan `STUDIO_TTS_VOICE` ada di `provider_keys`/`platform_settings`. Sejak 025: kunci cadangan `GEMINI_API_KEY` dan setelan `STUDIO_GEMINI_TTS_MODEL`. Sejak 026: `public.admin_studio_usage()` (super-admin) merangkum video Studio dan kredit gambar/suara Studio per tenant bulan ini. Sejak 035: `ig_publish` (satu baris per posting Instagram yang tayang) = `CREDIT_PER_IG_POST` (default 2), dihitung jenis `teks`.
 
 ## Storage dan jadwal
 

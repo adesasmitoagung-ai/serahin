@@ -15,7 +15,8 @@ lewat **Instagram API with Instagram Login** (graph.instagram.com). Tidak butuh 
 5. Token diperpanjang otomatis tiap 30 hari (`ig_token_refresh`, job platform). Bila token dicabut, akun ditandai
    "izin habis" dan pemilik diminta hubungkan ulang. Posting yang gagal bisa diulang dengan **Coba lagi**.
 
-Kredit: Tahap 1 belum memotong kredit untuk posting API (usulan 2 kredit per posting, menunggu keputusan).
+Kredit: setiap posting yang berhasil tayang lewat API memotong 2 kredit (keputusan 16 Des 2026). Posting yang gagal
+tidak dipotong. Tarifnya `CREDIT_PER_IG_POST` di Pusat Kendali → Kredit (migrasi `20261216000035`).
 
 ## Tahap 0: yang hanya bisa dikerjakan pemilik akun Meta
 

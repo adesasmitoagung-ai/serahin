@@ -116,3 +116,17 @@ end $$;
 reset role;
 
 delete from public.channels where id = :'ca';
+
+-- 6) Kredit posting Instagram: 2 per posting tayang, gagal tidak dipotong, tarif bisa diubah.
+reset role;
+do $$ begin
+  if app.run_credits('ig_publish', true, 0, 100, 3, 30, 150) <> 2 then raise exception 'FAIL: posting IG bukan 2 kredit'; end if;
+  if app.run_credits('ig_publish', false, 0, 100, 3, 30, 150) <> 0 then raise exception 'FAIL: posting gagal memotong kredit'; end if;
+  update app.platform_settings set value = '3' where name = 'CREDIT_PER_IG_POST';
+  if app.run_credits('ig_publish', true, 0, 100, 3, 30, 150) <> 3 then raise exception 'FAIL: tarif posting IG tidak dibaca'; end if;
+  update app.platform_settings set value = '' where name = 'CREDIT_PER_IG_POST';
+  if app.run_credits('ig_publish', true, 0, 100, 3, 30, 150) <> 2 then raise exception 'FAIL: tarif kosong tidak kembali ke 2'; end if;
+  update app.platform_settings set value = '2' where name = 'CREDIT_PER_IG_POST';
+  if app.run_credits('voice_render', true, 0, 100, 3, 30, 150) <> 5 then raise exception 'FAIL: tarif suara berubah'; end if;
+  raise notice 'PASS: kredit posting Instagram 2 per posting tayang';
+end $$;

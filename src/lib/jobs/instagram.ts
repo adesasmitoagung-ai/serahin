@@ -11,6 +11,7 @@ import {
   InstagramError, containerStatus, createContainer, mediaPermalink, publishContainer, publishingQuota, refreshToken,
   type ContainerInput,
 } from "@/lib/channels/instagram/api";
+import { employeeIdForRun } from "@/lib/workforce/catalog";
 import { enqueue } from "./queue";
 
 /**
@@ -71,7 +72,7 @@ export async function igPublish(tx: Tx, job: Job) {
   try {
     const token = await tokenFor(tx, ch);
     if (!pub.ig_container_id) return await createStep(tx, job, pub, ch, token);
-    return await pollStep(tx, pub, ch, token, Number(job.payload.n ?? 0));
+    return await pollStep(tx, job, pub, ch, token, Number(job.payload.n ?? 0));
   } catch (e) {
     if (e instanceof InstagramError && e.tokenInvalid) {
       await tx`update public.channels set status = 'expired', last_error = ${e.message.slice(0, 300)} where id = ${ch.id}`;
@@ -133,14 +134,14 @@ async function createStep(tx: Tx, job: Job, pub: Pub, ch: Channel, token: string
   return { container: true, type };
 }
 
-async function pollStep(tx: Tx, pub: Pub, ch: Channel, token: string, n: number) {
+async function pollStep(tx: Tx, job: Job, pub: Pub, ch: Channel, token: string, n: number) {
   const st = await containerStatus(token, String(pub.ig_container_id));
   if (st.status === "FINISHED") {
     const mediaId = await publishContainer(token, ch.external_account_id, String(pub.ig_container_id));
     const permalink = await mediaPermalink(token, mediaId);
-    return published(tx, pub, mediaId, permalink);
+    return published(tx, job, pub, mediaId, permalink);
   }
-  if (st.status === "PUBLISHED") return published(tx, pub, null, null); // ulangan setelah Meta sudah menerbitkan
+  if (st.status === "PUBLISHED") return published(tx, job, pub, null, null); // ulangan setelah Meta sudah menerbitkan
   if (st.status === "IN_PROGRESS") {
     if (n >= MAX_POLLS) return fail(tx, pub, "Instagram memproses file terlalu lama. Coba jadwalkan ulang.");
     await enqueue(tx, "ig_publish", { publication_id: pub.id, n: n + 1 }, 60);
@@ -155,12 +156,21 @@ async function pollStep(tx: Tx, pub: Pub, ch: Channel, token: string, n: number)
   return fail(tx, pub, `Instagram menolak file: ${st.detail ?? st.status}`.slice(0, 300));
 }
 
-async function published(tx: Tx, pub: Pub, mediaId: string | null, permalink: string | null) {
-  await tx`update public.publications set status = 'published', publish_state = 'published', publish_error = null,
+/**
+ * Tandai tayang dan catat satu baris agent_runs untuk penagihan kredit (tarif CREDIT_PER_IG_POST, bawaan 2).
+ * Baris hanya ditulis saat publikasi berpindah ke `published`, jadi ulangan job tidak memotong kredit dua kali.
+ */
+async function published(tx: Tx, job: Job, pub: Pub, mediaId: string | null, permalink: string | null) {
+  const moved = await tx`update public.publications set status = 'published', publish_state = 'published', publish_error = null,
            external_post_id = coalesce(${mediaId}, external_post_id), permalink = coalesce(${permalink}, permalink),
-           published_at = now() where id = ${pub.id}`;
+           published_at = now() where id = ${pub.id} and publish_state is distinct from 'published' returning id`;
   await tx`update public.content_items set status = 'published' where id = ${pub.content_item_id}`;
-  return { published: true, media_id: mediaId };
+  if (moved.length) {
+    await tx`insert into public.agent_runs (tenant_id, job_id, agent, employee_id, model, input_tokens, output_tokens, cost_usd, cost_idr, duration_ms, ok, error)
+             values (app.current_tenant(), ${job.id}, 'ig_publish', ${employeeIdForRun("ig_publish")}, 'instagram-graph',
+                     0, 0, 0, 0, 0, true, null)`;
+  }
+  return { published: true, media_id: mediaId, charged: moved.length > 0 };
 }
 
 async function fail(tx: Tx, pub: Pub, message: string) {
