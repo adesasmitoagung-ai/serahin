@@ -72,16 +72,23 @@ export default async function TenantLayout({ children, params }: { children: Rea
         )}
         {/* HP: satu baris geser berisi semua menu. Desktop: dikelompokkan dengan judul. */}
         <div className="md:hidden"><NavLinks base={`/t/${slug}`} items={groups.flatMap((x) => x.items)} /></div>
-        {/* Urutan draft: Hari ini → Tim AI Anda per divisi → Konten & penjualan → Bisnis & pengaturan. */}
+        {/* Urutan: menu kerja (Hari ini, konten, bisnis) lalu Tim AI terlipat di bawah. */}
         <div className="hidden md:block">
           {today.map(section)}
-          <div className="mt-5 border-y border-[var(--brand-line)] py-4">
+          {rest.map(section)}
+          {/* Tim AI di bawah menu kerja, terlipat: menu utama mudah dibaca, tim dibuka bila perlu. */}
+          <details className="group mt-5 border-t border-[var(--brand-line)] pt-3">
+            <summary className="flex cursor-pointer list-none items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold text-[var(--ink-3)] hover:bg-[var(--brand-soft)] [&::-webkit-details-marker]:hidden">
+              Tim karyawan AI Anda
+              <span aria-hidden className="transition-transform group-open:rotate-180">▾</span>
+            </summary>
+            <div className="mt-2">
             <TeamSidebar groups={roster} base={featureVisible(featureFor("tim")!, active, features) ? `/t/${slug}` : undefined} />
             {recruit
               ? <a href={recruit} target="_blank" rel="noopener noreferrer" className="mt-3 flex items-center gap-2 px-3 text-sm font-semibold text-[var(--brand)] hover:underline"><UserPlus aria-hidden className="h-4 w-4" />Rekrut karyawan AI</a>
               : <Link href={`/t/${slug}/tim`} className="mt-3 flex items-center gap-2 px-3 text-sm font-semibold text-[var(--brand)] hover:underline"><UserPlus aria-hidden className="h-4 w-4" />Rekrut karyawan AI</Link>}
-          </div>
-          {rest.map(section)}
+            </div>
+          </details>
         </div>
         <div className="mt-6 hidden text-xs text-[var(--ink-3)] md:block">Didukung <b className="text-[var(--brand)]">serahin.ai</b></div>
       </aside>
