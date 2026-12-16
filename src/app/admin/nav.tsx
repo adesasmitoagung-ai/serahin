@@ -14,10 +14,11 @@ const MENU: { href: string; label: string; icon: string; exact?: boolean; badge?
   { href: "/admin/karyawan", label: "Karyawan AI", icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0", exact: true },
   { href: "/admin/analisa-video", label: "Analisa video", icon: "M4 5h16v14H4zM10 9l5 3-5 3z" },
   { href: "/admin/integrasi", label: "Integrasi & API Key", icon: "M15 7a4 4 0 1 1-3.9 5H8v3H5v-3H3V9h8.1A4 4 0 0 1 15 7z" },
+  { href: "/admin/skill", label: "Skill Registry", icon: "M4 6h16M4 12h10M4 18h7M17 15l2 2 3-4" },
   { href: "/admin/model", label: "Model bawaan", icon: "M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5" },
   { href: "/admin/permintaan", label: "Permintaan perubahan", icon: "M4 5h16v11H8l-4 4z", badge: "requests" },
 ];
-const LATER = ["Skill Registry", "Tagihan & MRR", "Isolasi & audit"];
+const LATER = ["Tagihan & MRR", "Isolasi & audit"];
 
 function Icon({ d }: { d: string }) {
   return <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;

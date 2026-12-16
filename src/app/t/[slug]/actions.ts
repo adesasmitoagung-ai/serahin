@@ -145,8 +145,51 @@ export async function attachManualAsset(slug: string, assetId: string, formData:
 }
 
 export async function markScheduled(slug: string, ids: string[]) {
-  const { supabase, tenant } = await requireTenant(slug);
+  const { supabase, tenant, role } = await requireTenant(slug);
   await supabase.from("publications").update({ status: "scheduled" }).in("id", ids).eq("tenant_id", tenant.id);
+  // Posting otomatis ke Instagram hanya diantrikan oleh owner/admin/approver dan hanya bila akun terhubung lewat API.
+  // Worker tetap memeriksa ulang persetujuan konten sebelum mengirim apa pun ke Instagram.
+  if (["owner", "admin", "approver"].includes(role)) await queueInstagram(supabase, tenant.id, ids);
+  revalidateWorkspace(slug, "jadwal");
+}
+
+type Db = Awaited<ReturnType<typeof requireTenant>>["supabase"];
+async function queueInstagram(supabase: Db, tenantId: string, ids: string[]) {
+  const { data: ch } = await supabase.from("channels").select("id").eq("tenant_id", tenantId).eq("platform", "instagram")
+    .eq("publish_via", "api").eq("status", "active").order("connected_at", { ascending: false }).limit(1).maybeSingle();
+  if (!ch || !ids.length) return 0;
+  const { data: pubs } = await supabase.from("publications").select("id, scheduled_at").eq("tenant_id", tenantId)
+    .eq("platform", "instagram").eq("status", "scheduled").in("id", ids)
+    .or("publish_state.is.null,publish_state.eq.error");
+  const rows = pubs ?? [];
+  if (!rows.length) return 0;
+  await supabase.from("publications").update({ channel_id: ch.id, publish_state: "queued", publish_error: null, ig_container_id: null })
+    .eq("tenant_id", tenantId).in("id", rows.map((p) => p.id));
+  const now = Date.now();
+  await supabase.from("jobs").insert(rows.map((p) => ({
+    tenant_id: tenantId, kind: "ig_publish", payload: { publication_id: p.id },
+    run_after: p.scheduled_at && Date.parse(p.scheduled_at) > now ? p.scheduled_at : new Date(now).toISOString(),
+  })));
+  kick();
+  return rows.length;
+}
+
+/** Ulangi posting Instagram yang gagal (mis. setelah akun dihubungkan ulang). */
+export async function retryInstagram(slug: string, id: string) {
+  const { supabase, tenant, role } = await requireTenant(slug);
+  if (!["owner", "admin", "approver"].includes(role)) throw new Error("Hanya pemilik, admin, atau approver.");
+  await supabase.from("publications").update({ status: "scheduled" }).eq("tenant_id", tenant.id).eq("id", id)
+    .eq("platform", "instagram").eq("status", "failed");
+  await queueInstagram(supabase, tenant.id, [id]);
+  revalidateWorkspace(slug, "jadwal");
+}
+
+/** Putuskan akun Instagram: token dihapus dari Vault, posting yang menunggu kembali ke alur manual. */
+export async function disconnectInstagram(slug: string, channelId: string) {
+  const { supabase, role } = await requireTenant(slug);
+  if (!["owner", "admin"].includes(role)) throw new Error("Hanya owner atau admin.");
+  const { error } = await supabase.rpc("disconnect_channel", { p_channel: channelId });
+  if (error) throw new Error(error.message);
   revalidateWorkspace(slug, "jadwal");
 }
 export async function markPublished(slug: string, id: string, formData: FormData) {

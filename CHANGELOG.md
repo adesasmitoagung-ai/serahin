@@ -10,6 +10,26 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
   caption dipertahankan persis, kecuali hook bila scene 1 yang direvisi), lalu Tari mengecek ulang. RPC
   `studio_revise_scene` (pemilik/admin/approver tenant itu, hanya status menunggu keputusan) mencatat riwayat di
   `approvals` dan memakai job `write_scenes` yang sudah ada. Tes `98_revise_scene_test.sql`.
+- **Kredit posting Instagram** (migrasi `20261216000035`): setiap posting Instagram yang berhasil tayang lewat API
+  memotong 2 kredit (pengaturan `CREDIT_PER_IG_POST`, bisa diubah di Pusat Kendali → Kredit). Posting gagal dan job
+  yang diulang tidak dipotong. Worker mencatat satu baris `agent_runs` (`ig_publish`, Nathan) per posting tayang.
+- **Kartu Instagram selalu tampil di Jadwal tayang** (tanpa migrasi): sebelum App ID/Secret diisi, kartu tetap terlihat
+  dengan status "Belum aktif" dan tombol Hubungkan Instagram nonaktif; super-admin melihat langkah berikutnya (isi kunci
+  di Pusat Kendali → Integrasi). Anggota non-admin juga melihat kartu, dengan keterangan siapa yang bisa menghubungkan.
+- **Instagram tayang otomatis, Tahap 1 (beta)** (migrasi `20261215000034`): owner/admin menghubungkan akun Instagram
+  Bisnis/Kreator lewat Instagram Login di halaman Jadwal tayang; token disimpan di Vault dan diperpanjang otomatis tiap
+  30 hari. Posting Instagram yang dijadwalkan owner/admin/approver dan kontennya disetujui approver dikirim Nathan pada
+  jamnya (foto, reels, carousel, story) lewat job `ig_publish` dua tahap yang aman diulang; status, galat, dan permalink
+  tampil per baris. Kunci app (`INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET`) di Pusat Kendali → Integrasi. Halaman baru
+  **Skill Registry** di Pusat Kendali (14 skill Instagram, tahap aktif/beta/rencana/mati). Tes `99_instagram_connect_test.sql`
+  dan `scripts/e2e-instagram.ts` (Instagram tiruan). Setup Meta app: `docs/INSTAGRAM.md`.
+- **Menu kiri dashboard klien disamakan dengan draft "Mockup dashboard member" yang disepakati** (tanpa migrasi):
+  urutannya kini kotak "Kredit bulan ini" (hanya kredit, tidak pernah rupiah) → "+ Buat video" → Hari ini → Tim AI Anda
+  per divisi + "+ Rekrut karyawan AI" → Konten & penjualan (Hasil produksi, Kalender konten, Leads & closing) → Bisnis
+  & pengaturan. "Ruang Video" berganti nama jadi "Hasil produksi"; Perpustakaan aset dan Karakter & Model AI jadi tab di
+  dalamnya. Riset & ide, Launch & pre-order, Brand & PR, dan Tim AI tidak lagi punya baris di menu (penanda baru
+  `inMenu: false`), tetapi halamannya tetap ada, gerbang aksesnya tidak berubah, dan bisa dibuka dari profil karyawan.
+  Pratinjau "Lihat sebagai tenant" di Pusat Kendali mengikuti urutan yang sama.
 - **11 skill konten dan copywriting untuk Claude** (tanpa migrasi, tanpa perubahan aplikasi): 6 skill video pendek
   dari vyralcontent (`viral-hooks`, `viral-short-form`, `viral-instagram-reels`, `viral-tiktok-content`,
   `viral-short-form-ideas`, `viral-captions-and-ctas`) dan 5 skill dari coreyhaines31 (`copywriting`, `copy-editing`,

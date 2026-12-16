@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { WorkspaceCtx } from "@/lib/workspace/context";
+import { ProduksiTabs } from "@/features/workspace/produksi-tabs";
 import { approveOne, approveSelected, attachManualAsset, dropOne, rejectOne, rejectSelected, rerenderVisuals } from "@/app/t/[slug]/actions";
 import { creditStatus, fmtCredits } from "@/lib/workforce/tenant-capabilities";
 import { STUDIO_MODES } from "@/lib/workspace/features";
@@ -61,14 +62,14 @@ export async function StudioView({ ctx, searchParams }: { ctx: WorkspaceCtx; sea
   return (
     <>
       {busy && <AutoRefresh every={15000} />}
+      <ProduksiTabs ctx={ctx} current="produksi" />
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="eyebrow">Studio</div>
-          <h1 className="text-2xl font-semibold">Ruang Video</h1>
+          <h1 className="text-2xl font-semibold">Hasil produksi</h1>
           <p className="mt-1 text-sm text-[var(--ink-3)]">Semua konten tim AI dari diracik sampai tayang. Putuskan yang menunggu, unduh yang siap, dan pantau biayanya di satu tempat.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href={`${base}/produksi/aset`} className="btn-ghost">Perpustakaan aset</Link>
           <Link href={`${base}/produksi/buat`} className="btn">+ Racik video</Link>
         </div>
       </header>

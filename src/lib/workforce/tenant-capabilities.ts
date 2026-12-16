@@ -16,7 +16,7 @@ export async function loadCapabilityFacts(ctx: WorkspaceCtx): Promise<TenantCapa
     supabase.from("contacts").select("id", { count: "exact", head: true }).eq("tenant_id", T).eq("segment", "lead"),
     supabase.from("signals").select("id", { count: "exact", head: true }).eq("tenant_id", T),
     supabase.from("content_items").select("id", { count: "exact", head: true }).eq("tenant_id", T).in("status", APPROVED_OR_LATER),
-    supabase.from("channels").select("id", { count: "exact", head: true }).eq("tenant_id", T),
+    supabase.from("channels").select("id", { count: "exact", head: true }).eq("tenant_id", T).eq("publish_via", "api").eq("status", "active"),
     supabase.from("jobs").select("kind, status").eq("tenant_id", T).in("status", ["done", "failed"]).order("created_at", { ascending: false }).limit(200),
   ]);
 

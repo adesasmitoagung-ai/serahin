@@ -28,7 +28,7 @@ Fungsi pembantu: `app.is_member`, `app.has_role`, `app.current_tenant`, `app.is_
 | `tenant_employees` | Karyawan AI yang direkrut per tenant (`employee_id`, `status`, `quota`, masa berlaku). Worker menolak job karyawan yang tidak aktif (`app.employee_active`) | 011 |
 | `tenant_limits` | Batas biaya bulanan dan `monthly_credit_quota` (hanya super-admin yang menulis) | 015, 016 |
 | `tenant_invites` | Undangan anggota tim lewat email (`accept_invites()`) | 008 |
-| `channels` | Akun sosial/WA tenant; `token_ref` hanya penunjuk ke Vault | 001 |
+| `channels` | Akun sosial/WA tenant; `token_ref` hanya penunjuk ke Vault. 034: status koneksi, username, scopes, masa token; diisi lewat RPC `connect_instagram_channel` (owner/admin), bukan insert langsung | 001, 034 |
 | `counters` | Penomoran per tenant (`app.next_counter`) | 001 |
 
 ### Pengetahuan dan riset
@@ -47,7 +47,7 @@ Fungsi pembantu: `app.is_member`, `app.has_role`, `app.current_tenant`, `app.is_
 | `content_items` | Satu konten: tanggal, `format` (`video_avatar`, `video_ai`, `video_quote`, `video_scenes`, `carousel`, `image`, `story`), status alur dari `idea` sampai `published` (+ `pilih_angle` di Studio dan `butuh_izin` bila estimasi kredit melewati batas per video; keluar dari `butuh_izin` hanya owner/admin), naskah dan hasil QC (jsonb), kolom Studio (`goal`, `source_mode`, `kb_scope`, `reference_id`, `preset`, `character_id`, `credit_estimate`, `qc_score`, `studio` jsonb: durasi, brief, angle, sumber). Status `approved` hanya bisa diset owner/admin/approver | 001, 013, 021, 023 |
 | `approvals` | Keputusan approve/reject manusia | 001 |
 | `assets` | File hasil produksi; `provider` (`heygen`, `snapgen`, `apimart`, `manual`), `position` (urutan slide), `scene_index`, `storage_path` setelah disalin permanen, `expires_at` link provider; provider `tts`/`compose` dan kind `audio` untuk Studio | 001, 012, 021 |
-| `publications` | Jadwal tayang per platform, `attribution_code` unik (mis. `FFI-TT-012`), UTM, metrik | 001 |
+| `publications` | Jadwal tayang per platform, `attribution_code` unik (mis. `FFI-TT-012`), UTM, metrik. 034: `publish_state`, container Instagram, permalink, galat posting | 001, 034 |
 | `briefs` | Brief dari tim untuk agent | 007 |
 | `agent_outputs` | Hasil kerja agent yang bukan konten (laporan, kit) | 009 |
 | `reference_videos` | Video referensi milik tenant untuk mode Remake (terpisah dari `video_analyses` admin); `analysis` diisi worker | 021 |
@@ -73,7 +73,7 @@ Fungsi pembantu: `app.is_member`, `app.has_role`, `app.current_tenant`, `app.is_
 | --- | --- | --- |
 | `app.platform_admins` | Daftar super-admin | 015 |
 | `app.provider_keys` | Slot kunci provider (nilai di Supabase Vault lewat `vault_id`), status tes terakhir. Dibaca worker lewat `app.provider_secrets()` | 015, 018, 019 |
-| `app.platform_settings` | Rute model, model media, harga kredit (`CREDIT_PRICE_IDR`, `CREDIT_TEXT_MARKUP`, `CREDIT_PER_IMAGE`, `CREDIT_PER_VIDEO`) | 015, 016 |
+| `app.platform_settings` | Rute model, model media, harga kredit (`CREDIT_PRICE_IDR`, `CREDIT_TEXT_MARKUP`, `CREDIT_PER_IMAGE`, `CREDIT_PER_VIDEO`, `CREDIT_PER_VOICE`, `CREDIT_PER_IG_POST`) | 015, 016, 024, 035 |
 | `change_requests` | Permintaan perubahan tampilan/fitur dari Pusat Kendali (+ bucket privat `platform-requests`) | 016 |
 | `employee_versions` | Arahan dan model karyawan AI per versi (global atau per tenant), append-only; dibaca lewat `app.employee_overrides()` | 016 |
 | `video_analyses`, `video_insights` | Analisa link video dan ide turunannya; worker hanya lewat fungsi `app.claim_video_analysis`, `app.finish_video_analysis`, `app.fail_video_analysis` | 017 |
@@ -89,7 +89,7 @@ Fungsi pembantu: `app.is_member`, `app.has_role`, `app.current_tenant`, `app.is_
   analisa video (`admin_set_video_insight_status`; `admin_apply_video_insight_kb` dihapus di `000022`), kesehatan (`admin_health`,
   `admin_provider_costs`).
 - Worker: `app.match_kb_chunks` dan `app.match_kb_chunks_in` (dipersempit ke dokumen terpilih), `app.similar_hook` (anti-duplikasi, pg_trgm); semuanya terkunci ke `app.current_tenant()`.
-- Kredit: `app.credit_rates`, `app.run_credits`, `app.run_kind`, `app.tenant_cost_status`. Sejak 024 `voice_render` (suara narator per scene) = `CREDIT_PER_VOICE` (default 5) dan dihitung jenis `video`; kunci `GOOGLE_TTS_API_KEY` dan setelan `STUDIO_TTS_VOICE` ada di `provider_keys`/`platform_settings`. Sejak 025: kunci cadangan `GEMINI_API_KEY` dan setelan `STUDIO_GEMINI_TTS_MODEL`. Sejak 026: `public.admin_studio_usage()` (super-admin) merangkum video Studio dan kredit gambar/suara Studio per tenant bulan ini.
+- Kredit: `app.credit_rates`, `app.run_credits`, `app.run_kind`, `app.tenant_cost_status`. Sejak 024 `voice_render` (suara narator per scene) = `CREDIT_PER_VOICE` (default 5) dan dihitung jenis `video`; kunci `GOOGLE_TTS_API_KEY` dan setelan `STUDIO_TTS_VOICE` ada di `provider_keys`/`platform_settings`. Sejak 025: kunci cadangan `GEMINI_API_KEY` dan setelan `STUDIO_GEMINI_TTS_MODEL`. Sejak 026: `public.admin_studio_usage()` (super-admin) merangkum video Studio dan kredit gambar/suara Studio per tenant bulan ini. Sejak 035: `ig_publish` (satu baris per posting Instagram yang tayang) = `CREDIT_PER_IG_POST` (default 2), dihitung jenis `teks`.
 
 ## Storage dan jadwal
 

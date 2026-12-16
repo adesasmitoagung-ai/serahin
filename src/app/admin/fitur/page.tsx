@@ -67,7 +67,7 @@ export default async function KatalogFitur() {
                     </tr>
                   ) : (
                     <StageRow key={f.key} k={f.key} label={f.label} hint={f.hint} base={f.stage} current={stages.get(f.key)}
-                      note={[f.owners.length ? `Muncul bila ${ownerNames(f.owners)} aktif` : "", f.needs === "launch_date" ? "Muncul bila tenant mengisi tanggal launch" : ""].filter(Boolean).join(" · ") || undefined} />
+                      note={[f.owners.length ? `Muncul bila ${ownerNames(f.owners)} aktif` : "", f.needs === "launch_date" ? "Muncul bila tenant mengisi tanggal launch" : "", f.inMenu === false ? "Tidak di menu kiri; dibuka dari halaman lain atau tautan langsung" : ""].filter(Boolean).join(" · ") || undefined} />
                   )),
                 ])}
               </tbody>

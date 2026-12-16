@@ -21,7 +21,15 @@ const CHECKS: Record<ProviderKey, (key: string) => Promise<Response>> = {
   // Daftar model Gemini: panggilan baca, gratis.
   GEMINI_API_KEY: (k) => get(`${process.env.GEMINI_TTS_BASE_URL ?? "https://generativelanguage.googleapis.com"}/v1beta/models?pageSize=1`, { "x-goog-api-key": k }),
   SUPABASE_SECRET_KEY: (k) => get(`${env.supabaseUrl()}/storage/v1/bucket`, { apikey: k, authorization: `Bearer ${k}` }),
+  // Instagram tidak punya endpoint gratis untuk menguji App ID atau App Secret sendirian; yang diuji formatnya.
+  // Pasangan ID + secret baru terbukti benar saat pemilik bisnis pertama kali menekan Hubungkan Instagram.
+  INSTAGRAM_APP_ID: async (k) => formatOnly(/^[0-9]{6,25}$/.test(k), "App ID Instagram berisi angka saja"),
+  INSTAGRAM_APP_SECRET: async (k) => formatOnly(/^[0-9a-f]{32}$/i.test(k), "App Secret Instagram berisi 32 huruf/angka (0-9, a-f)"),
 };
+
+function formatOnly(ok: boolean, hint: string) {
+  return ok ? new Response("ok", { status: 200 }) : new Response(`Format tidak cocok. ${hint}.`, { status: 400 });
+}
 
 function get(url: string, headers: Record<string, string> = {}) {
   return fetch(url, { headers, cache: "no-store", signal: AbortSignal.timeout(15_000) });
@@ -35,6 +43,8 @@ const WHERE: Partial<Record<ProviderKey, string>> = {
   HEYGEN_API_KEY: "Ambil key dari app.heygen.com, Settings lalu API",
   GOOGLE_TTS_API_KEY: "Buat API key di console.cloud.google.com (APIs & Services, Credentials) pada project yang mengaktifkan Cloud Text-to-Speech API",
   GEMINI_API_KEY: "Buat API key di aistudio.google.com/apikey",
+  INSTAGRAM_APP_ID: "Salin Instagram app ID dari developers.facebook.com, app serahin, Instagram lalu API setup with Instagram login",
+  INSTAGRAM_APP_SECRET: "Salin Instagram app secret dari halaman yang sama dengan Instagram app ID",
 };
 const rejected = (name: ProviderKey) =>
   `Provider menolak key ini: key salah, sudah dihapus, atau dari akun lain.${WHERE[name] ? ` ${WHERE[name]}.` : ""}`;
