@@ -13,6 +13,7 @@ import { getPlaybook, intakeStats } from "@/lib/playbooks";
 import { featureFor, featureVisible } from "@/lib/workspace/features";
 import { say } from "@/lib/workspace/vocab";
 import { FiturStrip } from "./etalase";
+import { InstagramStatus } from "./instagram-status";
 import { MEDIA_COLS, resolveMedia, type MediaRow } from "@/lib/media/urls";
 
 const TZ = "Asia/Jakarta";
@@ -281,6 +282,9 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
           </ul>
         )}
       </section>
+
+      {/* Status Instagram tayang otomatis: selalu tampil, juga sebelum koneksinya aktif. */}
+      <InstagramStatus ctx={ctx} />
 
       <FiturStrip ctx={ctx} />
 
