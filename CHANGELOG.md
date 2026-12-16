@@ -5,6 +5,8 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- **Sidebar lebih ringkas** (tanpa migrasi): menu kerja (Hari ini, konten, bisnis) tampil lebih dulu; daftar karyawan AI
+  dipindah ke bawah dalam lipatan "Tim karyawan AI Anda" yang dibuka dengan klik, sehingga sidebar tidak memanjang.
 - **Angle konten khusus buku** (tanpa migrasi): langkah 4 Racik Video berganti nama dari "Resep konten" menjadi
   "Angle konten" dan punya pilihan **Produk yang dijual: Barang / Buku** (pilihan terakhir diingat per workspace di
   browser). Untuk Buku: 8 angle (kutipan, masalah → bab, satu bab dalam 30 detik, mitos vs fakta, langsung praktik,
