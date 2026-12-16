@@ -132,6 +132,13 @@ export async function studioAngles(tx: Tx, job: Job) {
   return { angles: angles.length };
 }
 
+/** Index scene yang diminta direvisi (studio_revise_scene), atau null untuk tulis ulang penuh. */
+function reviseTarget(item: { studio: Record<string, unknown> }): number | null {
+  const r = item.studio?.revise_scene as { index?: unknown } | undefined;
+  const i = Number(r?.index);
+  return r && Number.isInteger(i) && i >= 0 ? i : null;
+}
+
 // ------------------------------------------------------------------ Sekar: naskah per scene
 export async function writeScenes(tx: Tx, job: Job) {
   const item = await itemOf(tx, String(job.payload.item_id));
@@ -151,9 +158,21 @@ export async function writeScenes(tx: Tx, job: Job) {
     `Potongan knowledge base tenant (satu-satunya sumber fakta, sebut nomornya di chunk_refs):\n${numbered(chunks)}`,
     rulesText(rules, whitelist),
     item.reject_note ? `REVISI. Catatan dari reviewer/QC yang WAJIB diperbaiki:\n${item.reject_note}` : "",
+    reviseTarget(item) !== null && item.script
+      ? `Naskah saat ini (tulis ulang HANYA scene ${reviseTarget(item)! + 1}; scene lain salin persis, jumlah scene sama):\n${JSON.stringify((item.script as { scenes?: unknown }).scenes ?? [])}`
+      : "",
   ].filter(Boolean).join("\n\n");
-  const out = await runAgent(tx, "scene_writer", prompt, job.id);
-  const scenes = out.scenes.map((s, i) => ({ ...s, index: i, sources: refsToIds(chunks, s.chunk_refs) }));
+  const fresh = (await runAgent(tx, "scene_writer", prompt, job.id));
+  const written = fresh.scenes.map((s, i) => ({ ...s, index: i, sources: refsToIds(chunks, s.chunk_refs) }));
+  // Revisi per scene: hanya scene yang diminta diganti; scene lain, hook, dan caption dipertahankan persis.
+  const target = reviseTarget(item);
+  const old = (item.script as { scenes?: typeof written; hook?: string; captions?: typeof fresh.captions; hashtags?: string[]; cta?: string; claims_used?: string[] } | null) ?? null;
+  const keep = target !== null && !!old?.scenes?.length && !!written[target];
+  const scenes = keep ? old!.scenes!.map((s, i) => (i === target ? { ...written[target], index: i } : s)) : written;
+  const out = keep
+    ? { ...fresh, hook: target === 0 ? fresh.hook : old!.hook ?? fresh.hook, captions: old!.captions ?? fresh.captions,
+        hashtags: old!.hashtags ?? fresh.hashtags, cta: old!.cta ?? fresh.cta, claims_used: [...new Set([...(old!.claims_used ?? []), ...fresh.claims_used])] }
+    : fresh;
   const script = {
     hook: out.hook,
     spoken_script: scenes.map((s) => s.voiceover).join(" "),
@@ -162,9 +181,11 @@ export async function writeScenes(tx: Tx, job: Job) {
     captions: out.captions, hashtags: out.hashtags, cta: out.cta, quotes_used: [], image_prompts: [],
     claims_used: out.claims_used, scenes,
   };
-  const sources = Object.fromEntries(chunks.map((c) => [c.id, c.source_ref ?? null]));
+  // Revisi per scene: sumber scene lama tetap tercatat, ditambah sumber scene baru.
+  const sources = { ...(keep ? (item.studio.sources as Record<string, string | null> | undefined) ?? {} : {}),
+    ...Object.fromEntries(chunks.map((c) => [c.id, c.source_ref ?? null])) };
   await tx`update public.content_items set script = ${tx.json(script as never)}, hook = ${out.hook},
-           studio = studio || ${tx.json({ sources } as never)}, status = 'qc' where id = ${item.id}`;
+           studio = (studio - 'revise_scene') || ${tx.json({ sources } as never)}, status = 'qc' where id = ${item.id}`;
   await enqueue(tx, "qc", { item_id: item.id });
   return { scenes: scenes.length, seconds: scenes.reduce((n, s) => n + s.seconds, 0) };
 }

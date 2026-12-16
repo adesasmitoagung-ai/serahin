@@ -72,3 +72,14 @@ export async function allowCost(slug: string, id: string) {
   if (error) throw new Error(error.message);
   refresh(slug);
 }
+
+/** Revisi per scene: Sekar menulis ulang satu scene saja (RPC studio_revise_scene, hanya approver tenant ini). */
+export async function reviseScene(slug: string, id: string, index: number, fd: FormData) {
+  const { supabase } = await requireTenant(slug);
+  const { error } = await supabase.rpc("studio_revise_scene", {
+    p_item: id, p_scene: index, p_note: String(fd.get("note") ?? "").trim().slice(0, 500),
+  });
+  if (error) throw new Error(error.message);
+  kick();
+  refresh(slug);
+}

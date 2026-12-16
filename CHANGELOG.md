@@ -5,6 +5,11 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- **Revisi per scene** (migrasi `20261215000033`): di video yang menunggu keputusan (Ruang Video dan Persetujuan), tiap
+  scene punya "Revisi scene ini saja". Catatan dikirim ke Sekar; worker hanya mengganti scene itu (scene lain, hook, dan
+  caption dipertahankan persis, kecuali hook bila scene 1 yang direvisi), lalu Tari mengecek ulang. RPC
+  `studio_revise_scene` (pemilik/admin/approver tenant itu, hanya status menunggu keputusan) mencatat riwayat di
+  `approvals` dan memakai job `write_scenes` yang sudah ada. Tes `98_revise_scene_test.sql`.
 - **Kredit posting Instagram** (migrasi `20261216000035`): setiap posting Instagram yang berhasil tayang lewat API
   memotong 2 kredit (pengaturan `CREDIT_PER_IG_POST`, bisa diubah di Pusat Kendali → Kredit). Posting gagal dan job
   yang diulang tidak dipotong. Worker mencatat satu baris `agent_runs` (`ig_publish`, Nathan) per posting tayang.
