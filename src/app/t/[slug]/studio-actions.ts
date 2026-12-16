@@ -22,7 +22,7 @@ export async function studioSubmit(slug: string, _prev: State, fd: FormData): Pr
   const mode = String(fd.get("mode") ?? "");
   // Strategi, tipe hook, pola potongan, gaya, dan CTA dari wizard dirangkai jadi arahan untuk Arif dan Sekar.
   const f = (k: string) => String(fd.get(k) ?? "");
-  const brief = composeBrief({ strategy: f("strategy"), hook: f("hook"), pattern: f("pattern"), tone: f("tone"), cta: f("cta"), brief: f("brief") });
+  const brief = composeBrief({ product: f("product"), strategy: f("strategy"), hook: f("hook"), pattern: f("pattern"), tone: f("tone"), cta: f("cta"), brief: f("brief") });
   if (mode === "foto") {
     // Video dari foto: foto wajib milik tenant ini (dicek lagi di RPC studio_submit_foto).
     const photos = fd.getAll("photo").map(String).filter((x) => /^[0-9a-f-]{36}$/.test(x)).slice(0, 10);

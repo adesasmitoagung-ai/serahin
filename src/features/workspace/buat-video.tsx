@@ -93,6 +93,7 @@ export async function BuatVideoView({ ctx, initialMode }: { ctx: WorkspaceCtx; i
           initialMode={initialMode}
           libraryHref={`${base}/produksi/aset`}
           charactersHref={`${base}/produksi/karakter`}
+          rememberKey={`serahin:produk:${tenant.id}`}
         />
       )}
       {queue.length > 0 && (
