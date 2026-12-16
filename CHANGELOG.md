@@ -8,6 +8,9 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 - **Kredit posting Instagram** (migrasi `20261216000035`): setiap posting Instagram yang berhasil tayang lewat API
   memotong 2 kredit (pengaturan `CREDIT_PER_IG_POST`, bisa diubah di Pusat Kendali → Kredit). Posting gagal dan job
   yang diulang tidak dipotong. Worker mencatat satu baris `agent_runs` (`ig_publish`, Nathan) per posting tayang.
+- **Kartu Instagram selalu tampil di Jadwal tayang** (tanpa migrasi): sebelum App ID/Secret diisi, kartu tetap terlihat
+  dengan status "Belum aktif" dan tombol Hubungkan Instagram nonaktif; super-admin melihat langkah berikutnya (isi kunci
+  di Pusat Kendali → Integrasi). Anggota non-admin juga melihat kartu, dengan keterangan siapa yang bisa menghubungkan.
 - **Instagram tayang otomatis, Tahap 1 (beta)** (migrasi `20261215000034`): owner/admin menghubungkan akun Instagram
   Bisnis/Kreator lewat Instagram Login di halaman Jadwal tayang; token disimpan di Vault dan diperpanjang otomatis tiap
   30 hari. Posting Instagram yang dijadwalkan owner/admin/approver dan kontennya disetujui approver dikirim Nathan pada
