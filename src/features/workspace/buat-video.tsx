@@ -94,6 +94,8 @@ export async function BuatVideoView({ ctx, initialMode }: { ctx: WorkspaceCtx; i
           libraryHref={`${base}/produksi/aset`}
           charactersHref={`${base}/produksi/karakter`}
           rememberKey={`serahin:produk:${tenant.id}`}
+          goodsLabel={ctx.branding.product_label?.trim() || undefined}
+          defaultProduct={ctx.branding.business === "buku" ? "buku" : "barang"}
         />
       )}
       {queue.length > 0 && (

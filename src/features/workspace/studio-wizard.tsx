@@ -20,7 +20,7 @@ const label = (list: Opt[], id: string) => list.find((x) => x.id === id)?.label 
  * Langkah Angle konten menyesuaikan jenis produk (barang/buku); pilihan terakhir diingat per browser.
  * Semua input ada dalam satu form (langkah lain hanya disembunyikan), jadi data tidak hilang saat pindah langkah.
  */
-export function StudioWizard({ action, modes, goals, docs, photos, characters, cap, initialMode, libraryHref, charactersHref, rememberKey }: {
+export function StudioWizard({ action, modes, goals, docs, photos, characters, cap, initialMode, libraryHref, charactersHref, rememberKey, goodsLabel, defaultProduct = "barang" }: {
   action: (prev: State, fd: FormData) => Promise<State>;
   modes: WizardMode[];
   goals: Opt[];
@@ -33,15 +33,20 @@ export function StudioWizard({ action, modes, goals, docs, photos, characters, c
   charactersHref: string;
   /** Kunci penyimpanan pilihan jenis produk (per tenant). */
   rememberKey?: string;
+  /** Nama produk fisik tenant (branding.product_label), menggantikan "Barang". */
+  goodsLabel?: string;
+  /** Pilihan awal bila belum pernah memilih (tenant buku: "buku"). */
+  defaultProduct?: ProductType;
 }) {
+  const products = PRODUCT_TYPES.map((p) => p.id === "barang" && goodsLabel ? { ...p, label: goodsLabel, hint: `${goodsLabel} dan produk fisik lain` } : p);
   const [state, formAction, pending] = useActionState(action, { ok: false });
   const firstOn = modes.find((m) => m.on && m.id === initialMode)?.id ?? modes.find((m) => m.on)?.id ?? "";
   // Datang dari etalase dengan jenis yang sudah dipilih: langsung ke langkah Bahan.
   const [step, setStep] = useState(initialMode && firstOn === initialMode ? 1 : 0);
   const [v, setV] = useState({
     mode: firstOn, goal: goals[0]?.id ?? "", duration: 30, platforms: ["tiktok", "instagram"], character: "",
-    photos: [] as string[], docs: [] as string[], product: "barang" as ProductType,
-    strategy: ANGLE_SETS.barang.strategies[0].id, hook: ANGLE_SETS.barang.hooks[0].id, pattern: ANGLE_SETS.barang.patterns[0].id, tone: TONES[0].id, cta: "",
+    photos: [] as string[], docs: [] as string[], product: defaultProduct,
+    strategy: ANGLE_SETS[defaultProduct].strategies[0].id, hook: ANGLE_SETS[defaultProduct].hooks[0].id, pattern: ANGLE_SETS[defaultProduct].patterns[0].id, tone: TONES[0].id, cta: "",
   });
   const set = ANGLE_SETS[v.product];
   // Jenis produk terakhir yang dipilih di workspace ini (mis. penerbit selalu Buku).
@@ -199,7 +204,7 @@ export function StudioWizard({ action, modes, goals, docs, photos, characters, c
           <fieldset>
             <legend className="text-sm font-medium">Produk yang dijual</legend>
             <div className="mt-2 inline-flex rounded-full border border-[var(--brand-line)] bg-white p-1">
-              {PRODUCT_TYPES.map((p) => (
+              {products.map((p) => (
                 <label key={p.id} title={p.hint}
                   className="cursor-pointer rounded-full px-4 py-1.5 text-sm text-[var(--ink-2)] has-[:checked]:bg-[var(--brand)] has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--brand)]">
                   <input type="radio" name="product" value={p.id} checked={v.product === p.id} onChange={() => setProduct(p.id)} className="sr-only" />
@@ -207,7 +212,7 @@ export function StudioWizard({ action, modes, goals, docs, photos, characters, c
                 </label>
               ))}
             </div>
-            <p className="mt-1 text-xs text-[var(--ink-3)]">{PRODUCT_TYPES.find((p) => p.id === v.product)?.hint}</p>
+            <p className="mt-1 text-xs text-[var(--ink-3)]">{products.find((p) => p.id === v.product)?.hint}</p>
           </fieldset>
           <fieldset key={`s-${v.product}`}>
             <legend className="text-sm font-medium">Angle video</legend>
@@ -277,7 +282,7 @@ export function StudioWizard({ action, modes, goals, docs, photos, characters, c
           <dt className="text-[var(--ink-3)]">Platform</dt><dd>{v.platforms.map((p) => label(PLATFORMS, p)).join(", ") || "—"}</dd>
           <dt className="text-[var(--ink-3)]">Narator</dt><dd>{v.character ? label(characters, v.character) : "Tanpa karakter khusus"}</dd>
           <dt className="text-[var(--ink-3)]">Gaya</dt><dd>{label(TONES, v.tone)}</dd>
-          <dt className="text-[var(--ink-3)]">Produk</dt><dd>{label([...PRODUCT_TYPES], v.product)}</dd>
+          <dt className="text-[var(--ink-3)]">Produk</dt><dd>{label(products, v.product)}</dd>
           <dt className="text-[var(--ink-3)]">Angle</dt><dd>{label(set.strategies, v.strategy)}</dd>
           <dt className="text-[var(--ink-3)]">Hook</dt><dd>{label(set.hooks, v.hook)}</dd>
           <dt className="text-[var(--ink-3)]">Pola</dt><dd>{label(set.patterns, v.pattern)}</dd>

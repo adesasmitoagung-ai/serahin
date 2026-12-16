@@ -11,6 +11,8 @@ export type Branding = {
   launch_label?: string;
   /** jenis bisnis untuk kosakata dashboard (lib/workspace/vocab): "umum" | "buku" */
   business?: string;
+  /** Nama produk fisik tenant di Racik Video, menggantikan "Barang" (mis. "Karangan bunga"). */
+  product_label?: string;
 };
 
 export const PRESETS = [

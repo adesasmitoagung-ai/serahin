@@ -11,6 +11,8 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
   buku ini untuk kamu kalau…, intip isi buku, cerita di balik buku), hook "Kutipan", dan pola potongan khusus buku.
   Barang tetap memakai daftar lama. Arahan ke Arif/Sekar menegaskan buku dijual lewat isinya; kutipan tetap hanya dari
   knowledge base (dicek Tari). Panel samping menjadi "Ringkasan video Anda"; tombol akhir "minta 3 ide judul".
+  Nama pilihan "Barang" bisa diganti per tenant lewat `tenant_config.branding.product_label` (mis. "Karangan bunga";
+  nama ini juga diteruskan ke Arif/Sekar), dan tenant berjenis bisnis buku otomatis mulai dari pilihan Buku.
 - **Status Instagram di Beranda** (tanpa migrasi): kartu "Instagram tayang otomatis" kini tampil di Beranda dashboard
   klien untuk semua peran, dengan status Belum aktif / Belum terhubung / Terhubung / Izin habis dan tombol ke Kalender
   konten → Jadwal tayang. Super-admin juga melihat tautan ke Pusat Kendali → Integrasi selama App ID/Secret belum diisi.

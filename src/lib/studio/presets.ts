@@ -106,12 +106,13 @@ export const TONES = [
 const pick = <T extends { id: string }>(list: T[], id: string | null | undefined) => list.find((x) => x.id === id);
 
 /** Rangkai pilihan wizard jadi arahan untuk agent (maks 1000 karakter, batas p_brief di RPC). */
-export function composeBrief(v: { product?: string | null; strategy?: string | null; hook?: string | null; pattern?: string | null; tone?: string | null; cta?: string | null; brief?: string | null }) {
+export function composeBrief(v: { product?: string | null; productName?: string | null; strategy?: string | null; hook?: string | null; pattern?: string | null; tone?: string | null; cta?: string | null; brief?: string | null }) {
   const tone = pick(TONES, v.tone);
   const product = productOf(v.product);
   const set = ANGLE_SETS[product];
   const parts = [
-    product === "buku" ? "Produk yang dijual adalah BUKU: jual lewat isinya (masalah yang dijawab, kutipan, pelajaran), bukan lewat bentuk fisiknya." : "",
+    product === "buku" ? "Produk yang dijual adalah BUKU: jual lewat isinya (masalah yang dijawab, kutipan, pelajaran), bukan lewat bentuk fisiknya."
+      : v.productName?.trim() ? `Produk yang dijual: ${v.productName.trim().slice(0, 60)}.` : "",
     pick(set.strategies, v.strategy)?.prompt,
     pick(set.hooks, v.hook)?.prompt,
     pick(set.patterns, v.pattern)?.prompt,
