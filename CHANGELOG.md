@@ -5,6 +5,9 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- **Status Instagram di Beranda** (tanpa migrasi): kartu "Instagram tayang otomatis" kini tampil di Beranda dashboard
+  klien untuk semua peran, dengan status Belum aktif / Belum terhubung / Terhubung / Izin habis dan tombol ke Kalender
+  konten → Jadwal tayang. Super-admin juga melihat tautan ke Pusat Kendali → Integrasi selama App ID/Secret belum diisi.
 - **Lolos otomatis** (migrasi `20261216000036`): di Ruang Video owner/admin memilih ambang skor cek Tari (Mati, 80+,
   90+, 95+). Video Studio yang lolos cek dengan skor setinggi itu langsung disetujui dan diproduksi tanpa klik; video yang
   perlu izin biaya tetap menunggu. Persetujuan otomatis tercatat di riwayat (`Lolos otomatis: skor …`) dan kartunya
