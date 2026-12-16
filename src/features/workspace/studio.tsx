@@ -9,6 +9,7 @@ import type { TQcVerdict } from "@/lib/agents/contracts";
 import { ContentPreview, Captions, DownloadLinks, FORMAT_LABEL, SceneList, StudioProgress, type Script } from "@/components/content-card";
 import { AutoRefresh } from "@/components/office";
 import { SceneRevise } from "./scene-revise";
+import { AutoApprovePanel } from "./auto-approve";
 import { SceneStrip } from "@/components/media-frames";
 import { MEDIA_COLS, byItem, resolveMedia, type MediaRow } from "@/lib/media/urls";
 
@@ -30,14 +31,19 @@ export async function StudioView({ ctx, searchParams }: { ctx: WorkspaceCtx; sea
   const { supabase, tenant, role } = ctx;
   const canAct = ["owner", "admin", "approver"].includes(role);
   const statuses = TABS.flatMap((x) => x.statuses);
-  const [{ data: all }, credit, { data: cfg }, { count: aired }] = await Promise.all([
+  const [{ data: all }, credit, { data: cfg }, { count: aired }, { data: auto }, { data: autoRows }] = await Promise.all([
     supabase.from("content_items")
       .select("id, plan_date, format, platforms, pillar, hook, script, status, qc, qc_score, credit_estimate, source_mode, revision, publications(platform, scheduled_at, attribution_code)")
       .eq("tenant_id", tenant.id).in("status", statuses).order("plan_date", { ascending: false }).order("created_at").limit(160),
     creditStatus(supabase, tenant.id),
     supabase.from("tenant_config").select("video_cost_cap").eq("tenant_id", tenant.id).maybeSingle(),
     supabase.from("content_items").select("id", { count: "exact", head: true }).eq("tenant_id", tenant.id).eq("status", "published").gte("plan_date", monthStart()),
+    // Kueri terpisah: bila kolom lolos otomatis belum ada, kartu lain tetap tampil.
+    supabase.from("tenant_config").select("auto_approve_score").eq("tenant_id", tenant.id).maybeSingle(),
+    supabase.from("approvals").select("content_item_id").eq("tenant_id", tenant.id).is("approver", null)
+      .like("note", "Lolos otomatis%").gte("created_at", monthStart()).limit(500),
   ]);
+  const autoIds = new Set((autoRows ?? []).map((r) => r.content_item_id as string));
   // Tahap racik hanya untuk video Studio; ide konten biasa tetap di Rencana.
   const items = (all ?? []).filter((i) => i.format === "video_scenes" || !TABS[0].statuses.includes(i.status));
   const countOf = (x: (typeof TABS)[number]) => items.filter((i) => x.statuses.includes(i.status)).length;
@@ -82,6 +88,9 @@ export async function StudioView({ ctx, searchParams }: { ctx: WorkspaceCtx; sea
           </div>
         ))}
       </section>
+
+      <AutoApprovePanel slug={slug} score={(auto as { auto_approve_score?: number | null } | null)?.auto_approve_score ?? null}
+        canEdit={["owner", "admin"].includes(role)} autoCount={autoIds.size} />
 
       <nav className="flex flex-wrap items-center gap-1.5" aria-label="Alur produksi">
         {TABS.map((x, k) => {
@@ -203,6 +212,7 @@ export async function StudioView({ ctx, searchParams }: { ctx: WorkspaceCtx; sea
                 : <ContentPreview format={i.format} script={s} media={m} />}
               <div className="flex flex-wrap gap-1.5 text-xs">
                 <span className="badge">{FORMAT_LABEL[i.format] ?? i.format}</span>
+                {autoIds.has(i.id) && <span className="badge !bg-green-100 !text-green-800">Lolos otomatis</span>}
                 {pubs[0] && <span className="badge">Tayang {new Date(pubs[0].scheduled_at!).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", weekday: "short", hour: "2-digit", minute: "2-digit" })}</span>}
               </div>
               <h2 className="font-semibold leading-snug">{s?.hook ?? i.hook}</h2>

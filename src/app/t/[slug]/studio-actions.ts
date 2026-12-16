@@ -83,3 +83,14 @@ export async function reviseScene(slug: string, id: string, index: number, fd: F
   kick();
   refresh(slug);
 }
+
+/** Lolos otomatis: owner/admin memilih ambang skor cek Tari (80–100) atau mematikannya. */
+export async function setAutoApprove(slug: string, fd: FormData) {
+  const { supabase, tenant } = await requireTenant(slug);
+  const raw = String(fd.get("score") ?? "");
+  const score = raw === "" || raw === "off" ? null : Number(raw);
+  if (score != null && (!Number.isInteger(score) || score < 80 || score > 100)) throw new Error("Ambang lolos otomatis 80–100.");
+  const { error } = await supabase.rpc("set_auto_approve", { p_tenant: tenant.id, p_score: score });
+  if (error) throw new Error(error.message);
+  refresh(slug);
+}

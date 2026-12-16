@@ -5,6 +5,11 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- **Lolos otomatis** (migrasi `20261216000036`): di Ruang Video owner/admin memilih ambang skor cek Tari (Mati, 80+,
+  90+, 95+). Video Studio yang lolos cek dengan skor setinggi itu langsung disetujui dan diproduksi tanpa klik; video yang
+  perlu izin biaya tetap menunggu. Persetujuan otomatis tercatat di riwayat (`Lolos otomatis: skor …`) dan kartunya
+  berlabel "Lolos otomatis". RPC `set_auto_approve` (owner/admin), fungsi worker `app.studio_auto_approve` (hanya
+  tenant yang di-scope); pengaman persetujuan tetap menolak klien dan worker yang mencoba menyetujui langsung.
 - Audit tampilan klien (lanjutan): Beranda disederhanakan (satu jalur produksi, konten menunggu persetujuan tampil dengan gambarnya, ringkasan 4 angka); istilah teknis diganti bahasa awam (jabatan karyawan dalam bahasa Indonesia, "dokumen bisnis" bukan "knowledge base", status konten tidak lagi berupa kode); halaman Info bisnis, Rencana, dan Riset ditulis ulang; kotak unggah baru menggantikan "Choose File"; panduan desain tetap di `design-system/serahin/MASTER.md`.
 - **Tampilan dashboard klien dirombak supaya fitur terlihat dan layak jual** (tanpa migrasi):
   - **Etalase "Buat konten"** (`/produksi/buat`): lima fitur (video jualan dari info produk, video dari foto, gambar
