@@ -10,11 +10,11 @@ export function CapabilityChips({ caps, max = 3 }: { caps: CapabilityVM[]; max?:
     <span className="mt-2 flex flex-wrap gap-1">
       {shown.map((c) => (
         <span key={c.id} title={`${STATE_LABEL[c.state]}${c.hint ? `: ${c.hint}` : ""}`}
-          className={`inline-flex max-w-full items-center gap-1 truncate rounded-full border px-2 py-0.5 text-[11px] leading-4 ${STATE_CLASS[c.state]}`}>
+          className={`inline-flex max-w-full items-center gap-1 truncate rounded-full border px-2 py-0.5 text-xs leading-4 ${STATE_CLASS[c.state]}`}>
           <span aria-hidden="true">{STATE_ICON[c.state]}</span><span className="truncate">{c.label}</span>
         </span>
       ))}
-      {rest > 0 && <span className="rounded-full border border-[var(--brand-line)] px-2 py-0.5 text-[11px] leading-4 text-[var(--ink-3)]">+{rest}</span>}
+      {rest > 0 && <span className="rounded-full border border-[var(--brand-line)] px-2 py-0.5 text-xs leading-4 text-[var(--ink-3)]">+{rest}</span>}
     </span>
   );
 }

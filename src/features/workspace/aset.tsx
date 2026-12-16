@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ImagePlus, Images } from "lucide-react";
 import type { WorkspaceCtx } from "@/lib/workspace/context";
 import { ProduksiTabs } from "@/features/workspace/produksi-tabs";
 import { ActionForm } from "@/components/action-form";
@@ -31,16 +32,51 @@ export async function AsetView({ ctx }: { ctx: WorkspaceCtx }) {
     <>
       {making.length > 0 && <AutoRefresh every={10000} />}
       <ProduksiTabs ctx={ctx} current="aset" />
-      <header>
-        <div className="eyebrow">Hasil produksi</div>
-        <h1 className="text-2xl font-semibold">Perpustakaan aset</h1>
-        <p className="mt-1 text-sm text-[var(--ink-3)]">
-          Foto asli, sampul, dan logo milik Anda. Dipakai di Buat video → “Dari foto yang diunggah”. Mengunggah tidak memakai kredit.
-        </p>
-        <div className="mt-2 flex gap-4 text-sm">
-          <Link href={`${base}/produksi/buat`} className="text-[var(--brand)] underline">Buat video dari foto →</Link>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="page-title">Perpustakaan aset</h1>
+          <p className="page-lead">Foto produk, sampul, logo, dan wajah model milik Anda. Dipakai tim untuk video dari foto dan gambar baru. Mengunggah tidak memakai kredit.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {refState !== "off" && <a href="#referensi" className="btn-ghost"><ImagePlus aria-hidden className="h-4 w-4" />Buat gambar dari referensi</a>}
+          <Link href={`${base}/produksi/buat?mode=foto`} className="btn"><Images aria-hidden className="h-4 w-4" />Buat video dari foto</Link>
         </div>
       </header>
+
+      <section className="space-y-3">
+        <h2 className="section-title">Aset tersimpan <span className="text-sm font-normal text-[var(--ink-3)]">({items.length})</span></h2>
+        {!items.length ? (
+          <p className="card text-sm text-[var(--ink-3)]">Belum ada aset. Unggah foto produk, sampul, atau foto kegiatan Anda di atas.</p>
+        ) : (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {items.map((a) => (
+              <figure key={a.id} className="card !p-2 space-y-2">
+                {a.view
+                  // eslint-disable-next-line @next/next/no-img-element
+                  ? <img src={a.view} alt={a.title} className="aspect-[3/4] w-full rounded-lg object-cover" loading="lazy" />
+                  : <div className="aspect-[3/4] w-full rounded-lg bg-[var(--brand-soft,#eee)]" />}
+                <figcaption className="space-y-1">
+                  <form action={renameLibrary.bind(null, slug, a.id)} className="flex gap-1">
+                    <input name="title" defaultValue={a.title} maxLength={120} className="input !py-1 text-xs" aria-label="Judul aset" />
+                    <button className="text-xs text-[var(--brand)]" title="Simpan judul">Simpan</button>
+                  </form>
+                  <div className="flex items-center justify-between text-xs text-[var(--ink-3)]">
+                    <span className="flex gap-1">
+                      <span className="badge">{libraryKindLabel(a.kind)}</span>
+                      {a.source === "ai" && <span className="badge !bg-violet-100 !text-violet-800">AI</span>}
+                    </span>
+                    {isAdmin && (
+                      <form action={deleteLibrary.bind(null, slug, a.id)}>
+                        <button className="text-red-700 underline">Hapus</button>
+                      </form>
+                    )}
+                  </div>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        )}
+      </section>
 
       <section className="card">
         <h2 className="font-semibold">Unggah foto</h2>
@@ -63,7 +99,7 @@ export async function AsetView({ ctx }: { ctx: WorkspaceCtx }) {
       </section>
 
       {refState !== "off" && (
-        <section className="card">
+        <section id="referensi" className="card scroll-mt-6">
           <div className="flex flex-wrap items-baseline gap-2">
             <h2 className="font-semibold">Buat gambar dari referensi</h2>
             {refState === "soon" && <span className="badge">Segera</span>}
@@ -87,7 +123,7 @@ export async function AsetView({ ctx }: { ctx: WorkspaceCtx }) {
                         // eslint-disable-next-line @next/next/no-img-element
                         ? <img src={a.view} alt={a.title} className="aspect-square w-full rounded-md object-cover" loading="lazy" />
                         : <div className="aspect-square w-full rounded-md bg-[var(--brand-soft,#eee)]" />}
-                      <span className="mt-0.5 block truncate text-[10px]">{a.title}</span>
+                      <span className="mt-0.5 block truncate text-xs">{a.title}</span>
                     </label>
                   ))}
                 </div>
@@ -143,40 +179,6 @@ export async function AsetView({ ctx }: { ctx: WorkspaceCtx }) {
         </section>
       )}
 
-      <section className="space-y-3">
-        <h2 className="font-semibold">Aset tersimpan <span className="text-sm font-normal text-[var(--ink-3)]">({items.length})</span></h2>
-        {!items.length ? (
-          <p className="card text-sm text-[var(--ink-3)]">Belum ada aset. Unggah foto produk, sampul, atau foto kegiatan Anda di atas.</p>
-        ) : (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {items.map((a) => (
-              <figure key={a.id} className="card !p-2 space-y-2">
-                {a.view
-                  // eslint-disable-next-line @next/next/no-img-element
-                  ? <img src={a.view} alt={a.title} className="aspect-[3/4] w-full rounded-lg object-cover" loading="lazy" />
-                  : <div className="aspect-[3/4] w-full rounded-lg bg-[var(--brand-soft,#eee)]" />}
-                <figcaption className="space-y-1">
-                  <form action={renameLibrary.bind(null, slug, a.id)} className="flex gap-1">
-                    <input name="title" defaultValue={a.title} maxLength={120} className="input !py-1 text-xs" aria-label="Judul aset" />
-                    <button className="text-xs text-[var(--brand)]" title="Simpan judul">Simpan</button>
-                  </form>
-                  <div className="flex items-center justify-between text-xs text-[var(--ink-3)]">
-                    <span className="flex gap-1">
-                      <span className="badge">{libraryKindLabel(a.kind)}</span>
-                      {a.source === "ai" && <span className="badge !bg-violet-100 !text-violet-800">AI</span>}
-                    </span>
-                    {isAdmin && (
-                      <form action={deleteLibrary.bind(null, slug, a.id)}>
-                        <button className="text-red-700 underline">Hapus</button>
-                      </form>
-                    )}
-                  </div>
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        )}
-      </section>
     </>
   );
 }

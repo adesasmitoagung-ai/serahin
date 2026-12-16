@@ -74,7 +74,7 @@ export async function LeadsView({ ctx, searchParams }: { ctx: WorkspaceCtx; sear
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div><div className="eyebrow">Leads & Closing</div><h1 className="text-2xl font-semibold">Dari calon pembeli sampai jadi customer</h1>
+        <div><div className="eyebrow">Leads & Closing</div><h1 className="page-title">Dari calon pembeli sampai jadi customer</h1>
           <p className="mt-1 max-w-2xl text-sm text-[var(--ink-2)]">Hazna membaca setiap chat dan menaruh calon pembeli di tahap yang tepat: Cold, Warm, Hot, atau Customer, lengkap dengan alasan dan draf balasan berikutnya.</p></div>
         <a href={`/t/${slug}/pembaca/export?s=${tab.id}`} className="btn-ghost text-xs">Unduh CSV</a>
       </div>
@@ -92,12 +92,12 @@ export async function LeadsView({ ctx, searchParams }: { ctx: WorkspaceCtx; sear
           <section className="grid grid-cols-2 gap-3 md:grid-cols-5">
             {STAGES.map((st) => (
               <div key={st.id} className={`rounded-2xl border p-3 ${st.tone}`}>
-                <div className="text-xs font-semibold uppercase tracking-wide">{st.label}</div>
+                <div className="text-xs font-semibold">{st.label}</div>
                 <b className="block text-2xl text-[var(--ink)]">{byStage(st.id).length}</b>
                 <div className="text-xs opacity-80">{st.hint}</div>
               </div>))}
             <div className="col-span-2 rounded-2xl border border-[var(--brand-line)] bg-white p-3 md:col-span-1">
-              <div className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-3)]">Hot → Customer</div>
+              <div className="text-xs font-semibold text-[var(--ink-3)]">Hot → Customer</div>
               <b className="block text-2xl">{conv === null ? "–" : `${conv}%`}</b>
               <div className="text-xs text-[var(--ink-3)]">{L.filter(stuck).length} lead macet &gt; {STUCK_H} jam</div>
             </div>
@@ -148,7 +148,7 @@ export async function LeadsView({ ctx, searchParams }: { ctx: WorkspaceCtx; sear
                               {STAGES.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
                             </select>
                             <button className="btn-ghost !px-2.5 !py-1 text-xs">Pindahkan</button>
-                            {l.stage_by === "team" && <span className="text-[11px] text-[var(--ink-3)]">diatur tim</span>}
+                            {l.stage_by === "team" && <span className="text-xs text-[var(--ink-3)]">diatur tim</span>}
                           </form>
                         </details>
                       </li>))}
@@ -172,7 +172,7 @@ export async function LeadsView({ ctx, searchParams }: { ctx: WorkspaceCtx; sear
                 <label className="label">atau file ekspor WhatsApp (.txt)<input name="file" type="file" accept=".txt,text/plain" className="input text-xs" /></label>
                 <label className="label">Catatan<input name="note" placeholder="sumber: iklan IG, acara, dll." className="input" /></label>
               </ActionForm>
-              <p className="mt-3 text-[11px] text-[var(--ink-3)]">Setelah WhatsApp Business API & DM Instagram terhubung, chat masuk ke sini otomatis tanpa perlu ditempel.</p>
+              <p className="mt-3 text-xs text-[var(--ink-3)]">Setelah WhatsApp Business API & DM Instagram terhubung, chat masuk ke sini otomatis tanpa perlu ditempel.</p>
             </aside>
           </div>
         </>

@@ -40,7 +40,7 @@ export async function PersetujuanView({ ctx, searchParams }: { ctx: WorkspaceCtx
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="eyebrow">Kotak persetujuan</div>
-          <h1 className="text-2xl font-semibold">{items.length ? `${items.length} konten menunggu keputusan Anda` : "Semua sudah diputuskan"}</h1>
+          <h1 className="page-title">{items.length ? `${items.length} konten menunggu keputusan Anda` : "Semua sudah diputuskan"}</h1>
           <p className="mt-1 text-sm text-[var(--ink-3)]">Sudah dicek Tari. Setujui untuk diproduksi dan dijadwalkan, atau tulis catatan supaya Sekar merevisi.</p>
         </div>
         {canDecide && passing > 0 && (

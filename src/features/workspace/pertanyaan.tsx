@@ -70,7 +70,7 @@ export async function PertanyaanView({ ctx }: { ctx: WorkspaceCtx }) {
         </svg>
         <div className="min-w-0 flex-1">
           <div className="eyebrow">Pertanyaan dari tim AI</div>
-          <h1 className="text-2xl font-semibold">{name}, tim kami butuh beberapa jawaban</h1>
+          <h1 className="page-title">{name}, tim kami butuh beberapa jawaban</h1>
           <p className="mt-1 text-sm text-[var(--ink-2)]">
             Setiap jawaban langsung dipakai karyawan AI: di caption, landing page, balasan WhatsApp, dan halaman RSVP acara.
             Tim internal {name} bisa ikut mengisi; undang mereka di <Link href={`${base}/pengaturan#tim`} className="font-medium text-[var(--brand)] underline">Pengaturan → Tim internal</Link>.
@@ -120,7 +120,7 @@ export async function PertanyaanView({ ctx }: { ctx: WorkspaceCtx }) {
                 return (
                   <div key={q.key} className="rounded-xl border border-transparent p-1 has-[:focus]:border-[var(--brand-line)]">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className={`grid h-5 w-5 place-items-center rounded-full text-[10px] ${answered ? "bg-green-600 text-white" : "border border-[var(--brand-line)]"}`} aria-hidden>{answered ? "✓" : ""}</span>
+                      <span className={`grid h-5 w-5 place-items-center rounded-full text-xs ${answered ? "bg-green-600 text-white" : "border border-[var(--brand-line)]"}`} aria-hidden>{answered ? "✓" : ""}</span>
                       <span id={`q-${q.key}`} className="text-sm font-medium text-[var(--ink)]">{q.label}</span>
                       {q.critical && !answered && <span className="rounded-full bg-[var(--brand-soft)] px-2 py-0.5 text-xs text-[var(--brand-ink)]">Penting</span>}
                       <DueBadge due={q.due} done={answered} />

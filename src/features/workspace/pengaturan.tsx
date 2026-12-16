@@ -26,7 +26,7 @@ export async function PengaturanView({ ctx, searchParams }: { ctx: WorkspaceCtx;
   const editable = ["owner", "admin"].includes(role);
   return (
     <>
-      <h1 className="text-2xl font-semibold">Pengaturan</h1>
+      <h1 className="page-title">Pengaturan</h1>
       {sp.ok && <p className="rounded-xl bg-green-50 p-3 text-sm text-green-800">Tersimpan.</p>}
       {sp.e && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{sp.e}</p>}
       <form action={saveBranding.bind(null, slug)} className="card space-y-5">

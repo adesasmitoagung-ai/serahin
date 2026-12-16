@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Sparkles, UserPlus } from "lucide-react";
 import { loadWorkspace } from "@/lib/workspace/context";
 import { GROUP_LABEL, canMakeVideo, featureFor, featureVisible, tenantMenu, type Feature } from "@/lib/workspace/features";
 import { themeVars } from "@/lib/theme";
@@ -24,7 +25,7 @@ export default async function TenantLayout({ children, params }: { children: Rea
   const badges: Record<NonNullable<Feature["badge"]>, number> = { pertanyaan: open, persetujuan: pending ?? 0, lead_panas: hot ?? 0 };
   // Menu hanya memuat fitur milik karyawan AI yang aktif, yang dinyalakan di Pusat Kendali (katalog fitur),
   // dan fitur yang butuh data tenant (mis. tanggal launch) hanya bila datanya ada. "Segera" tampil tanpa tautan.
-  const item = (f: Feature, state: string): NavItem => ({ path: f.path, label: f.label, also: f.also, badge: f.badge ? badges[f.badge] : undefined, soon: state === "soon" });
+  const item = (f: Feature, state: string): NavItem => ({ path: f.path, label: f.label, icon: f.key, also: f.also, badge: f.badge ? badges[f.badge] : undefined, soon: state === "soon" });
   const groups = tenantMenu(active, features, { launchDate: branding.launch_date })
     .map((x) => ({ g: x.group, items: x.items.map((i) => item(i.feature, i.state)) }));
   const videoButton = canMakeVideo(active, features);
@@ -35,13 +36,13 @@ export default async function TenantLayout({ children, params }: { children: Rea
   const [today, rest] = [groups.filter((x) => x.g === "hari_ini"), groups.filter((x) => x.g !== "hari_ini")];
   const section = ({ g, items }: (typeof groups)[number]) => (
     <div key={g} className="mt-4">
-      <div className="px-3 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-3)]">{GROUP_LABEL[g]}</div>
+      <div className="px-3 text-xs font-semibold text-[var(--ink-3)]">{GROUP_LABEL[g]}</div>
       <NavLinks base={`/t/${slug}`} items={items} compact />
     </div>
   );
   return (
     <div data-theme-root className="min-h-screen bg-[var(--ground)] md:flex" style={themeVars(branding) as React.CSSProperties}>
-      <aside className="print:hidden border-b border-[var(--brand-line)] bg-white/80 p-4 md:sticky md:top-0 md:h-screen md:w-60 md:overflow-y-auto md:shrink-0 md:border-b-0 md:border-r">
+      <aside className="print:hidden border-b border-[var(--brand-line)] bg-white/80 p-4 md:sticky md:top-0 md:h-screen md:w-64 md:overflow-y-auto md:shrink-0 md:border-b-0 md:border-r">
         <Link href="/" className="text-xs text-[var(--ink-3)] hover:text-[var(--brand)]">← semua workspace</Link>
         <div className="mt-3 flex items-center gap-3">
           {photo
@@ -62,12 +63,12 @@ export default async function TenantLayout({ children, params }: { children: Rea
           {credit.quota
             ? <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[var(--brand-line)]"><div className="h-full bg-[var(--brand)]" style={{ width: `${pct}%` }} /></div>
             : null}
-          <div className="mt-1 text-[11px] text-[var(--ink-3)]">
+          <div className="mt-1 text-xs text-[var(--ink-3)]">
             {credit.quota ? `Sisa ${fmt(Math.max(0, credit.quota - credit.used))} kredit` : "Jatah kredit belum diatur tim serahin"}
           </div>
         </div>
         {videoButton && (
-          <Link href={`/t/${slug}/produksi/buat`} className="btn mt-4 block w-full text-center">+ Buat video</Link>
+          <Link href={`/t/${slug}/produksi/buat`} className="btn mt-3 w-full"><Sparkles aria-hidden className="h-4 w-4" />Buat konten</Link>
         )}
         {/* HP: satu baris geser berisi semua menu. Desktop: dikelompokkan dengan judul. */}
         <div className="md:hidden"><NavLinks base={`/t/${slug}`} items={groups.flatMap((x) => x.items)} /></div>
@@ -77,8 +78,8 @@ export default async function TenantLayout({ children, params }: { children: Rea
           <div className="mt-5 border-y border-[var(--brand-line)] py-4">
             <TeamSidebar groups={roster} base={featureVisible(featureFor("tim")!, active, features) ? `/t/${slug}` : undefined} />
             {recruit
-              ? <a href={recruit} target="_blank" rel="noopener noreferrer" className="mt-2 block px-3 text-xs font-semibold text-[var(--brand)] hover:underline">+ Rekrut karyawan AI</a>
-              : <Link href={`/t/${slug}/tim`} className="mt-2 block px-3 text-xs font-semibold text-[var(--brand)] hover:underline">+ Rekrut karyawan AI</Link>}
+              ? <a href={recruit} target="_blank" rel="noopener noreferrer" className="mt-3 flex items-center gap-2 px-3 text-sm font-semibold text-[var(--brand)] hover:underline"><UserPlus aria-hidden className="h-4 w-4" />Rekrut karyawan AI</a>
+              : <Link href={`/t/${slug}/tim`} className="mt-3 flex items-center gap-2 px-3 text-sm font-semibold text-[var(--brand)] hover:underline"><UserPlus aria-hidden className="h-4 w-4" />Rekrut karyawan AI</Link>}
           </div>
           {rest.map(section)}
         </div>

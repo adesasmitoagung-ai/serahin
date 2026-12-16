@@ -126,7 +126,7 @@ function Flow({ label, list, base, empty }: { label: string; list: { id: string;
         <div className="mt-1 flex flex-wrap gap-1.5">
           {list.map((p) => (
             <Link key={p.id} href={`${base}/tim/${p.id}`} className="inline-flex items-center gap-1.5 rounded-full border border-[var(--brand-line)] bg-white py-0.5 pl-0.5 pr-2.5 text-xs hover:border-[var(--brand)]">
-              <span className="grid h-5 w-5 place-items-center rounded-full text-[10px] font-semibold text-white" style={{ background: p.color }}>{p.name[0]}</span>{p.name}
+              <span className="grid h-5 w-5 place-items-center rounded-full text-xs font-semibold text-white" style={{ background: p.color }}>{p.name[0]}</span>{p.name}
             </Link>
           ))}
         </div>

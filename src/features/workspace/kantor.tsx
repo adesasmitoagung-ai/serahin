@@ -11,6 +11,8 @@ import { FORMAT_LABEL } from "@/components/content-card";
 import { getPlaybook, intakeStats } from "@/lib/playbooks";
 import { featureFor, featureVisible } from "@/lib/workspace/features";
 import { say } from "@/lib/workspace/vocab";
+import { FiturStrip } from "./etalase";
+import { MEDIA_COLS, resolveMedia, type MediaRow } from "@/lib/media/urls";
 
 const TZ = "Asia/Jakarta";
 const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString("id-ID", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
@@ -54,6 +56,15 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
     supabase.from("signals").select("id", { count: "exact", head: true }).eq("tenant_id", T).gte("created_at", `${today}T00:00:00+07:00`),
     supabase.from("claim_rules").select("id", { count: "exact", head: true }).eq("tenant_id", T).eq("active", true),
   ]);
+  // Gambar scene pertama untuk kartu "Menunggu persetujuan", supaya klien melihat kontennya, bukan hanya judul.
+  const pendIds = (pending.data ?? []).map((p) => p.id);
+  const { data: pendAssets } = pendIds.length
+    ? await supabase.from("assets").select(MEDIA_COLS).eq("tenant_id", T).eq("kind", "image").in("content_item_id", pendIds).order("position")
+    : { data: [] };
+  const pendingThumbs = new Map<string, string>();
+  for (const m of await resolveMedia(supabase, (pendAssets ?? []) as MediaRow[])) {
+    if (m.view && !pendingThumbs.has(m.content_item_id)) pendingThumbs.set(m.content_item_id, m.view);
+  }
   const bookTitle = (intake.data ?? []).find((r) => r.question_key === "book_title")?.answer;
   const ask = intakeStats(getPlaybook(), Object.fromEntries((intake.data ?? []).map((r) => [r.question_key, r.answer])));
 
@@ -201,7 +212,7 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
             <span className="rounded-full border-[3px] border-[var(--accent)]"><Avatar color="#c2186f" photo={branding.author_photo_url} size={60} /></span>
             {bookTitle && (
               <div aria-label={`Sampul buku ${bookTitle}`} className="relative flex h-[88px] w-16 -rotate-3 flex-col justify-end rounded-[3px_6px_6px_3px] bg-[linear-gradient(160deg,#ff3ea5,#e0007a)] p-1.5 text-white shadow-[4px_6px_0_#0003]">
-                <b className="text-[13px] font-bold uppercase leading-[0.95]">{bookTitle}</b>
+                <b className="text-[13px] font-bold leading-[0.95]">{bookTitle}</b>
               </div>)}
             <span className="eyebrow">Kantor tim pemasaran {tenant.name}</span>
           </div>
@@ -271,6 +282,8 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
         )}
       </section>
 
+      <FiturStrip ctx={ctx} />
+
       {/* Production line + feed */}
       <section className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <div className="card">
@@ -304,7 +317,7 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
                         <Link href={href} className={`flex h-full flex-col rounded-xl border p-2.5 hover:border-[var(--brand)] ${hot ? "border-amber-300 bg-amber-50" : "border-[var(--brand-line)] bg-[var(--ground)]"}`}>
                           <span className="text-xs font-semibold">{t}</span>
                           <b className={`text-xl ${v > 0 ? (hot ? "text-amber-800" : "text-[var(--brand)]") : "text-[var(--ink)]"}`}>{v}</b>
-                          <span className="mt-auto text-[11px] leading-snug text-[var(--ink-3)]">{w}</span>
+                          <span className="mt-auto text-xs leading-snug text-[var(--ink-3)]">{w}</span>
                         </Link>
                       </li>
                     );
@@ -320,13 +333,20 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
             <div className="mt-5">
               <div className="flex items-center justify-between"><h3 className="font-semibold">Menunggu persetujuan Anda</h3><Link href={`${base}/approval`} className="text-sm font-medium text-[var(--brand)]">Lihat semua →</Link></div>
               <div className="mt-2 grid gap-2 md:grid-cols-3">
-                {pending.data.map((p) => (
-                  <Link key={p.id} href={`${base}/approval`} className="rounded-2xl border border-[var(--brand-line)] bg-[var(--ground)] p-3 hover:border-[var(--brand)]">
-                    <div className="text-xs text-[var(--ink-3)]">{FORMAT_LABEL[p.format] ?? p.format} · {(p.platforms as string[]).join(", ")}</div>
-                    <div className="mt-1 line-clamp-3 font-medium">{p.hook}</div>
-                    <span className="badge mt-2">{p.pillar}</span>
-                  </Link>
-                ))}
+                {pending.data.map((p) => {
+                  const thumb = pendingThumbs.get(p.id);
+                  return (
+                    <Link key={p.id} href={`${base}/approval`} className="flex gap-3 rounded-2xl border border-[var(--brand-line)] bg-[var(--ground)] p-2.5 transition-colors duration-150 hover:border-[var(--brand)]">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      {thumb ? <img src={thumb} alt="" loading="lazy" className="aspect-[9/16] w-14 shrink-0 rounded-lg object-cover" />
+                        : <span aria-hidden className="aspect-[9/16] w-14 shrink-0 rounded-lg bg-[linear-gradient(160deg,var(--brand),var(--brand-ink))]" />}
+                      <span className="min-w-0">
+                        <span className="block text-xs text-[var(--ink-3)]">{FORMAT_LABEL[p.format] ?? p.format}</span>
+                        <span className="mt-0.5 line-clamp-3 block text-sm font-semibold leading-snug">{p.hook}</span>
+                      </span>
+                    </Link>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -376,7 +396,7 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
               <div>
                 <p className="text-sm text-[var(--ink-2)]">{a}</p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  {TEAM.filter((m) => m.stage === k).map((m) => <span key={m.id} className="inline-flex items-center gap-1.5 rounded-full border border-[var(--brand-line)] bg-white py-0.5 pl-0.5 pr-2.5 text-xs"><span className="grid h-5 w-5 place-items-center rounded-full text-[10px] font-semibold text-white" style={{ background: m.color }}>{m.name[0]}</span>{m.name}</span>)}
+                  {TEAM.filter((m) => m.stage === k).map((m) => <span key={m.id} className="inline-flex items-center gap-1.5 rounded-full border border-[var(--brand-line)] bg-white py-0.5 pl-0.5 pr-2.5 text-xs"><span className="grid h-5 w-5 place-items-center rounded-full text-xs font-semibold text-white" style={{ background: m.color }}>{m.name[0]}</span>{m.name}</span>)}
                 </div>
               </div>
             </div>
@@ -459,7 +479,7 @@ function Kpi({ v, l, hint, href }: { v: string | number; l: string; hint: string
     <div>
       <b className="block text-3xl font-semibold">{v}</b>
       <span className="block text-sm text-white/90">{l}</span>
-      <span className="mt-0.5 block text-[11px] leading-snug text-white/70">{hint}</span>
+      <span className="mt-0.5 block text-xs leading-snug text-white/70">{hint}</span>
     </div>
   );
   return href ? <Link href={href} className="rounded-xl hover:bg-white/10">{body}</Link> : body;

@@ -7,6 +7,8 @@ import { KB_KIND_LABEL, type KbKind } from "@/lib/kb/templates";
 import { STUDIO_MODES, studioModeState } from "@/lib/workspace/features";
 import { listLibrary } from "@/lib/media/library-server";
 import { libraryKindLabel } from "@/lib/media/library";
+import { Etalase } from "./etalase";
+import { ArrowLeft } from "lucide-react";
 
 const GOALS = [
   { id: "jualan", label: "Jualan", hint: "Dorong pembelian, CTA jelas" },
@@ -16,8 +18,8 @@ const GOALS = [
 ];
 /** Agent yang mengerjakan tiap mode (label kartu di langkah 1). */
 const AGENTS: Record<string, string> = {
-  produk: "ARIF · SEKAR · DIMAS", naskah: "ARIF · SEKAR", foto: "ARIF · SEKAR · DIMAS", model: "DIMAS",
-  remake: "BIMA · SEKAR · DIMAS", gabungan: "BIMA · SEKAR · DIMAS", footage: "DIMAS", premium: "DIMAS",
+  produk: "Arif, Sekar, Dimas", naskah: "Arif, Sekar", foto: "Arif, Sekar, Dimas", model: "Dimas",
+  remake: "Bima, Sekar, Dimas", gabungan: "Bima, Sekar, Dimas", footage: "Dimas", premium: "Dimas",
 };
 const STEP: Record<string, string> = {
   idea: "Arif menyiapkan 3 angle…", pilih_angle: "Pilih satu angle", scripting: "Sekar menulis naskah per scene…",
@@ -56,24 +58,46 @@ export async function BuatVideoView({ ctx, initialMode }: { ctx: WorkspaceCtx; i
   return (
     <>
       {busy && <AutoRefresh every={10000} />}
-      <header>
-        <div className="eyebrow">Studio video</div>
-        <h1 className="text-2xl font-semibold">Racik Video</h1>
-        <p className="mt-1 text-sm text-[var(--ink-3)]">
-          Racik video dalam 5 langkah: pilih jenis, siapkan bahan, atur gaya, pilih resep, lalu racik. Arif menyiapkan angle, Sekar menulis naskah per scene, Tari mengecek Aturan klaim. Semua fakta hanya dari Knowledge base Anda sendiri.
-        </p>
-        <Link href={`${base}/produksi`} className="mt-2 inline-block text-sm text-[var(--brand)] underline">← Kembali ke hasil Studio</Link>
-      </header>
-
+      {initialMode && (
+        <header>
+          <Link href={`${base}/produksi/buat`} className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--ink-3)] hover:text-[var(--brand)]"><ArrowLeft aria-hidden className="h-4 w-4" />Semua jenis konten</Link>
+          <h1 className="page-title mt-2">{STUDIO_MODES.find((m) => m.id === initialMode)?.label ?? "Racik video"}</h1>
+          <p className="page-lead">Siapkan bahan, atur gaya, lalu racik. Arif menyiapkan angle, Sekar menulis naskah per scene, dan Tari mengecek Aturan klaim. Semua fakta diambil dari Info bisnis Anda sendiri.</p>
+        </header>
+      )}
       {!ruleCount && (
         <div className="card border-amber-300 bg-amber-50 text-sm text-amber-900">
           Aturan klaim belum diisi, jadi Tari hanya memeriksa data pribadi. <Link className="underline" href={`${base}/aturan`}>Isi Aturan klaim</Link>.
         </div>
       )}
 
+      {!initialMode ? <Etalase ctx={ctx} /> : !firstOn ? (
+        <div className="card text-sm">
+          <p className="font-medium">{list.length ? "Isi Info produk dulu." : "Isi Knowledge base dulu."}</p>
+          <p className="mt-1 text-[var(--ink-3)]">Studio hanya memakai fakta dari Knowledge base Anda. Isi form Info produk cepat (2 menit), tunggu statusnya “siap”, lalu kembali ke sini.</p>
+          <Link href={`${base}/kb`} className="btn mt-3 inline-block">Buka Knowledge base</Link>
+        </div>
+      ) : (
+        <StudioWizard
+          action={studioSubmit.bind(null, slug)}
+          modes={modes.map((m) => ({
+            id: m.id, label: m.label, hint: m.hint, agents: AGENTS[m.id] ?? "Tim konten",
+            on: m.state === "on" && !m.blocked, soon: m.state === "soon",
+            blockedWhy: m.blocked ? "Butuh dokumen Info produk di Knowledge base." : undefined,
+          }))}
+          goals={GOALS}
+          docs={list.map((d) => ({ id: d.id, label: d.title, hint: KB_KIND_LABEL[d.kind as KbKind] ?? d.kind }))}
+          photos={photos.map((p) => ({ id: p.id, title: p.title, kind: p.kind, kindLabel: libraryKindLabel(p.kind), view: p.view }))}
+          characters={(chars ?? []).map((c) => ({ id: c.id, label: c.photo_id ? `${c.name} · berwajah` : c.name }))}
+          cap={cap}
+          initialMode={initialMode}
+          libraryHref={`${base}/produksi/aset`}
+          charactersHref={`${base}/produksi/karakter`}
+        />
+      )}
       {queue.length > 0 && (
         <section className="space-y-3">
-          <h2 className="font-semibold">Sedang disiapkan</h2>
+          <h2 className="section-title">Sedang disiapkan tim</h2>
           {queue.map((q) => {
             const angles = ((q.studio as { angles?: Angle[] })?.angles ?? []);
             return (
@@ -112,30 +136,6 @@ export async function BuatVideoView({ ctx, initialMode }: { ctx: WorkspaceCtx; i
         </section>
       )}
 
-      {!firstOn ? (
-        <div className="card text-sm">
-          <p className="font-medium">{list.length ? "Isi Info produk dulu." : "Isi Knowledge base dulu."}</p>
-          <p className="mt-1 text-[var(--ink-3)]">Studio hanya memakai fakta dari Knowledge base Anda. Isi form Info produk cepat (2 menit), tunggu statusnya “siap”, lalu kembali ke sini.</p>
-          <Link href={`${base}/kb`} className="btn mt-3 inline-block">Buka Knowledge base</Link>
-        </div>
-      ) : (
-        <StudioWizard
-          action={studioSubmit.bind(null, slug)}
-          modes={modes.map((m) => ({
-            id: m.id, label: m.label, hint: m.hint, agents: AGENTS[m.id] ?? "TIM KONTEN",
-            on: m.state === "on" && !m.blocked, soon: m.state === "soon",
-            blockedWhy: m.blocked ? "Butuh dokumen Info produk di Knowledge base." : undefined,
-          }))}
-          goals={GOALS}
-          docs={list.map((d) => ({ id: d.id, label: d.title, hint: KB_KIND_LABEL[d.kind as KbKind] ?? d.kind }))}
-          photos={photos.map((p) => ({ id: p.id, title: p.title, kind: p.kind, kindLabel: libraryKindLabel(p.kind), view: p.view }))}
-          characters={(chars ?? []).map((c) => ({ id: c.id, label: c.photo_id ? `${c.name} · berwajah` : c.name }))}
-          cap={cap}
-          initialMode={initialMode}
-          libraryHref={`${base}/produksi/aset`}
-          charactersHref={`${base}/produksi/karakter`}
-        />
-      )}
     </>
   );
 }

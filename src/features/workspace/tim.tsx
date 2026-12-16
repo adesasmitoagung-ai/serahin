@@ -56,7 +56,7 @@ function Card({ e, base, facts, locked }: { e: Employee; base: string; facts: Te
       <Avatar color={e.color} />
       <span className="min-w-0">
         <span className="font-semibold text-[var(--ink)]">{e.name}</span>
-        {locked && <span className="ml-1.5 rounded-full bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium text-neutral-500">{e.status === "soon" ? "Segera hadir" : "Belum direkrut"}</span>}
+        {locked && <span className="ml-1.5 rounded-full bg-neutral-100 px-1.5 py-0.5 text-xs font-medium text-neutral-500">{e.status === "soon" ? "Segera hadir" : "Belum direkrut"}</span>}
         <span className="block text-xs text-[var(--ink-3)]">{e.role}</span>
         <span className="mt-1 block text-[13px] leading-snug text-[var(--ink-2)]">{e.job}</span>
         <CapabilityChips caps={caps} max={4} />

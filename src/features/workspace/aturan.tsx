@@ -25,7 +25,7 @@ export async function AturanView({ ctx, searchParams }: { ctx: WorkspaceCtx; sea
     <>
       <header>
         <div className="eyebrow">Bahan kerja</div>
-        <h1 className="text-2xl font-semibold">Aturan klaim</h1>
+        <h1 className="page-title">Aturan klaim</h1>
         <p className="mt-1 max-w-3xl text-sm text-[var(--ink-3)]">
           Daftar ini dipakai tim AI saat menulis naskah dan memeriksa konten. Tim AI tidak menambah larangan sendiri:
           yang diblok hanya yang tertulis di sini. Isi dan tanggung jawab klaim ada pada tim {tenant.name}.
