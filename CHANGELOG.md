@@ -5,6 +5,20 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- **Ide konten AI (beta, baru menyala untuk Fight For It)** (migrasi `20261216000037_content_intelligence.sql`): menu
+  baru di grup konten dengan 8 layar: Dashboard (hitung mundur launch, tahap funnel, sumber fakta), Buat paket video 6
+  langkah dengan saran per langkah, Temukan ide (Arif mengusulkan 3–5 ide dan boleh menambah angle baru berlabel Temuan
+  AI), Hasil paket (strategi, 3 konsep, 5+ hook dengan alasan, naskah, storyboard, prompt visual, voice-over, paket
+  sosmed), Library (status, favorit, cari), Angle, Persona, dan Performa (isi angka manual; Instagram Insights, TikTok,
+  Meta Ads tampil Belum terhubung). Daftar objective, funnel, angle, persona, format, hook, dan platform dibaca dari
+  tabel `content_masters` (templat platform + baris tenant), bukan ditanam di kode. Paket disimpan di
+  `content_packages` dengan RLS; job hanya lewat RPC `content_package_request`/`content_discover_request` (fitur
+  `ide_konten`, dokumen siap, kuota kredit, maksimal 3 antrean). Kutipan di atas 15 karakter yang tidak ada di dokumen
+  ditandai "Perlu dicek". "Kirim ke Studio video" dan "Tulis ulang adegan" tampil Belum terhubung / Belum aktif.
+- **Studio membaca dokumen buku**: Racik Video tidak lagi mewajibkan dokumen berjenis Info produk; dokumen apa pun yang
+  berstatus siap cukup. Saldo penyedia AI yang habis (HTTP 402) atau kunci yang ditolak kini tampil sebagai pesan
+  jelas, tidak lagi tertelan menjadi "belum ada dokumen".
+
 - **Sidebar lebih ringkas** (tanpa migrasi): menu kerja (Hari ini, konten, bisnis) tampil lebih dulu; daftar karyawan AI
   dipindah ke bawah dalam lipatan "Tim karyawan AI Anda" yang dibuka dengan klik, sehingga sidebar tidak memanjang.
 - **Angle konten khusus buku** (tanpa migrasi): langkah 4 Racik Video berganti nama dari "Resep konten" menjadi
