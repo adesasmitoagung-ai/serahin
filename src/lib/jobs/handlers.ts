@@ -16,6 +16,7 @@ import { enqueue } from "./queue";
 import { composeStudioVideo, renderScenes } from "./studio-render";
 import { libraryImage } from "./library-image";
 import { igPublish, igTokenRefresh } from "./instagram";
+import { contentDiscover, contentPackage } from "./content";
 import { creditEstimate, loadRules, qcScore, ruleIssues, rulesText, sceneIssues, studioAngles, writeScenes } from "./studio";
 import { harvestComments, harvestVideos } from "@/lib/research/harvest";
 import { rankOutliers } from "@/lib/research/score";
@@ -678,4 +679,5 @@ export const handlers: Record<string, Handler> = {
   plan_day, write_script, qc, produce,
   studio_angles: studioAngles, write_scenes: writeScenes, render_scene: renderScenes, compose_video: composeStudioVideo, library_image: libraryImage, video_poll, render_visuals, media_poll, build_publications, research_harvest,
   ig_publish: igPublish, ig_token_refresh: igTokenRefresh,
+  content_package: contentPackage, content_discover: contentDiscover,
 };

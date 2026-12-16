@@ -17,11 +17,11 @@ select set_config('request.jwt.claim.sub','77777777-7777-7777-7777-777777777777'
 do $$ begin
   begin
     perform public.studio_submit((select id from public.tenants where slug='tenant-a'), 'jualan', 'produk', '{}', 30, '{tiktok}');
-    raise exception 'FAIL: submit tanpa info produk diterima';
+    raise exception 'FAIL: submit tanpa dokumen siap diterima';
   exception when raise_exception then
-    if sqlerrm not like 'Isi Info produk%' then raise; end if;
+    if sqlerrm not like 'Isi minimal satu dokumen%' then raise; end if;
   end;
-  raise notice 'PASS: Studio menolak produksi tanpa Info produk';
+  raise notice 'PASS: Studio menolak produksi tanpa dokumen siap';
 end $$;
 reset role;
 
