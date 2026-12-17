@@ -29,6 +29,29 @@ Bacaan pendukung: `README.md` (arsitektur, pipeline), `docs/WORKFORCE.md` (karya
 Sebelum merancang atau mengubah fitur: baca `docs/BLUEPRINT.md`. Arahan owner di sana adalah acuan baku;
 tambahan baru dilebur ke blueprint, bukan dicatat terpisah.
 
+## Aturan kerja owner (wajib)
+
+Berlaku untuk setiap sesi dan setiap agen coding (Claude Code, Qwen Code, Hermes, Cursor, Codex). Ini aturan
+dari Pak Ade sendiri. Kalau sebuah langkah terhalang atau ragu, berhenti dan tanyakan; jangan cari jalan lain.
+
+1. **Diskusi bukan perintah eksekusi.** Sebelum coding atau menjalankan sesuatu, tulis rencananya dan tunggu
+   persetujuan owner.
+2. **Riset dulu.** Cek repo, halaman live, dan katalog yang sudah ada (`src/lib/workspace/features.ts`,
+   `src/lib/workforce/catalog.ts`) sebelum mengusulkan. Beri satu rekomendasi, bukan banyak opsi.
+3. **Audit atau perubahan UI wajib melihat tampilan live,** dengan screenshot sebelum dan sesudah (selain
+   pratinjau lokal di aturan PR nomor 8). Cocokkan dengan peta menu yang disetujui owner.
+4. **Jangan ganti metode tanpa izin owner** (contoh: dari melihat live ke membaca kode atau database). Kalau
+   terhalang login, akses, atau kunci: berhenti, laporkan penghalangnya, dan tunggu.
+5. **Cek di kode setiap klaim "fitur X butuh Y" sebelum disampaikan.** Persyaratan tiap langkah ditulis eksplisit;
+   satu langkah tidak boleh dikunci oleh integrasi langkah lain. Contoh: generate gambar tidak butuh Instagram
+   terhubung; Meta app hanya untuk auto-publish Instagram.
+6. **Fitur yang sudah dibangun tidak disembunyikan karena integrasinya belum ada.** Tampilkan dengan status
+   "Belum terhubung".
+7. **Jangan pakai kredit API berbayar** (video, gambar, generasi) sebelum input lengkap dan owner setuju. Tekan biaya.
+8. **Setiap PR yang mengubah fitur atau karyawan AI memperbarui katalog** (`features.ts` / `catalog.ts`).
+9. **Tidak ada merge, migrasi produksi, atau run berbayar tanpa persetujuan owner.**
+10. **Jangan serahkan ke owner langkah manual yang bisa dikerjakan sendiri,** dan jawab setiap pertanyaan owner.
+
 ## Arsitektur singkat
 
 ```

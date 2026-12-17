@@ -5,6 +5,9 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- **Aturan kerja owner di AGENTS.md** (hanya dokumentasi): bagian baru "Aturan kerja owner (wajib)" berisi 10 aturan
+  kerja Pak Ade untuk semua agen coding, termasuk kapan harus berhenti dan bertanya. Tidak ada perubahan tampilan.
+
 - **Pusat Kendali Tahap 3: ruang kerja tenant dan rekrut karyawan per tenant** (migrasi
   `20261217000038_tenant_employees_admin.sql`): halaman baru `/admin/tenant/<id>/ruang/...` membuka semua fitur
   tenant (Kantor tim, Knowledge Base, Aturan klaim, Ide konten, Studio, Jadwal, Leads, Pengaturan, dan lainnya)
