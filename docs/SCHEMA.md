@@ -25,7 +25,7 @@ Fungsi pembantu: `app.is_member`, `app.has_role`, `app.current_tenant`, `app.is_
 | `tenants` | `slug` (URL), `name`, `code_prefix` (kode atribusi, mis. `FFI`) | 001 |
 | `memberships` | user ↔ tenant + `role` | 001 |
 | `tenant_config` | jsonb: `voice`, `offer`, `approval_policy`, `quotas`, `slots`, `avatar`, `ai`, `branding`, `research` (hashtag, kata kunci, anggaran riset otomatis), `video` (mesin video: provider, model, resolusi) | 001, 004, 007, 013 |
-| `tenant_employees` | Karyawan AI yang direkrut per tenant (`employee_id`, `status`, `quota`, masa berlaku). Worker menolak job karyawan yang tidak aktif (`app.employee_active`) | 011 |
+| `tenant_employees` | Karyawan AI yang direkrut per tenant (`employee_id`, `status`, `quota`, masa berlaku). Worker menolak job karyawan yang tidak aktif (`app.employee_active`). Super-admin merekrut/menjeda/melepas lewat `admin_set_tenant_employee` (038) | 011, 038 |
 | `tenant_limits` | Batas biaya bulanan dan `monthly_credit_quota` (hanya super-admin yang menulis) | 015, 016 |
 | `tenant_invites` | Undangan anggota tim lewat email (`accept_invites()`) | 008 |
 | `channels` | Akun sosial/WA tenant; `token_ref` hanya penunjuk ke Vault. 034: status koneksi, username, scopes, masa token; diisi lewat RPC `connect_instagram_channel` (owner/admin), bukan insert langsung | 001, 034 |
