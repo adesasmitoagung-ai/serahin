@@ -56,8 +56,21 @@ export const loadWorkspace = cache(async (slug: string, mode: WorkspaceMode = "k
   if (mode === "pusat") await requireAdmin();
   const t = await requireTenant(slug);
   const [active, features] = await Promise.all([activeEmployees(t.supabase, t.tenant.id), featureStates(t.supabase, t.tenant.id)]);
-  const base = mode === "pusat" ? `/admin/tenant/${t.tenant.id}` : `/t/${slug}`;
+  const base = mode === "pusat" ? `/admin/tenant/${t.tenant.id}/ruang` : `/t/${slug}`;
   return { ...t, slug, base, mode, active, features, vocab: vocabOf(t.branding) };
+});
+
+/**
+ * Pintu Pusat memakai id tenant di URL (/admin/tenant/<id>/ruang). Cari slug-nya lewat RPC admin yang sama
+ * dengan halaman tenant Pusat Kendali; tenant yang tidak ada = 404.
+ */
+export const tenantSlugForAdmin = cache(async (tenantId: string): Promise<string> => {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tenantId)) notFound();
+  const { supabase } = await requireAdmin();
+  const { data } = await supabase.rpc("admin_tenants");
+  const row = ((data ?? []) as { id: string; slug: string }[]).find((r) => r.id === tenantId);
+  if (!row) notFound();
+  return row.slug;
 });
 
 /**

@@ -6,6 +6,7 @@ import { EMPLOYEES } from "@/lib/workforce/catalog";
 import { saveTenantConfig, saveTenantVideo } from "../../actions";
 import { saveCreditQuota } from "../../console-actions";
 import { TenantFeatures } from "../../fitur/tenant-features";
+import { TenantEmployees } from "./tenant-employees";
 import { Progress, Section, Stat, tableWrap, td, th, type CreditRow, type TenantRow } from "../../parts";
 
 type Usage = { employee_id: string; runs: number; failed: number; cost_idr: number; last_run_at: string | null };
@@ -51,7 +52,11 @@ export default async function TenantDetail({ params }: { params: Promise<{ id: s
           <h1 className="mt-1 text-[34px] font-semibold leading-tight">{tenant.name}</h1>
           <p className="text-sm text-[var(--ink-3)]">{tenant.slug} · {tenant.members} anggota tim · dibuat {when(tenant.created_at)}</p>
         </div>
-        <Link href={`/t/${tenant.slug}`} className="btn-ghost">Buka dashboard tenant</Link>
+        <div className="flex flex-wrap gap-2">
+          {/* Ruang kerja = fitur tenant yang sama dengan dashboard klien, dibuka dari Pusat Kendali. */}
+          <Link href={`/admin/tenant/${id}/ruang`} className="btn">Buka ruang kerja di Pusat</Link>
+          <Link href={`/t/${tenant.slug}`} className="btn-ghost">Lihat sebagai klien</Link>
+        </div>
       </header>
       {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error.message}</p>}
 
@@ -93,6 +98,8 @@ export default async function TenantDetail({ params }: { params: Promise<{ id: s
           </table>
         </div>
       </Section>
+
+      <TenantEmployees supabase={supabase} tenantId={id} />
 
       <TenantFeatures supabase={supabase} tenantId={id} />
 

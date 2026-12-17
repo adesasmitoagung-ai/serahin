@@ -5,6 +5,15 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- **Pusat Kendali Tahap 3: ruang kerja tenant dan rekrut karyawan per tenant** (migrasi
+  `20261217000038_tenant_employees_admin.sql`): halaman baru `/admin/tenant/<id>/ruang/...` membuka semua fitur
+  tenant (Kantor tim, Knowledge Base, Aturan klaim, Ide konten, Studio, Jadwal, Leads, Pengaturan, dan lainnya)
+  dengan modul yang sama persis seperti dashboard klien, ditambah fitur yang masih mati atau "segera" untuk klien
+  (berlabel di menu). Halaman tenant di Pusat Kendali punya tombol "Buka ruang kerja di Pusat" dan bagian baru
+  "Karyawan AI di tenant ini" untuk Rekrut, Jeda, dan Lepas per karyawan; menu klien ikut berubah. RPC baru
+  `admin_tenant_employees` dan `admin_set_tenant_employee` (hanya super-admin, sumber `manual`); RLS
+  `tenant_employees` tidak dilonggarkan. Bagian Karyawan tersembunyi sampai migrasi diterapkan.
+
 - **Ide konten AI (beta, baru menyala untuk Fight For It)** (migrasi `20261216000037_content_intelligence.sql`): menu
   baru di grup konten dengan 8 layar: Dashboard (hitung mundur launch, tahap funnel, sumber fakta), Buat paket video 6
   langkah dengan saran per langkah, Temukan ide (Arif mengusulkan 3–5 ide dan boleh menambah angle baru berlabel Temuan
