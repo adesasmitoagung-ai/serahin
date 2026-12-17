@@ -5,6 +5,11 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- Dashboard tenant: menu kiri dikelompokkan per divisi karyawan AI (Hari ini · Konten & Produksi · Penjualan & Layanan Pelanggan · Growth, Iklan & Traffic · Bisnis & pengaturan). Semua halaman yang sudah dibangun kini tampil di menu (Perpustakaan aset, Karakter & Model AI, Riset & ide, Brand & PR, Tim AI); "Kalender konten" menjadi "Kalender & Instagram".
+- Satu alur "Buat konten" 4 langkah (Ide konten → Racik di Studio → Persetujuan Anda → Jadwal & Instagram) dengan jumlah milik tenant, tampil di halaman Buat konten, Ide konten, Persetujuan, dan Jadwal tayang. Langkah yang belum aktif tetap tampil berlabel "Belum aktif".
+- Ide konten: tombol "Kirim ke Studio video" kini tersambung. Konsep, hook, CTA, dan durasi paket langsung mengisi wizard Studio.
+- Studio: cara "Dari info produk" dan "Naskah saja" bisa dipakai dengan dokumen siap apa pun (mis. naskah buku), sama dengan syarat database sejak migrasi 000037. Sebelumnya tenant buku terkunci di tampilan walau database sudah mengizinkan.
+
 - **Aturan kerja owner di AGENTS.md** (hanya dokumentasi): bagian baru "Aturan kerja owner (wajib)" berisi 10 aturan
   kerja Pak Ade untuk semua agen coding, termasuk kapan harus berhenti dan bertanya. Tidak ada perubahan tampilan.
   Aturan PR nomor 7 diselaraskan: fitur yang sudah dibangun tidak lagi disembunyikan di Production, cukup isi contoh

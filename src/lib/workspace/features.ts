@@ -7,10 +7,17 @@
  * Tahap di sini adalah bawaan. Super-admin bisa menimpanya untuk semua tenant (app.feature_stages) dan
  * menyalakan/mematikan per tenant (public.tenant_features). Aturannya sama dengan app.feature_on di database.
  */
-/** Kelompok menu, dengan kata sehari-hari: apa yang perlu dikerjakan hari ini, konten, penjualan, dan data bisnis. */
-export type FeatureGroup = "hari_ini" | "konten" | "jualan" | "bisnis";
+/**
+ * Kelompok menu = divisi karyawan AI (nama divisi sama dengan TEAMS di src/lib/workforce/catalog.ts),
+ * diapit "Hari ini" (yang perlu Anda putuskan) dan "Bisnis & pengaturan" (data dasar workspace).
+ */
+export type FeatureGroup = "hari_ini" | "konten" | "closing" | "growth" | "bisnis";
 export const GROUP_LABEL: Record<FeatureGroup, string> = {
-  hari_ini: "Hari ini", konten: "Konten & penjualan", jualan: "Penjualan", bisnis: "Bisnis & pengaturan",
+  hari_ini: "Hari ini",
+  konten: "Konten & Produksi",
+  closing: "Penjualan & Layanan Pelanggan",
+  growth: "Growth, Iklan & Traffic",
+  bisnis: "Bisnis & pengaturan",
 };
 
 /** aktif = nyala untuk semua; beta = hanya tenant yang dinyalakan; segera = terlihat berlabel "Segera"; mati = tidak ada. */
@@ -49,23 +56,27 @@ export type Feature = {
   inMenu?: false;
 };
 
-/** Urutan menu: tindakan hari ini → konten → penjualan → data bisnis. Path tidak berubah supaya tautan lama tetap jalan. */
+/**
+ * Urutan menu: Hari ini → divisi Konten & Produksi (urut alur: ide → studio → aset → jadwal) → Penjualan →
+ * Growth → Bisnis. Semua halaman yang sudah dibangun tampil di menu (aturan owner: fitur jadi tidak disembunyikan).
+ * Path tidak berubah supaya tautan lama tetap jalan.
+ */
 export const FEATURES: Feature[] = [
   { key: "beranda", path: "", label: "Beranda", hint: "Ringkasan hari ini dan hal yang perlu dilakukan", group: "hari_ini", owners: [], stage: "aktif", locked: true },
   { key: "approval", path: "approval", label: "Persetujuan", hint: "Setujui atau tolak konten sebelum tayang", group: "hari_ini", owners: ["sekar", "tari"], stage: "aktif", badge: "persetujuan" },
   { key: "pertanyaan", path: "pertanyaan", label: "Jawab pertanyaan tim", hint: "Pertanyaan tim AI yang butuh jawaban pemilik", group: "hari_ini", owners: [], stage: "aktif", badge: "pertanyaan" },
-  { key: "produksi", path: "produksi", label: "Hasil produksi", hint: "Studio video: racik, putuskan, dan unduh hasil produksi", group: "konten", owners: ["sekar", "dimas"], stage: "aktif" },
   { key: "ide_konten", path: "ide-konten", label: "Ide konten AI", hint: "Paket konten video: strategi, konsep, hook, naskah, storyboard, prompt visual, dan caption", group: "konten", owners: ["arif", "sekar"], stage: "beta" },
-  { key: "aset", path: "produksi/aset", label: "Perpustakaan aset", hint: "Foto, sampul, dan logo milik Anda untuk video dari foto", group: "konten", owners: ["dimas"], stage: "aktif", inMenu: false },
-  { key: "karakter", path: "produksi/karakter", label: "Karakter & Model AI", hint: "Narator tetap untuk video: wajah AI, gaya bicara, dan suara", group: "konten", owners: ["dimas"], stage: "aktif", inMenu: false },
-  { key: "rencana", path: "rencana", label: "Kalender konten", hint: "Rencana dan jadwal tayang", group: "konten", also: ["jadwal"], owners: ["arif", "nathan"], stage: "aktif" },
-  { key: "riset", path: "riset", label: "Riset & ide", hint: "Topik dari dokumen, tren, dan percakapan", group: "konten", owners: ["laras", "bima"], stage: "aktif", inMenu: false },
-  { key: "leads", path: "leads", label: "Leads & closing", hint: "Calon pembeli dari DM dan WhatsApp sampai closing", group: "konten", also: ["pembaca"], owners: ["nadia", "hazna", "aiza"], stage: "aktif", badge: "lead_panas" },
-  { key: "launch", path: "launch", label: "Launch & pre-order", hint: "Rencana launch, penawaran, dan acara (butuh tanggal launch)", group: "jualan", owners: [], stage: "aktif", needs: "launch_date", inMenu: false },
-  { key: "penulis", path: "penulis", label: "Brand & PR", hint: "Cerita pendiri, media, komunitas, ulasan", group: "jualan", also: ["media"], owners: ["citra", "wulan"], stage: "aktif", inMenu: false },
+  { key: "produksi", path: "produksi", label: "Hasil produksi", hint: "Studio video: racik, putuskan, dan unduh hasil produksi", group: "konten", owners: ["sekar", "dimas"], stage: "aktif" },
+  { key: "aset", path: "produksi/aset", label: "Perpustakaan aset", hint: "Foto, sampul, dan logo milik Anda untuk video dari foto", group: "konten", owners: ["dimas"], stage: "aktif" },
+  { key: "karakter", path: "produksi/karakter", label: "Karakter & Model AI", hint: "Narator tetap untuk video: wajah AI, gaya bicara, dan suara", group: "konten", owners: ["dimas"], stage: "aktif" },
+  { key: "riset", path: "riset", label: "Riset & ide", hint: "Topik dari dokumen, tren, dan percakapan", group: "konten", owners: ["laras", "bima"], stage: "aktif" },
+  { key: "rencana", path: "rencana", label: "Kalender & Instagram", hint: "Kalender konten, jadwal tayang, dan posting ke Instagram", group: "konten", also: ["jadwal"], owners: ["arif", "nathan"], stage: "aktif" },
+  { key: "leads", path: "leads", label: "Leads & closing", hint: "Calon pembeli dari DM dan WhatsApp sampai closing", group: "closing", also: ["pembaca"], owners: ["nadia", "hazna", "aiza"], stage: "aktif", badge: "lead_panas" },
+  { key: "launch", path: "launch", label: "Launch & pre-order", hint: "Rencana launch, penawaran, dan acara (butuh tanggal launch)", group: "closing", owners: [], stage: "aktif", needs: "launch_date" },
+  { key: "penulis", path: "penulis", label: "Brand & PR", hint: "Cerita pendiri, media, komunitas, ulasan", group: "growth", also: ["media"], owners: ["citra", "wulan"], stage: "aktif" },
   { key: "kb", path: "kb", label: "Info bisnis & dokumen", hint: "Satu-satunya sumber fakta untuk semua konten", group: "bisnis", owners: [], stage: "aktif", locked: true },
   { key: "aturan", path: "aturan", label: "Aturan klaim", hint: "Kata yang boleh dan dilarang, dipakai Sekar dan Tari", group: "bisnis", owners: [], stage: "aktif" },
-  { key: "tim", path: "tim", label: "Tim AI", hint: "Karyawan AI yang direkrut dan profilnya", group: "bisnis", owners: [], stage: "aktif", inMenu: false },
+  { key: "tim", path: "tim", label: "Tim AI", hint: "Karyawan AI yang direkrut dan profilnya", group: "bisnis", owners: [], stage: "aktif" },
   { key: "pengaturan", path: "pengaturan", label: "Pengaturan", hint: "Tampilan workspace dan tim internal", group: "bisnis", owners: [], stage: "aktif", locked: true },
 ];
 

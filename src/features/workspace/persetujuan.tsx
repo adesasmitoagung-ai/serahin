@@ -143,7 +143,7 @@ export async function PersetujuanView({ ctx, searchParams }: { ctx: WorkspaceCtx
       </div>
       {!shown.length && (
         <div className="card text-center text-sm text-[var(--ink-3)]">
-          {items.length ? "Tidak ada konten di format ini." : <>Belum ada yang menunggu. Buat rencana di <Link className="text-[var(--brand)] underline" href={`${base}/rencana`}>Kalender konten</Link>.</>}
+          {items.length ? "Tidak ada konten di format ini." : <>Belum ada yang menunggu. Buat rencana di <Link className="text-[var(--brand)] underline" href={`${base}/rencana`}>Kalender & Instagram</Link>.</>}
         </div>
       )}
     </>

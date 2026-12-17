@@ -20,7 +20,7 @@ const label = (list: Opt[], id: string) => list.find((x) => x.id === id)?.label 
  * Langkah Angle konten menyesuaikan jenis produk (barang/buku); pilihan terakhir diingat per browser.
  * Semua input ada dalam satu form (langkah lain hanya disembunyikan), jadi data tidak hilang saat pindah langkah.
  */
-export function StudioWizard({ action, modes, goals, docs, photos, characters, cap, initialMode, libraryHref, charactersHref, rememberKey, goodsLabel, defaultProduct = "barang" }: {
+export function StudioWizard({ action, modes, goals, docs, photos, characters, cap, initialMode, libraryHref, charactersHref, rememberKey, goodsLabel, defaultProduct = "barang", initialBrief, initialDuration }: {
   action: (prev: State, fd: FormData) => Promise<State>;
   modes: WizardMode[];
   goals: Opt[];
@@ -37,14 +37,19 @@ export function StudioWizard({ action, modes, goals, docs, photos, characters, c
   goodsLabel?: string;
   /** Pilihan awal bila belum pernah memilih (tenant buku: "buku"). */
   defaultProduct?: ProductType;
+  /** Arahan awal (mis. konsep + hook dari paket Ide konten). */
+  initialBrief?: string;
+  /** Durasi awal dalam detik bila cocok dengan pilihan durasi. */
+  initialDuration?: number;
 }) {
   const products = PRODUCT_TYPES.map((p) => p.id === "barang" && goodsLabel ? { ...p, label: goodsLabel, hint: `${goodsLabel} dan produk fisik lain` } : p);
   const [state, formAction, pending] = useActionState(action, { ok: false });
   const firstOn = modes.find((m) => m.on && m.id === initialMode)?.id ?? modes.find((m) => m.on)?.id ?? "";
   // Datang dari etalase dengan jenis yang sudah dipilih: langsung ke langkah Bahan.
   const [step, setStep] = useState(initialMode && firstOn === initialMode ? 1 : 0);
+  const startDuration = initialDuration && DURATIONS.includes(initialDuration) ? initialDuration : 30;
   const [v, setV] = useState({
-    mode: firstOn, goal: goals[0]?.id ?? "", duration: 30, platforms: ["tiktok", "instagram"], character: "",
+    mode: firstOn, goal: goals[0]?.id ?? "", duration: startDuration, platforms: ["tiktok", "instagram"], character: "",
     photos: [] as string[], docs: [] as string[], product: defaultProduct,
     strategy: ANGLE_SETS[defaultProduct].strategies[0].id, hook: ANGLE_SETS[defaultProduct].hooks[0].id, pattern: ANGLE_SETS[defaultProduct].patterns[0].id, tone: TONES[0].id, cta: "",
   });
@@ -165,7 +170,7 @@ export function StudioWizard({ action, modes, goals, docs, photos, characters, c
             <div className="mt-2 grid gap-2 sm:grid-cols-4">
               {DURATIONS.map((s) => (
                 <label key={s} className={`${card} cursor-pointer`}>
-                  <input type="radio" name="duration" value={s} defaultChecked={s === 30} className="sr-only" />
+                  <input type="radio" name="duration" value={s} defaultChecked={s === startDuration} className="sr-only" />
                   <b>{s === 60 ? "1 menit" : `${s} detik`}</b><br />
                   <span className="text-xs text-[var(--ink-3)]">{scenes(s)} scene · ≈ {creditsFor(v.mode, s)} kredit{creditsFor(v.mode, s) > cap ? " · perlu izin" : ""}</span>
                 </label>
@@ -257,7 +262,7 @@ export function StudioWizard({ action, modes, goals, docs, photos, characters, c
           <div><div className="eyebrow">Langkah 5</div><h2 className="text-lg font-semibold">Cek sekali lagi, lalu racik</h2>
             <p className="text-sm text-[var(--ink-3)]">Arif menyiapkan 3 ide judul dari angle pilihan Anda → Anda pilih satu → Sekar menulis naskah per scene → Tari cek Aturan klaim → video siap Anda pilih.</p></div>
           <label className="block text-sm font-medium">Arahan tambahan (opsional)
-            <textarea name="brief" rows={3} maxLength={600} className="input" placeholder="Contoh: fokus ke varian baru, untuk ibu muda" />
+            <textarea name="brief" rows={initialBrief ? 5 : 3} maxLength={600} defaultValue={initialBrief} className="input" placeholder="Contoh: fokus ke varian baru, untuk ibu muda" />
           </label>
           {credits > cap && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Perkiraan {credits} kredit melebihi batas per video ({cap} kredit). Video akan menunggu izin pemilik atau admin sebelum dirender.</p>}
         </section>

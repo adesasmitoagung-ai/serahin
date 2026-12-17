@@ -197,7 +197,8 @@ export const CAPABILITIES: Record<string, Capability[]> = {
   ],
   arif: [
     { id: "rencana_harian", label: "Rencana konten harian", desc: "Ide per slot dan platform yang dibagi ke pilar konten dan tahap funnel.", status: "live", route: "rencana", job: "plan_day", needs: ["signals"] },
-    { id: "angle_video", label: "3 pilihan sudut cerita video", desc: "Di Studio, Arif mengusulkan 3 sudut cerita berdasarkan dokumen produk Anda; Anda pilih satu.", status: "live", route: "produksi/buat", job: "studio_angles", needs: ["kb"] },
+    { id: "angle_video", label: "3 pilihan sudut cerita video", desc: "Di Studio, Arif mengusulkan 3 sudut cerita berdasarkan dokumen bisnis Anda (info produk atau naskah buku); Anda pilih satu.", status: "live", route: "produksi/buat", job: "studio_angles", needs: ["kb"] },
+    { id: "paket_ide", label: "Paket ide konten, langsung ke Studio", desc: "Strategi, 3 konsep, hook, naskah, dan caption dari dokumen Anda; satu klik \"Kirim ke Studio\" mengisi arahan video.", status: "live", route: "ide-konten", job: "content_package", needs: ["kb"] },
     { id: "arahan", label: "Menerima arahan langsung", desc: "Beri fokus mingguan, Arif menyesuaikan rencana.", status: "live", route: "" },
   ],
   sekar: [
