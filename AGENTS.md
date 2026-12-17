@@ -26,6 +26,9 @@ Bacaan pendukung: `README.md` (arsitektur, pipeline), `docs/WORKFORCE.md` (karya
 `docs/SCHEMA.md` (ringkasan database), `docs/DEPLOY.md` (langkah produksi), `docs/INFRA-CHECKLIST.md`,
 `CHANGELOG.md` (apa yang sudah live).
 
+Sebelum merancang atau mengubah fitur: baca `docs/BLUEPRINT.md`. Arahan owner di sana adalah acuan baku;
+tambahan baru dilebur ke blueprint, bukan dicatat terpisah.
+
 ## Arsitektur singkat
 
 ```
