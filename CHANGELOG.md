@@ -6,6 +6,8 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 ## Belum dirilis
 
 - Dashboard tenant: menu kiri dikelompokkan per divisi karyawan AI (Hari ini · Konten & Produksi · Penjualan & Layanan Pelanggan · Growth, Iklan & Traffic · Bisnis & pengaturan). Semua halaman yang sudah dibangun kini tampil di menu (Perpustakaan aset, Karakter & Model AI, Riset & ide, Brand & PR, Tim AI); "Kalender konten" menjadi "Kalender & Instagram".
+- Menu: tombol "Buat konten" pindah ke dalam grup Konten & Produksi (paling atas); di HP tetap di atas menu geser. Menu baru "Instagram" (/t/[slug]/instagram) mengumpulkan status akun, kemampuan Instagram yang sudah jalan beserta tautannya (reels yang naik, rencana harian, naskah reels, caption, carousel, story, posting otomatis), dan yang belum terhubung (balas komentar, DM kata kunci, audit, repurpose, dll.) dengan perkiraan kredit. "Kalender & Instagram" kembali menjadi "Kalender & jadwal tayang".
+- Kartu status Instagram (Beranda dan halaman Instagram) tidak lagi terjepit di layar HP.
 - Satu alur "Buat konten" 4 langkah (Ide konten → Racik di Studio → Persetujuan Anda → Jadwal & Instagram) dengan jumlah milik tenant, tampil di halaman Buat konten, Ide konten, Persetujuan, dan Jadwal tayang. Langkah yang belum aktif tetap tampil berlabel "Belum aktif".
 - Ide konten: tombol "Kirim ke Studio video" kini tersambung. Konsep, hook, CTA, dan durasi paket langsung mengisi wizard Studio.
 - Studio: cara "Dari info produk" dan "Naskah saja" bisa dipakai dengan dokumen siap apa pun (mis. naskah buku), sama dengan syarat database sejak migrasi 000037. Sebelumnya tenant buku terkunci di tampilan walau database sudah mengizinkan.

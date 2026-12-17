@@ -37,6 +37,10 @@ export default async function TenantLayout({ children, params }: { children: Rea
   const section = ({ g, items }: (typeof groups)[number]) => (
     <div key={g} className="mt-4">
       <div className="px-3 text-xs font-semibold text-[var(--ink-3)]">{GROUP_LABEL[g]}</div>
+      {/* Pintu Buat konten ada di divisi Konten & Produksi, paling atas. */}
+      {g === "konten" && videoButton && (
+        <Link href={`/t/${slug}/produksi/buat`} className="btn mx-1 mt-2 w-[calc(100%-0.5rem)] !py-2 text-sm"><Sparkles aria-hidden className="h-4 w-4" />Buat konten</Link>
+      )}
       <NavLinks base={`/t/${slug}`} items={items} compact />
     </div>
   );
@@ -67,8 +71,9 @@ export default async function TenantLayout({ children, params }: { children: Rea
             {credit.quota ? `Sisa ${fmt(Math.max(0, credit.quota - credit.used))} kredit` : "Jatah kredit belum diatur tim serahin"}
           </div>
         </div>
+        {/* HP: tombol Buat konten di atas menu geser. Desktop: di dalam grup Konten & Produksi. */}
         {videoButton && (
-          <Link href={`/t/${slug}/produksi/buat`} className="btn mt-3 w-full"><Sparkles aria-hidden className="h-4 w-4" />Buat konten</Link>
+          <Link href={`/t/${slug}/produksi/buat`} className="btn mt-3 w-full md:hidden"><Sparkles aria-hidden className="h-4 w-4" />Buat konten</Link>
         )}
         {/* HP: satu baris geser berisi semua menu. Desktop: dikelompokkan dengan judul. */}
         <div className="md:hidden"><NavLinks base={`/t/${slug}`} items={groups.flatMap((x) => x.items)} /></div>
