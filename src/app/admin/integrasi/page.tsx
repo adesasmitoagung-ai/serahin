@@ -12,7 +12,7 @@ import { KEY_USES } from "@/lib/admin/key-uses";
 const when = (s: string | null) => (s ? new Date(s).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" }) : "");
 
 /** Order on the page: what the live employees need first, optional engines and fallbacks after. */
-const ORDER = ["APIMART_API_KEY", "GOOGLE_TTS_API_KEY", "GEMINI_API_KEY", "APIFY_TOKEN", "YOUTUBE_API_KEY", "SUPABASE_SECRET_KEY", "SNAPGEN_API_KEY", "HEYGEN_API_KEY", "SUMOPOD_API_KEY", "OPENROUTER_API_KEY"];
+const ORDER = ["APIMART_API_KEY", "GOOGLE_TTS_API_KEY", "GEMINI_API_KEY", "APIFY_TOKEN", "YOUTUBE_API_KEY", "SUPABASE_SECRET_KEY", "SNAPGEN_API_KEY", "HEYGEN_API_KEY", "SUMOPOD_API_KEY", "OPENROUTER_API_KEY", "QWEN_API_KEY"];
 const rank = (n: string) => (ORDER.indexOf(n) + 1 || ORDER.length + 1);
 /** Keys still to fill come first, so a new slot (like SnapGen) is never buried under keys that already work. */
 const SRC_RANK = { kosong: 0, env: 1, pusat: 2 } as const;

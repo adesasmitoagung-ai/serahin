@@ -7,7 +7,7 @@ import { employee } from "@/lib/workforce/catalog";
 type State = { ok: boolean; msg?: string; at?: number };
 const done = (ok: boolean, msg: string): State => ({ ok, msg, at: Date.now() });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const ROUTE = /^(apimart|sumopod|openrouter):[\w.\-/]{2,80}$/;
+const ROUTE = /^(apimart|sumopod|openrouter|gemini|qwen):[\w.\-/]{2,80}$/;
 const IMAGE: Record<string, "png" | "jpg" | "webp"> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
 
 /** Owner writes what to change; optional screenshot goes to the private platform-requests bucket. */

@@ -5,6 +5,7 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- Pusat Kendali → Integrasi: slot API key baru **Qwen (Alibaba Cloud Model Studio)**, dengan tes key gratis dan keterangan fungsi. Model Qwen bisa dipakai lewat rute `qwen:<model>` di Model bawaan, rute cadangan, atau override tenant. Bawaan region Singapura (bisa diganti lewat env `QWEN_BASE_URL`). Sekalian: rute `gemini:…` kini bisa disimpan di Model bawaan (sebelumnya ditolak walau dijadikan contoh). Migrasi aditif `20261218000039_qwen_key.sql`.
 - **Kanal & Publikasi** (grup sidebar baru, pemilik Nathan; keputusan owner 17 Des): satu tempat untuk semua sosmed, menggantikan menu "Kalender & jadwal tayang".
   - **Kalender** (`/t/[slug]/kanal`): kalender mingguan semua platform (rencana dari Arif + posting di antrean, warna per platform), lalu rencana harian di bawahnya.
   - **Antrean tayang** (`/kanal/antrean`): semua posting dengan filter status dan platform, ekspor CSV, posting otomatis Instagram, tombol Terbit; tampil sebagai daftar yang rapi di HP.
