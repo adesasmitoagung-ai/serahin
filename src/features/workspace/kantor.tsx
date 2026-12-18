@@ -152,7 +152,8 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
   const pendingCount = byStatus.pending_approval ?? 0;
   const pendingCredits = itemRows.filter((i) => i.status === "pending_approval" && i.format === "video_scenes" && i.source_mode !== "naskah")
     .reduce((n, i) => n + Number(i.credit_estimate ?? 0), 0);
-  const hasProductInfo = (kb.data ?? []).some((d) => d.kind === "product" && d.status === "ready");
+  // Studio cukup satu dokumen siap apa pun (mis. naskah buku), sama dengan app.studio_submit.
+  const hasReadyDoc = (kb.data ?? []).some((d) => d.status === "ready");
   const failedOther = (byStatus.failed ?? 0) - studioFailed;
   type Todo = { key: string; tone: "bad" | "warn" | "info"; title: string; detail?: string; href?: string; cta?: string };
   const todos: Todo[] = [];
@@ -173,8 +174,8 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
     todos.push({ key: "tanya", tone: "warn", title: `Tim AI butuh ${ask.openCritical.length} jawaban penting dari Anda`, detail: `Contoh: ${ask.openCritical.slice(0, 2).map((q) => q.label).join("; ")}. Jawaban dipakai di caption, balasan WhatsApp, dan halaman jualan.`, href: `${base}/pertanyaan`, cta: "Jawab sekarang" });
   if (!claimRules.error && !claimRules.count)
     todos.push({ key: "aturan", tone: "info", title: "Aturan klaim belum diisi", detail: "Tim AI tidak menambah larangan sendiri, jadi semua klaim akan lolos pemeriksaan aturan.", href: `${base}/aturan`, cta: "Isi aturan" });
-  if (!hasProductInfo && ctx.active.has("dimas"))
-    todos.push({ key: "produk", tone: "info", title: "Info produk belum diisi", detail: "Dibutuhkan untuk membuat video dari produk Anda.", href: `${base}/kb`, cta: "Isi info produk" });
+  if (!hasReadyDoc && ctx.active.has("dimas"))
+    todos.push({ key: "produk", tone: "info", title: "Dokumen bisnis belum ada", detail: "Isi Info produk atau unggah dokumen (mis. naskah buku). Semua video diambil dari dokumen ini.", href: `${base}/kb`, cta: "Isi dokumen" });
 
   const inWork = (byStatus.idea ?? 0) + (byStatus.scripting ?? 0) + (byStatus.qc ?? 0) + (byStatus.pilih_angle ?? 0);
   const shipped = (byStatus.ready ?? 0) + (byStatus.scheduled ?? 0) + (byStatus.published ?? 0);

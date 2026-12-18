@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { WorkspaceCtx } from "@/lib/workspace/context";
 import { ActionForm } from "@/components/action-form";
+import { canMakeVideo } from "@/lib/workspace/features";
 import { AutoRefresh } from "@/components/office";
 import { recommend, type MasterVM, type Selection } from "@/lib/content/recommend";
 import { IdeKontenGenerator } from "./ide-konten-generator";
@@ -34,6 +35,7 @@ export async function IdeKontenView({ ctx, sp }: { ctx: WorkspaceCtx; sp: SP }) 
   const screen = SCREENS.some(([k]) => k === sp.v) || sp.v === "hasil" ? sp.v! : "dashboard";
   const editor = ["owner", "admin"].includes(role);
   const approver = ["owner", "admin", "approver"].includes(role);
+  const studioOn = canMakeVideo(ctx.active, ctx.features);
 
   const [{ data: mrows }, { data: prows }, { data: cfg }] = await Promise.all([
     supabase.from("content_masters").select("id, tenant_id, kind, key, label, data, source, active, sort").order("sort"),
@@ -54,6 +56,16 @@ export async function IdeKontenView({ ctx, sp }: { ctx: WorkspaceCtx; sp: SP }) 
   const rec = recommend(masters, launchDate, new Date());
   const busy = pkgs.some((p) => p.status === "antri");
   const meta = (p: Pkg) => [label("platform", p.platform), p.duration ? `${p.duration} dtk` : "", label("angle", p.angle_key), fmtDate(p.created_at)].filter((x) => x && x !== "-").join(" · ");
+  // "Kirim ke Studio": konsep terpilih + hook pertama jadi arahan di wizard Studio; bahan tetap dari KB tenant ini.
+  const toStudio = (p: Pkg) => {
+    const o = (p.output ?? {}) as PackageOutput;
+    const c = o.strategy?.concepts?.[o.strategy?.recommended ?? 0] ?? o.strategy?.concepts?.[0];
+    const hook = o.script?.hook ?? o.strategy?.hooks?.[0]?.text;
+    const brief = [o.title && `Judul: ${o.title}`, c && `Konsep: ${c.name} — ${c.idea}`, hook && `Hook: ${hook}`, o.script?.cta && `CTA: ${o.script.cta}`]
+      .filter(Boolean).join("\n").slice(0, 600);
+    const q = new URLSearchParams({ mode: "produk", brief, duration: String(p.duration ?? 30) });
+    return `${base}/produksi/buat?${q}`;
+  };
   const go = (v: string, extra = "") => `${base}/ide-konten?v=${v}${extra}`;
 
   const nav = (
@@ -222,7 +234,9 @@ export async function IdeKontenView({ ctx, sp }: { ctx: WorkspaceCtx; sp: SP }) 
               {next.filter(([s]) => s !== p.status && (approver || !["disetujui", "produksi", "tayang"].includes(s))).map(([s, l]) => (
                 <form key={s} action={setPackageStatus.bind(null, slug, p.id, s)}><button className="btn-ghost !py-1.5 text-xs">{l}</button></form>
               ))}
-              <button type="button" className="btn-ghost !py-1.5 text-xs" disabled title="Belum terhubung">Kirim ke Studio video · Belum terhubung</button>
+              {studioOn
+                ? <Link href={toStudio(p)} className="btn !py-1.5 text-xs">Kirim ke Studio video →</Link>
+                : <button type="button" className="btn-ghost !py-1.5 text-xs" disabled title="Studio video belum aktif di workspace ini">Kirim ke Studio video · Studio belum aktif</button>}
             </div>
           )}
         </section>

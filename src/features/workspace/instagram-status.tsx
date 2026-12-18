@@ -41,7 +41,7 @@ export async function InstagramStatus({ ctx }: { ctx: WorkspaceCtx }) {
 
   return (
     <section aria-labelledby="ig-h" className="card flex flex-wrap items-center justify-between gap-3">
-      <div className="flex min-w-0 flex-1 items-start gap-3">
+      <div className="flex min-w-0 flex-1 basis-64 items-start gap-3">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--brand-soft)] text-[var(--brand)]">
           <Camera aria-hidden className="h-5 w-5" strokeWidth={1.75} />
         </span>

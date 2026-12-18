@@ -2,7 +2,7 @@ import Link from "next/link";
 import { loadWorkspace, tenantSlugForAdmin } from "@/lib/workspace/context";
 import { FEATURES, GROUP_LABEL, featureState, type FeatureGroup, type Resolved } from "@/lib/workspace/features";
 import { themeVars } from "@/lib/theme";
-import { NavLinks, type NavItem } from "@/components/nav-links";
+import { NavGroups, NavLinks, type NavItem } from "@/components/nav-links";
 
 const STATE_NOTE: Record<Resolved, string> = { on: "", soon: " · segera", off: " · mati di klien" };
 
@@ -17,10 +17,14 @@ export default async function PusatRuangLayout({ children, params }: { children:
   const groups = (Object.keys(GROUP_LABEL) as FeatureGroup[])
     .map((g) => ({
       g,
-      items: FEATURES.filter((f) => f.group === g && f.inMenu !== false).map((f): NavItem => {
-        const s = featureState(f, active, features);
-        return { path: f.path, label: `${f.label}${STATE_NOTE[s]}`, icon: f.key, also: f.also };
-      }),
+      items: [
+        // Sama dengan dashboard klien: baris aksi "Buat konten" paling atas di Konten & Produksi.
+        ...(g === "konten" ? [{ path: "produksi/buat", label: "Buat konten", icon: "buat", accent: true } satisfies NavItem] : []),
+        ...FEATURES.filter((f) => f.group === g && f.inMenu !== false).map((f): NavItem => {
+          const s = featureState(f, active, features);
+          return { path: f.path, label: `${f.label}${STATE_NOTE[s]}`, icon: f.key, also: f.also };
+        }),
+      ],
     }))
     .filter((x) => x.items.length);
   return (
@@ -41,14 +45,7 @@ export default async function PusatRuangLayout({ children, params }: { children:
       <div className="md:flex md:gap-6">
         <aside className="md:w-56 md:shrink-0">
           <div className="md:hidden"><NavLinks base={base} items={groups.flatMap((x) => x.items)} /></div>
-          <div className="hidden md:block">
-            {groups.map(({ g, items }) => (
-              <div key={g} className="mt-3 first:mt-0">
-                <div className="px-3 text-xs font-semibold text-[var(--ink-3)]">{GROUP_LABEL[g]}</div>
-                <NavLinks base={base} items={items} compact />
-              </div>
-            ))}
-          </div>
+          <div className="hidden md:block"><NavGroups base={base} groups={groups} /></div>
         </aside>
         <div className="min-w-0 flex-1">{children}</div>
       </div>

@@ -25,13 +25,12 @@ const STEP: Record<string, string> = {
   idea: "Arif menyiapkan 3 angle…", pilih_angle: "Pilih satu angle", scripting: "Sekar menulis naskah per scene…",
   qc: "Tari memeriksa Aturan klaim…", butuh_izin: "Estimasi kredit di atas batas per video",
 };
-/** Mode yang butuh dokumen Info produk; mode lain cukup satu dokumen KB siap (naskah buku, FAQ, dll). */
-const NEEDS_PRODUCT = new Set(["produk", "naskah"]);
 
 type Angle = { title: string; hook: string; why: string };
 
 /** Wizard Studio Video: satu tampilan untuk semua tenant; bahan hanya dari knowledge base tenant ini. */
-export async function BuatVideoView({ ctx, initialMode }: { ctx: WorkspaceCtx; initialMode?: string }) {
+/** initialBrief/initialDuration: dikirim dari paket Ide konten ("Kirim ke Studio"), mengisi arahan dan durasi. */
+export async function BuatVideoView({ ctx, initialMode, initialBrief, initialDuration }: { ctx: WorkspaceCtx; initialMode?: string; initialBrief?: string; initialDuration?: number }) {
   const { slug, base, supabase, tenant, role, features } = ctx;
   // Cara produksi mengikuti katalog fitur Pusat Kendali: mati = tidak tampil, segera = tampil tanpa bisa dipilih.
   const allModes = STUDIO_MODES.map((m) => ({ ...m, state: studioModeState(m, features) })).filter((m) => m.state !== "off");
@@ -46,10 +45,9 @@ export async function BuatVideoView({ ctx, initialMode }: { ctx: WorkspaceCtx; i
     supabase.from("claim_rules").select("id", { count: "exact", head: true }).eq("tenant_id", tenant.id).eq("active", true),
   ]);
   const list = docs ?? [];
-  const hasProduct = list.some((d) => d.kind === "product");
   const photos = fotoOn ? await listLibrary(supabase, tenant.id, 60) : [];
-  // Mode tanpa Info produk tidak bisa dipilih; alasannya ditulis di kartu pilihan.
-  const modes = allModes.map((m) => ({ ...m, blocked: m.state === "on" && NEEDS_PRODUCT.has(m.id) && !hasProduct }));
+  // Cukup satu dokumen siap apa pun (Info produk, naskah buku, FAQ), sama dengan syarat app.studio_submit.
+  const modes = allModes.map((m) => ({ ...m, blocked: m.state === "on" && !list.length }));
   const firstOn = modes.some((m) => m.state === "on" && !m.blocked);
   const queue = open ?? [];
   const busy = queue.some((q) => ["idea", "scripting", "qc"].includes(q.status));
@@ -62,6 +60,7 @@ export async function BuatVideoView({ ctx, initialMode }: { ctx: WorkspaceCtx; i
         <header>
           <Link href={`${base}/produksi/buat`} className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--ink-3)] hover:text-[var(--brand)]"><ArrowLeft aria-hidden className="h-4 w-4" />Semua jenis konten</Link>
           <h1 className="page-title mt-2">{STUDIO_MODES.find((m) => m.id === initialMode)?.label ?? "Racik video"}</h1>
+          {initialBrief && <p className="mt-2 rounded-xl bg-[var(--brand-soft)]/60 px-3 py-2 text-sm text-[var(--ink-2)]">Dari paket Ide konten: konsep dan hook sudah diisi di Arahan tambahan (langkah terakhir). Pilih bahan, lalu racik.</p>}
           <p className="page-lead">Siapkan bahan, atur gaya, lalu racik. Arif menyiapkan angle, Sekar menulis naskah per scene, dan Tari mengecek Aturan klaim. Semua fakta diambil dari Info bisnis Anda sendiri.</p>
         </header>
       )}
@@ -73,9 +72,9 @@ export async function BuatVideoView({ ctx, initialMode }: { ctx: WorkspaceCtx; i
 
       {!initialMode ? <Etalase ctx={ctx} /> : !firstOn ? (
         <div className="card text-sm">
-          <p className="font-medium">{list.length ? "Isi Info produk dulu." : "Isi dokumen bisnis dulu."}</p>
-          <p className="mt-1 text-[var(--ink-3)]">Tim hanya memakai fakta dari dokumen bisnis Anda. Isi form Info produk cepat (2 menit), tunggu statusnya “siap”, lalu kembali ke sini.</p>
-          <Link href={`${base}/kb`} className="btn mt-3 inline-block">Isi info produk</Link>
+          <p className="font-medium">Isi dokumen bisnis dulu.</p>
+          <p className="mt-1 text-[var(--ink-3)]">Tim hanya memakai fakta dari dokumen bisnis Anda. Isi form Info produk cepat (2 menit) atau unggah dokumen seperti naskah buku, tunggu statusnya “siap”, lalu kembali ke sini.</p>
+          <Link href={`${base}/kb`} className="btn mt-3 inline-block">Isi dokumen bisnis</Link>
         </div>
       ) : (
         <StudioWizard
@@ -83,7 +82,7 @@ export async function BuatVideoView({ ctx, initialMode }: { ctx: WorkspaceCtx; i
           modes={modes.map((m) => ({
             id: m.id, label: m.label, hint: m.hint, agents: AGENTS[m.id] ?? "Tim konten",
             on: m.state === "on" && !m.blocked, soon: m.state === "soon",
-            blockedWhy: m.blocked ? "Isi Info produk dulu (2 menit)." : undefined,
+            blockedWhy: m.blocked ? "Isi dokumen bisnis dulu (2 menit)." : undefined,
           }))}
           goals={GOALS}
           docs={list.map((d) => ({ id: d.id, label: d.title, hint: KB_KIND_LABEL[d.kind as KbKind] ?? d.kind }))}
@@ -91,6 +90,8 @@ export async function BuatVideoView({ ctx, initialMode }: { ctx: WorkspaceCtx; i
           characters={(chars ?? []).map((c) => ({ id: c.id, label: c.photo_id ? `${c.name} · berwajah` : c.name }))}
           cap={cap}
           initialMode={initialMode}
+          initialBrief={initialBrief}
+          initialDuration={initialDuration}
           libraryHref={`${base}/produksi/aset`}
           charactersHref={`${base}/produksi/karakter`}
           rememberKey={`serahin:produk:${tenant.id}`}
