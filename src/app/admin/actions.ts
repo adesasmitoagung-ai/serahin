@@ -14,7 +14,7 @@ const isSetting = (n: string): n is PlatformSetting => (PLATFORM_SETTINGS as rea
 export async function saveProviderKey(name: string, _prev: State, fd: FormData): Promise<State> {
   const { supabase } = await requireAdmin();
   if (!isKey(name)) return done(false, "Key tidak dikenal.");
-  const value = String(fd.get("value") ?? "").trim();
+  const value = cleanKey(String(fd.get("value") ?? ""));
   if (!value) return done(false, "Tempel key-nya dulu.");
   const { error } = await supabase.rpc("admin_set_provider_key", { p_name: name, p_value: value });
   if (error) return done(false, error.message);
@@ -23,7 +23,15 @@ export async function saveProviderKey(name: string, _prev: State, fd: FormData):
   const t = await testProviderKey(name, value);
   await supabase.rpc("admin_record_provider_test", { p_name: name, p_ok: t.ok, p_error: t.error });
   revalidatePath("/admin/integrasi");
-  return t.ok ? done(true, "Tersimpan dan lolos tes.") : done(false, `Tersimpan, tapi tes gagal: ${t.error}`);
+  return t.ok ? done(true, `Tersimpan dan lolos tes.${t.note ? ` ${t.note}` : ""}`) : done(false, `Tersimpan, tapi tes gagal: ${t.error}`);
+}
+
+/**
+ * Rapikan key yang ditempel: buang tanda kutip, awalan "Bearer"/"x-api-key:", spasi, dan baris baru.
+ * Key provider tidak pernah berisi spasi, jadi tempelan dari dokumentasi atau email tetap tersimpan benar.
+ */
+function cleanKey(raw: string): string {
+  return raw.trim().replace(/^["'`]+|["'`]+$/g, "").replace(/^(authorization:\s*)?(bearer\s+|x-api-key:\s*)/i, "").replace(/\s+/g, "");
 }
 
 export async function testProviderKeyNow(name: string): Promise<void> {

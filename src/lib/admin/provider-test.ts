@@ -1,6 +1,7 @@
 import "server-only";
 import { env } from "@/lib/env";
 import type { ProviderKey } from "@/lib/secrets";
+import { snapgenAccount } from "@/lib/video/snapgen";
 
 /**
  * Free checks that a provider accepts a key: account or model-list endpoints only, never a
@@ -14,8 +15,8 @@ const CHECKS: Record<ProviderKey, (key: string) => Promise<Response>> = {
   // 1 unit of the free daily quota.
   YOUTUBE_API_KEY: (k) => get(`https://www.googleapis.com/youtube/v3/videos?${new URLSearchParams({ part: "id", id: "jNQXAC9IVRw", key: k })}`),
   HEYGEN_API_KEY: (k) => get(`${process.env.HEYGEN_BASE_URL ?? "https://api.heygen.com"}/v3/users/me`, { "x-api-key": k }),
-  // Model list scoped to the key: a read call, no generation and no balance used.
-  SNAPGEN_API_KEY: (k) => get(`${process.env.SNAPGEN_BASE_URL ?? "https://api.snapgen.org/v1"}/models`, { authorization: `Bearer ${k}` }),
+  // Info akun snapgen.ai (GET /account): panggilan baca, gratis, sekaligus membaca sisa kredit.
+  SNAPGEN_API_KEY: async (k) => (await snapgenAccount(k)).res,
   // Daftar suara Bahasa Indonesia: panggilan baca, gratis, tanpa membuat audio.
   GOOGLE_TTS_API_KEY: (k) => get(`${process.env.GOOGLE_TTS_BASE_URL ?? "https://texttospeech.googleapis.com"}/v1/voices?${new URLSearchParams({ languageCode: "id-ID", key: k })}`),
   // Daftar model Gemini: panggilan baca, gratis.
@@ -42,7 +43,7 @@ function get(url: string, headers: Record<string, string> = {}) {
 
 /** Plain-language reason for a rejected key, with where the right key comes from. */
 const WHERE: Partial<Record<ProviderKey, string>> = {
-  SNAPGEN_API_KEY: "Ambil key dari snapgen.org, menu Console lalu API Keys (diawali sk-), salin utuh tanpa spasi",
+  SNAPGEN_API_KEY: "Ambil key dari snapgen.ai, menu Service Integration (API Keys), salin utuh tanpa spasi. Akun perlu paket berbayar untuk Seedance",
   APIMART_API_KEY: "Ambil key dari dashboard APIMart, menu API Keys",
   APIFY_TOKEN: "Ambil token dari console.apify.com, Settings lalu API & Integrations",
   HEYGEN_API_KEY: "Ambil key dari app.heygen.com, Settings lalu API",
@@ -55,10 +56,18 @@ const WHERE: Partial<Record<ProviderKey, string>> = {
 const rejected = (name: ProviderKey) =>
   `Provider menolak key ini: key salah, sudah dihapus, atau dari akun lain.${WHERE[name] ? ` ${WHERE[name]}.` : ""}`;
 
-export async function testProviderKey(name: ProviderKey, key: string): Promise<{ ok: boolean; error: string | null }> {
+/** Sisa kredit untuk ditampilkan setelah tes (saat ini hanya SnapGen). */
+async function balanceNote(name: ProviderKey, res: Response): Promise<string | null> {
+  if (name !== "SNAPGEN_API_KEY") return null;
+  const body = (await res.json().catch(() => ({}))) as { user_credit?: { available_credit?: number } };
+  const c = body.user_credit?.available_credit;
+  return typeof c === "number" ? `Sisa kredit SnapGen: ${c.toLocaleString("id-ID")}.` : null;
+}
+
+export async function testProviderKey(name: ProviderKey, key: string): Promise<{ ok: boolean; error: string | null; note?: string | null }> {
   try {
     const res = await CHECKS[name](key);
-    if (res.ok) return { ok: true, error: null };
+    if (res.ok) return { ok: true, error: null, note: await balanceNote(name, res) };
     const body = (await res.text()).replaceAll(key, "***").slice(0, 160);
     if (res.status === 401 || res.status === 403) return { ok: false, error: `${rejected(name)} (${res.status}). Jawaban provider: ${body}` };
     return { ok: false, error: `Provider menjawab ${res.status}. ${body}` };

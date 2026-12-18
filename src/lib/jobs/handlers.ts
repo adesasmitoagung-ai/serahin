@@ -11,7 +11,7 @@ import { defaultVoice, voiceNote } from "@/lib/media/tts";
 import { loadPlatformConfig } from "@/lib/secrets";
 import { VISUAL_FORMATS, aspectFor, visualPrompts } from "@/lib/media/prompts";
 import { submitTextVideo, videoModel, VIDEO_USD } from "@/lib/video/apimart";
-import { createTextVideo, getTextVideo, SNAPGEN_DEFAULT_MODEL, SNAPGEN_USD_PER_SECOND, textVideoContentRequest } from "@/lib/video/snapgen";
+import { createTextVideo, getTextVideo, SNAPGEN_DEFAULT_MODEL, SNAPGEN_USD_PER_CREDIT, textVideoContentRequest } from "@/lib/video/snapgen";
 import { employeeIdForRun } from "@/lib/workforce/catalog";
 import { attributionCode, utmUrl, waLink, zonedToUtc } from "@/lib/publish/attribution";
 import { enqueue } from "./queue";
@@ -344,12 +344,13 @@ async function startTextVideo(tx: Tx, ctx: { raw: Record<string, unknown> }, ite
 }
 
 async function startSnapgen(tx: Tx, v: VideoCfg, itemId: string, prompt: string) {
-  const model = v.model || SNAPGEN_DEFAULT_MODEL;
-  const resolution = v.resolution ?? "720p";
+  // Model dari mesin lain (mis. veo3.1-lite milik APIMart) tidak berlaku di SnapGen.
+  const model = v.model && /^seedance-/.test(v.model) ? v.model : SNAPGEN_DEFAULT_MODEL;
   const seconds = Math.max(4, Math.min(15, Math.round(v.seconds ?? 8)));
-  const { videoId } = await createTextVideo({ prompt, model, seconds, resolution, aspectRatio: "9:16" });
+  const { videoId, estimatedCredit, resolution } = await createTextVideo({ prompt, model, seconds, resolution: v.resolution ?? "720p", aspectRatio: "9:16" });
   const [asset] = await tx`insert into public.assets (tenant_id, content_item_id, kind, provider, provider_job_id, status, meta)
-                           values (app.current_tenant(), ${itemId}, 'video', 'snapgen', ${videoId}, 'rendering', ${tx.json({ model, prompt, resolution, seconds })}) returning id`;
+                           values (app.current_tenant(), ${itemId}, 'video', 'snapgen', ${videoId}, 'rendering',
+                                   ${tx.json({ model, prompt, resolution, seconds, estimated_credit: estimatedCredit })}) returning id`;
   await tx`update public.content_items set status = 'producing' where id = ${itemId}`;
   await enqueue(tx, "video_poll", { asset_id: asset.id, n: 0 }, 60);
   return { videoId, provider: "snapgen", model };
@@ -499,11 +500,11 @@ const video_poll: Handler = async (tx, job) => {
   return { pending: true, n };
 };
 
-/** SnapGen: the file sits behind the key, so copy it into tenant storage or serve it via /api/media. */
+/** SnapGen: salin file jadi ke storage tenant (link CDN bisa kedaluwarsa), atau sajikan lewat /api/media. */
 async function snapgenPoll(tx: Tx, job: Job, asset: Record<string, unknown> & { meta?: Record<string, unknown> }, n: number) {
   const assetId = String(asset.id);
   const model = String(asset.meta?.model ?? SNAPGEN_DEFAULT_MODEL);
-  const st = await getTextVideo(String(asset.provider_job_id), model);
+  const st = await getTextVideo(String(asset.provider_job_id));
   if (st.status === "failed") {
     await tx`update public.assets set status='failed', meta = meta || ${tx.json({ error: st.error ?? "" })} where id=${assetId}`;
     await tx`update public.content_items set status='failed' where id=${String(asset.content_item_id)}`;
@@ -515,15 +516,16 @@ async function snapgenPoll(tx: Tx, job: Job, asset: Record<string, unknown> & { 
   }
   let path: string | null = null, storeError: string | null = null;
   try {
-    const req = await textVideoContentRequest(String(asset.provider_job_id), model);
+    const req = await textVideoContentRequest(String(asset.provider_job_id));
     path = await persistFromUrl(job.tenant_id, `video-${assetId}`, req.url, req.headers);
   } catch (e) {
     storeError = (e as Error).message.slice(0, 200);
   }
   await tx`update public.assets set status = 'ready', url = ${`/api/media/${assetId}`}, storage_path = ${path},
            meta = meta || ${tx.json(storeError ? { store_error: storeError } : {})} where id = ${assetId}`;
-  const res = String(asset.meta?.resolution ?? "720p");
-  const usd = Number(asset.meta?.seconds ?? 8) * (SNAPGEN_USD_PER_SECOND[res] ?? SNAPGEN_USD_PER_SECOND["720p"]);
+  // Biaya = kredit yang benar-benar dipakai (atau perkiraan saat dibuat) × harga per kredit.
+  const credits = st.usedCredit || Number(asset.meta?.estimated_credit ?? 0);
+  const usd = credits * SNAPGEN_USD_PER_CREDIT;
   await tx`insert into public.agent_runs (tenant_id, job_id, agent, employee_id, model, input_tokens, output_tokens, cost_usd, cost_idr, duration_ms, ok, error)
            values (app.current_tenant(), ${job.id}, 'video_render', ${employeeIdForRun("video_render")}, ${"snapgen:" + model}, 0, 0, ${usd}, ${usdToIdr(usd)}, 0, true, null)`;
   await tx`update public.content_items set status='ready' where id=${String(asset.content_item_id)}`;
