@@ -34,7 +34,7 @@ export const PROVIDERS: { id: string; label: string; use: string; keys: Provider
   { id: "supabase", label: "Supabase Storage", use: "Simpan gambar dan video permanen", keys: ["SUPABASE_SECRET_KEY"] },
   { id: "google-tts", label: "Google Text-to-Speech", use: "Suara narator video Studio (Chirp 3: HD)", keys: ["GOOGLE_TTS_API_KEY"] },
   { id: "gemini", label: "Gemini (AI Studio)", use: "AI teks cadangan bila APIMart gagal; suara narator cadangan", keys: ["GEMINI_API_KEY"] },
-  { id: "instagram", label: "Instagram (Instagram Login)", use: "Hubungkan akun Instagram tenant dan posting otomatis dari Jadwal", keys: ["INSTAGRAM_APP_ID", "INSTAGRAM_APP_SECRET"] },
+  { id: "instagram", label: "Instagram (Instagram Login)", use: "Hubungkan akun Instagram tenant dan posting otomatis dari Kanal & Publikasi", keys: ["INSTAGRAM_APP_ID", "INSTAGRAM_APP_SECRET"] },
 ];
 
 export function keyStatus(keys: KeyRow[], names: ProviderKey[]): { text: string; tone: "ok" | "warn" | "bad" } {

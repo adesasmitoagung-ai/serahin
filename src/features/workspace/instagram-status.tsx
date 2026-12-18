@@ -24,7 +24,7 @@ export async function InstagramStatus({ ctx }: { ctx: WorkspaceCtx }) {
   const connected = !!ig && ig.status !== "disconnected";
   const live = ig?.status === "active";
   const isAdmin = ["owner", "admin"].includes(role);
-  const jadwal = featureFor("jadwal");
+  const jadwal = featureFor("kanal/akun");
   const canOpen = !!jadwal && featureVisible(jadwal, ctx.active, ctx.features);
 
   const [label, tone, detail] = live
@@ -58,7 +58,7 @@ export async function InstagramStatus({ ctx }: { ctx: WorkspaceCtx }) {
         </div>
       </div>
       {canOpen
-        ? <Link href={`${base}/jadwal`} className={live ? "btn-ghost" : "btn"}>{cta}</Link>
+        ? <Link href={`${base}/kanal/akun`} className={live ? "btn-ghost" : "btn"}>{cta}</Link>
         : <button className="btn" disabled aria-disabled="true" title="Kalender konten belum aktif di workspace ini">Buka Jadwal tayang</button>}
     </section>
   );

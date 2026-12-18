@@ -11,10 +11,11 @@
  * Kelompok menu = divisi karyawan AI (nama divisi sama dengan TEAMS di src/lib/workforce/catalog.ts),
  * diapit "Hari ini" (yang perlu Anda putuskan) dan "Bisnis & pengaturan" (data dasar workspace).
  */
-export type FeatureGroup = "hari_ini" | "konten" | "closing" | "growth" | "bisnis";
+export type FeatureGroup = "hari_ini" | "konten" | "kanal" | "closing" | "growth" | "bisnis";
 export const GROUP_LABEL: Record<FeatureGroup, string> = {
   hari_ini: "Hari ini",
   konten: "Konten & Produksi",
+  kanal: "Kanal & Publikasi",
   closing: "Penjualan & Layanan Pelanggan",
   growth: "Growth, Iklan & Traffic",
   bisnis: "Bisnis & pengaturan",
@@ -60,7 +61,7 @@ export type Feature = {
 
 /**
  * Urutan menu: Hari ini → divisi Konten & Produksi (urut alur kerja: riset → ide → hasil produksi → pustaka aset dan
- * karakter → jadwal) → Penjualan → Growth → Bisnis. Semua halaman yang sudah dibangun tampil di menu (aturan owner:
+ * karakter) → Kanal & Publikasi (kalender → antrean → akun → kinerja) → Penjualan → Growth → Bisnis. Semua halaman yang sudah dibangun tampil di menu (aturan owner:
  * fitur jadi tidak disembunyikan). Path tidak berubah supaya tautan lama tetap jalan.
  */
 export const FEATURES: Feature[] = [
@@ -72,7 +73,10 @@ export const FEATURES: Feature[] = [
   { key: "produksi", path: "produksi", label: "Hasil produksi", hint: "Studio video: racik, putuskan, dan unduh hasil produksi", group: "konten", owners: ["sekar", "dimas"], stage: "aktif" },
   { key: "aset", path: "produksi/aset", label: "Perpustakaan aset", hint: "Foto, sampul, dan logo milik Anda untuk video dari foto", group: "konten", owners: ["dimas"], stage: "aktif" },
   { key: "karakter", path: "produksi/karakter", label: "Karakter & Model AI", hint: "Narator tetap untuk video: wajah AI, gaya bicara, dan suara", group: "konten", owners: ["dimas"], stage: "aktif" },
-  { key: "rencana", path: "rencana", label: "Kalender & jadwal tayang", hint: "Kalender konten, jadwal tayang, dan posting ke Instagram", group: "konten", also: ["jadwal"], owners: ["arif", "nathan"], stage: "aktif" },
+  { key: "rencana", path: "kanal", label: "Kalender", hint: "Kalender konten semua platform dan rencana harian dari Arif", group: "kanal", also: ["rencana"], owners: ["arif", "nathan"], stage: "aktif" },
+  { key: "kanal_antrean", path: "kanal/antrean", label: "Antrean tayang", hint: "Semua posting yang siap, terjadwal, tayang, atau gagal; ekspor CSV dan posting otomatis Instagram", group: "kanal", also: ["jadwal"], owners: ["nathan"], stage: "aktif" },
+  { key: "kanal_akun", path: "kanal/akun", label: "Akun terhubung", hint: "Instagram, Facebook, Threads, TikTok, YouTube, LinkedIn: status sambungan dan kemampuan tiap platform", group: "kanal", owners: ["nathan"], stage: "aktif" },
+  { key: "kanal_kinerja", path: "kanal/kinerja", label: "Kinerja", hint: "Jumlah tayang per platform, posting gagal, dan hasil yang sudah tercatat", group: "kanal", owners: ["nathan"], stage: "aktif" },
   { key: "leads", path: "leads", label: "Leads & closing", hint: "Calon pembeli dari DM dan WhatsApp sampai closing", group: "closing", also: ["pembaca"], owners: ["nadia", "hazna", "aiza"], stage: "aktif", badge: "lead_panas" },
   { key: "launch", path: "launch", label: "Launch & pre-order", hint: "Rencana launch, penawaran, dan acara (butuh tanggal launch)", group: "closing", owners: [], stage: "aktif", needs: "launch_date" },
   { key: "penulis", path: "penulis", label: "Brand & PR", hint: "Cerita pendiri, media, komunitas, ulasan", group: "growth", also: ["media"], owners: ["citra", "wulan"], stage: "aktif" },
@@ -132,9 +136,15 @@ export function resolveStage(key: string, stage: Stage, states: FeatureStates, l
   return st === "segera" ? "soon" : "off";
 }
 
-/** Fitur pemilik segmen URL pertama (mis. "jadwal" → Kalender konten). */
+/** Fitur pemilik segmen URL (mis. "jadwal" → Antrean tayang, "kanal/akun" → Akun terhubung). */
 export function featureFor(segment: string): Feature | undefined {
   return FEATURES.find((f) => f.path === segment || f.also?.includes(segment));
+}
+
+/** Fitur pemilik halaman, termasuk subhalaman (mis. "produksi/buat" → Hasil produksi): yang paling spesifik menang. */
+export function featureForRoute(route: string): Feature | undefined {
+  return FEATURES.filter((f) => [f.path, ...(f.also ?? [])].some((p) => p && (route === p || route.startsWith(`${p}/`))))
+    .sort((a, b) => b.path.length - a.path.length)[0];
 }
 
 /** Keadaan fitur untuk satu tenant: pemilik aktif + keputusan Pusat Kendali. */

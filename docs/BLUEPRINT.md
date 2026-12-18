@@ -36,6 +36,9 @@ Diperbarui: 17 Des 2026 · Pemilik: Pak Ade (owner). Salinan repo dari Doc
 | 15 Des 2026 | Angka afiliasi dan paket harga disetujui (lihat Skema afiliasi lengkap dan Target pasar per segmen). |
 | 17 Des 2026 | Pusat Tahap 3 (halaman fitur tenant dan tab Karyawan di Pusat) disetujui untuk dikerjakan. |
 | 17 Des 2026 | docs/BLUEPRINT.md ditulis ke repo sebagai memori semua agen coding. |
+| 17 Des 2026 | Semua sosmed dikelola dari satu grup sidebar "Kanal & Publikasi" milik Nathan (Kalender, Antrean tayang, Akun terhubung, Kinerja), menggantikan menu Kalender & jadwal tayang dan menu Instagram terpisah. Platform = akun yang disambung, bukan menu sendiri. |
+| 17 Des 2026 | Sambungan posting otomatis campuran: setiap platform bisa lewat jalur resmi (aplikasi milik serahin) atau layanan perantara. Sampai tersedia, platform lain tetap ekspor manual. |
+| 17 Des 2026 | Kanal v1 dibangun sekarang tanpa migrasi dan tanpa biaya API; navigasi dashboard didesain ulang (PR #70). |
 
 ## Yang sengaja tidak dibangun
 

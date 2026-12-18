@@ -30,7 +30,7 @@ export async function ContentFlow({ ctx, current }: { ctx: WorkspaceCtx; current
     { key: "ide", n: 1, title: "Ide konten", short: "Ide", who: "Arif & Sekar", seg: "ide-konten", href: `${base}/ide-konten`, stat: `${ideas} paket ide`, brief: `${ideas} paket` },
     { key: "studio", n: 2, title: "Racik di Studio", short: "Studio", who: "Sekar, Tari & Dimas", seg: "produksi", href: `${base}/produksi/buat`, stat: `${studio} sedang diproses`, brief: `${studio} diproses` },
     { key: "setuju", n: 3, title: "Persetujuan Anda", short: "Setujui", who: "Anda", seg: "approval", href: `${base}/approval`, stat: `${pending} menunggu`, brief: `${pending} antre` },
-    { key: "tayang", n: 4, title: "Jadwal tayang", short: "Tayang", who: "Nathan", seg: "jadwal", href: `${base}/jadwal`, stat: `${shipped} siap atau tayang`, brief: `${shipped} siap` },
+    { key: "tayang", n: 4, title: "Kanal & Publikasi", short: "Tayang", who: "Nathan", seg: "kanal/antrean", href: `${base}/kanal/antrean`, stat: `${shipped} siap atau tayang`, brief: `${shipped} siap` },
   ];
   return (
     <nav aria-label="Alur buat konten" className="rounded-2xl border border-[var(--brand-line)] bg-white px-3 pb-3 pt-2.5 md:px-5 md:pb-4 md:pt-3.5">

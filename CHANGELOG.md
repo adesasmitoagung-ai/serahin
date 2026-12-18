@@ -5,6 +5,13 @@ menambahkan entrinya sendiri di bagian **Belum dirilis** lalu pindah ke tanggal 
 
 ## Belum dirilis
 
+- **Kanal & Publikasi** (grup sidebar baru, pemilik Nathan; keputusan owner 17 Des): satu tempat untuk semua sosmed, menggantikan menu "Kalender & jadwal tayang".
+  - **Kalender** (`/t/[slug]/kanal`): kalender mingguan semua platform (rencana dari Arif + posting di antrean, warna per platform), lalu rencana harian di bawahnya.
+  - **Antrean tayang** (`/kanal/antrean`): semua posting dengan filter status dan platform, ekspor CSV, posting otomatis Instagram, tombol Terbit; tampil sebagai daftar yang rapi di HP.
+  - **Akun terhubung** (`/kanal/akun`): kartu Instagram, Facebook, Threads, TikTok, YouTube, LinkedIn dengan status Otomatis / Ekspor manual / Belum terhubung / Menyusul; tombol sambung Instagram pindah ke sini, beserta 14 kemampuan tim AI di Instagram (aktif atau belum terhubung, tidak disembunyikan).
+  - **Kinerja** (`/kanal/kinerja`): jumlah tayang, terjadwal, siap, dan gagal 30 hari per platform dari data nyata; insight otomatis dan lead per posting ditandai "Belum terhubung".
+  - Alamat lama `/rencana` dan `/jadwal` dialihkan otomatis; login Instagram kembali ke Akun terhubung. Langkah 4 alur Buat konten kini "Kanal & Publikasi". Katalog Nathan bertambah 2 kemampuan (kalender semua platform, akun & kinerja per platform). Tanpa migrasi.
+
 - Dashboard tenant: menu kiri dikelompokkan per divisi karyawan AI (Hari ini · Konten & Produksi · Penjualan & Layanan Pelanggan · Growth, Iklan & Traffic · Bisnis & pengaturan). Semua halaman yang sudah dibangun kini tampil di menu (Perpustakaan aset, Karakter & Model AI, Riset & ide, Brand & PR, Tim AI). Konten & Produksi diurutkan mengikuti alur kerja: Riset & ide → Ide konten AI → Hasil produksi → Perpustakaan aset → Karakter & Model AI → Kalender & jadwal tayang.
 - Desain ulang navigasi (satu komponen bersama `WorkspaceShell` untuk semua tenant): "Buat konten" menjadi baris aksi paling atas di grup Konten & Produksi; sidebar desktop tiga bagian (identitas dan kredit tetap di atas, menu bergulir, tim AI terlipat di bawah dengan wajah tim dan jumlah yang menunggu Anda). Di HP: kepala ringkas dengan sisa kredit, bar bawah (Beranda, Persetujuan, Buat konten, Pertanyaan, Menu), dan lembar "Semua menu" berisi menu yang sama dengan desktop, menggantikan menu geser. Ruang kerja tenant di Pusat Kendali memakai daftar menu yang sama.
 - Menu terpisah "Instagram" dilepas sesuai keputusan owner 17 Des: isinya pindah ke grup baru Kanal & Publikasi (Akun terhubung) di PR berikutnya. Kartu sambung Instagram tetap ada di Jadwal tayang dan Beranda.

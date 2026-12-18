@@ -7,7 +7,7 @@ export const OAUTH_COOKIE_PATH = "/api/channels/instagram";
 export const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,60}$/;
 
 export const jadwalPath = (slug: string, q?: Record<string, string>) =>
-  `/t/${slug}/jadwal${q ? `?${new URLSearchParams(q)}` : ""}`;
+  `/t/${slug}/kanal/akun${q ? `?${new URLSearchParams(q)}` : ""}`;
 
 /**
  * Workspace dari slug untuk pengguna yang login, hanya bila perannya owner/admin.
