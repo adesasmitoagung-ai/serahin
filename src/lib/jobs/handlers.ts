@@ -6,7 +6,9 @@ import { dailySlots } from "@/lib/agents/slots";
 import { chunkText, normalizeForQuote } from "@/lib/kb/chunk";
 import { createAvatarVideo, getVideo } from "@/lib/video/heygen";
 import { IMAGE_USD, getTask, imageModel, submitImage, usdToIdr } from "@/lib/media/gateway";
-import { persistFromUrl } from "@/lib/media/store";
+import { persistFromUrl, putObject } from "@/lib/media/store";
+import { defaultVoice, voiceNote } from "@/lib/media/tts";
+import { loadPlatformConfig } from "@/lib/secrets";
 import { VISUAL_FORMATS, aspectFor, visualPrompts } from "@/lib/media/prompts";
 import { submitTextVideo, videoModel, VIDEO_USD } from "@/lib/video/apimart";
 import { createTextVideo, getTextVideo, SNAPGEN_DEFAULT_MODEL, SNAPGEN_USD_PER_SECOND, textVideoContentRequest } from "@/lib/video/snapgen";
@@ -665,14 +667,33 @@ const lead_classify: Handler = async (tx, job) => {
   await tx`update public.contacts set
              stage = ${keep ? c.stage : out.stage}, score = ${out.score}, stage_reason = ${out.reason.slice(0, 400)},
              next_action = ${out.next_action.slice(0, 300)}, reply_draft = ${out.reply.slice(0, 1500) || null},
+             reply_audio_path = case when reply_draft is distinct from ${out.reply.slice(0, 1500) || null} then null else reply_audio_path end,
              stage_by = ${keep ? "team" : "ai"}, stage_at = now(),
              status = ${(keep ? c.stage : out.stage) === "customer" ? "deal" : "contacted"}
            where id = ${id}`;
   return { stage: out.stage, score: out.score };
 };
 
+/** Hazna: draf balasan → pesan suara (mp3 bila vendor mendukung). Token/karakter dicatat di agent_runs. */
+const lead_voice: Handler = async (tx, job) => {
+  const id = String((job.payload as { contact_id?: string }).contact_id ?? "");
+  const [c] = await tx`select id, reply_draft from public.contacts where id = ${id} and segment = 'lead'`;
+  if (!c) return { skipped: "lead tidak ditemukan" };
+  const text = String(c.reply_draft ?? "").trim();
+  if (!text) return { skipped: "belum ada draf balasan" };
+  await loadPlatformConfig();
+  const started = Date.now();
+  const v = await voiceNote(text, defaultVoice());
+  const path = await putObject(job.tenant_id, `leads/${id}-${Date.now()}.${v.ext}`, v.audio, v.mime);
+  await tx`update public.contacts set reply_audio_path = ${path}, reply_audio_at = now() where id = ${id}`;
+  await tx`insert into public.agent_runs (tenant_id, job_id, agent, employee_id, model, input_tokens, output_tokens, cost_usd, cost_idr, duration_ms, ok, error)
+           values (app.current_tenant(), ${job.id}, 'lead_voice', ${employeeIdForRun("lead_voice")}, ${v.model},
+                   ${v.inputTokens}, ${v.outputTokens}, ${v.usd}, ${usdToIdr(v.usd)}, ${Date.now() - started}, true, null)`;
+  return { model: v.model, chars: v.chars, tokens: v.inputTokens + v.outputTokens };
+};
+
 export const handlers: Record<string, Handler> = {
-  lead_classify,
+  lead_classify, lead_voice,
   wa_kit: kitHandler("wa_kit"), follow_up_kit: kitHandler("follow_up_kit"),
   outreach_kit: kitHandler("outreach_kit"), community_kit: kitHandler("community_kit"),
   kb_embed, book_research, viral_scout, conversation_miner,

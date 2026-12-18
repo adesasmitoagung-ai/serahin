@@ -15,6 +15,8 @@ const CODE_DEFAULT: Record<PlatformSetting, string> = {
   APIMART_VIDEO_MODEL: "veo3.1-lite",
   STUDIO_TTS_VOICE: "id-ID-Chirp3-HD-Aoede",
   STUDIO_GEMINI_TTS_MODEL: "gemini-2.5-flash-preview-tts",
+  QWEN_WORKSPACE_ID: "(kosong: suara Qwen belum aktif) · lihat di konsol Model Studio, menu Workspace",
+  QWEN_TTS_MODEL: "qwen-audio-3.1-tts-flash",
 };
 
 export default async function ModelBawaan() {

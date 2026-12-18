@@ -33,6 +33,8 @@ export const PLATFORM_SETTINGS = [
   "APIMART_VIDEO_MODEL",
   "STUDIO_TTS_VOICE",
   "STUDIO_GEMINI_TTS_MODEL",
+  "QWEN_WORKSPACE_ID",
+  "QWEN_TTS_MODEL",
 ] as const;
 export type PlatformSetting = (typeof PLATFORM_SETTINGS)[number];
 

@@ -6,7 +6,9 @@ import { addContact, updateContact, deleteContact, runKit } from "@/app/t/[slug]
 import { KitPanel, type KitRow } from "@/components/kit-panel";
 import { AutoRefresh } from "@/components/office";
 import { CopyButton } from "@/components/copy-button";
-import { importChat, setStage, addMessages } from "@/app/t/[slug]/leads/actions";
+import { importChat, setStage, addMessages, makeVoice } from "@/app/t/[slug]/leads/actions";
+import { loadPlatformConfig } from "@/lib/secrets";
+import { ttsConfigured } from "@/lib/media/tts";
 
 const STAGES = [
   { id: "cold", label: "Cold", hint: "baru kenal, tanya umum", tone: "border-sky-200 bg-sky-50 text-sky-800" },
@@ -15,6 +17,7 @@ const STAGES = [
   { id: "customer", label: "Customer", hint: "sudah beli", tone: "border-emerald-200 bg-emerald-50 text-emerald-800" },
 ] as const;
 const STUCK_H = 48;
+const dayAgo = () => new Date(Date.now() - 86_400_000).toISOString();
 /** Warm/hot leads with no new message for 48h need a follow-up today. */
 const isStuck = (stage?: string | null, last?: string | null) =>
   (stage === "warm" || stage === "hot") && !!last && Date.now() - Date.parse(last) > STUCK_H * 36e5;
@@ -47,9 +50,9 @@ export async function LeadsView({ ctx, searchParams }: { ctx: WorkspaceCtx; sear
       .eq("tenant_id", tenant.id).eq("segment", tab.id).order("created_at", { ascending: false }).limit(500),
     supabase.from("contacts").select("segment").eq("tenant_id", tenant.id).limit(10000),
     supabase.from("agent_outputs").select("agent, kind, body, created_at").eq("tenant_id", tenant.id).in("agent", ["rani", "fajar"]).order("created_at", { ascending: false }).limit(10),
-    supabase.from("jobs").select("kind, payload").eq("tenant_id", tenant.id).in("kind", ["wa_kit", "follow_up_kit", "lead_classify"]).in("status", ["queued", "running"]),
+    supabase.from("jobs").select("kind, payload").eq("tenant_id", tenant.id).in("kind", ["wa_kit", "follow_up_kit", "lead_classify", "lead_voice"]).in("status", ["queued", "running"]),
     isLead
-      ? supabase.from("contacts").select("id, name, phone, note, stage, score, stage_reason, next_action, reply_draft, stage_by, stage_at, last_message_at, created_at")
+      ? supabase.from("contacts").select("id, name, phone, note, stage, score, stage_reason, next_action, reply_draft, reply_audio_path, stage_by, stage_at, last_message_at, created_at")
         .eq("tenant_id", tenant.id).eq("segment", "lead").order("last_message_at", { ascending: false, nullsFirst: false }).limit(400)
       : Promise.resolve({ data: [] as never[] }),
     isLead
@@ -57,6 +60,17 @@ export async function LeadsView({ ctx, searchParams }: { ctx: WorkspaceCtx; sear
         .eq("tenant_id", tenant.id).order("created_at", { ascending: false }).limit(600)
       : Promise.resolve({ data: [] as never[] }),
   ]);
+  // Pesan suara: URL sementara lewat sesi user (RLS storage = folder tenant sendiri); vendor suara dicek di Pusat Kendali.
+  const audioPaths = (leads.data ?? []).map((l) => l.reply_audio_path).filter((p): p is string => !!p);
+  const [signedAudio, voiceReady, voiceFails] = isLead ? await Promise.all([
+    audioPaths.length ? supabase.storage.from("tenant-files").createSignedUrls(audioPaths, 60 * 60 * 6).then((r) => r.data ?? []) : Promise.resolve([]),
+    loadPlatformConfig().then(() => ttsConfigured()).catch(() => false),
+    supabase.from("jobs").select("payload, last_error").eq("tenant_id", tenant.id).eq("kind", "lead_voice").eq("status", "failed")
+      .gte("created_at", dayAgo()).order("created_at", { ascending: false }).limit(20).then((r) => r.data ?? []),
+  ]) : [[], false, []];
+  const audioUrl = new Map(signedAudio.flatMap((s) => (s.path && s.signedUrl ? [[s.path, s.signedUrl] as const] : [])));
+  const voicing = new Set((busy.data ?? []).filter((j) => j.kind === "lead_voice").map((j) => String((j.payload as { contact_id?: string })?.contact_id)));
+  const voiceError = (id: string) => voiceFails.find((j) => (j.payload as { contact_id?: string })?.contact_id === id)?.last_error as string | undefined;
   const kit = (a: string) => (kits.data ?? []).find((k) => k.agent === a) as KitRow;
   const isBusy = (k: string) => (busy.data ?? []).some((j) => j.kind === k);
   const reading = new Set((busy.data ?? []).filter((j) => j.kind === "lead_classify").map((j) => String((j.payload as { contact_id?: string })?.contact_id)));
@@ -133,6 +147,19 @@ export async function LeadsView({ ctx, searchParams }: { ctx: WorkspaceCtx; sear
                               <div className="mt-2 flex flex-wrap gap-2">
                                 <CopyButton text={l.reply_draft} label="Salin" />
                                 {l.phone && <a className="btn-ghost !px-2.5 !py-1 text-xs" target="_blank" rel="noreferrer" href={`https://wa.me/${l.phone}?text=${encodeURIComponent(l.reply_draft)}`}>Buka di WhatsApp</a>}
+                              </div>
+                              <div className="mt-2 border-t border-[var(--brand-line)] pt-2">
+                                {l.reply_audio_path && audioUrl.get(l.reply_audio_path) && (
+                                  <div className="grid gap-1.5">
+                                    <audio controls preload="none" src={audioUrl.get(l.reply_audio_path)} className="h-8 w-full" />
+                                    <a className="w-fit text-[var(--brand)] underline-offset-2 hover:underline" href={audioUrl.get(l.reply_audio_path)} download>Unduh pesan suara</a>
+                                  </div>)}
+                                {voicing.has(l.id)
+                                  ? <p className="text-[var(--brand)]">Hazna sedang merekam pesan suara…</p>
+                                  : voiceReady
+                                    ? <form action={makeVoice.bind(null, slug, l.id)} className="mt-1.5"><button className="btn-ghost !px-2.5 !py-1 text-xs">{l.reply_audio_path ? "Rekam ulang suara" : "Buat pesan suara"}</button></form>
+                                    : <p className="text-[var(--ink-3)]"><span className="badge">Belum terhubung</span> Pesan suara aktif setelah tim serahin mengisi layanan suara.</p>}
+                                {!voicing.has(l.id) && voiceError(l.id) && <p className="mt-1 text-red-700">Suara gagal dibuat: {voiceError(l.id)}</p>}
                               </div>
                             </div>)}
                           {lastMsgs(l.id).length > 0 && (
