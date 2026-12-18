@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { CalendarCheck, CheckCircle2, ChevronRight, Clapperboard, Lightbulb, type LucideIcon } from "lucide-react";
 import type { WorkspaceCtx } from "@/lib/workspace/context";
 import { featureFor, featureVisible } from "@/lib/workspace/features";
 
@@ -11,6 +10,8 @@ const SHIPPED = ["ready", "scheduled", "published"];
 /**
  * Satu pintu "Buat konten": empat langkah yang sama untuk semua tenant, dengan jumlah milik tenant ini.
  * Langkah yang fiturnya tidak aktif tetap tampil berlabel "Belum aktif" (fitur tidak disembunyikan).
+ * Desktop: langkah bernomor tersambung garis, lengkap dengan karyawan AI penanggung jawabnya.
+ * HP: satu baris ringkas (nomor, nama pendek, jumlah) supaya isi halaman langsung terlihat.
  */
 export async function ContentFlow({ ctx, current }: { ctx: WorkspaceCtx; current: FlowStep }) {
   const { supabase, tenant, base, active, features } = ctx;
@@ -25,43 +26,48 @@ export async function ContentFlow({ ctx, current }: { ctx: WorkspaceCtx; current
     count(items().eq("status", "pending_approval")),
     count(items().in("status", SHIPPED)),
   ]);
-  const steps: { key: FlowStep; n: number; title: string; who: string; seg: string; href: string; icon: LucideIcon; stat: string }[] = [
-    { key: "ide", n: 1, title: "Ide konten", who: "Arif & Sekar", seg: "ide-konten", href: `${base}/ide-konten`, icon: Lightbulb, stat: `${ideas} paket ide` },
-    { key: "studio", n: 2, title: "Racik di Studio", who: "Sekar, Tari & Dimas", seg: "produksi", href: `${base}/produksi/buat`, icon: Clapperboard, stat: `${studio} sedang diproses` },
-    { key: "setuju", n: 3, title: "Persetujuan Anda", who: "Anda", seg: "approval", href: `${base}/approval`, icon: CheckCircle2, stat: `${pending} menunggu` },
-    { key: "tayang", n: 4, title: "Jadwal & Instagram", who: "Nathan", seg: "jadwal", href: `${base}/jadwal`, icon: CalendarCheck, stat: `${shipped} siap / tayang` },
+  const steps: { key: FlowStep; n: number; title: string; short: string; who: string; seg: string; href: string; stat: string; brief: string }[] = [
+    { key: "ide", n: 1, title: "Ide konten", short: "Ide", who: "Arif & Sekar", seg: "ide-konten", href: `${base}/ide-konten`, stat: `${ideas} paket ide`, brief: `${ideas} paket` },
+    { key: "studio", n: 2, title: "Racik di Studio", short: "Studio", who: "Sekar, Tari & Dimas", seg: "produksi", href: `${base}/produksi/buat`, stat: `${studio} sedang diproses`, brief: `${studio} diproses` },
+    { key: "setuju", n: 3, title: "Persetujuan Anda", short: "Setujui", who: "Anda", seg: "approval", href: `${base}/approval`, stat: `${pending} menunggu`, brief: `${pending} antre` },
+    { key: "tayang", n: 4, title: "Jadwal tayang", short: "Tayang", who: "Nathan", seg: "jadwal", href: `${base}/jadwal`, stat: `${shipped} siap atau tayang`, brief: `${shipped} siap` },
   ];
   return (
-    <nav aria-label="Alur buat konten" className="rounded-2xl border border-[var(--brand-line)] bg-white p-3 md:p-4">
-      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2 px-1">
-        <span className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-3)]">Alur buat konten</span>
-        <span className="text-xs text-[var(--ink-3)]">Semua fakta diambil dari dokumen bisnis Anda sendiri</span>
+    <nav aria-label="Alur buat konten" className="rounded-2xl border border-[var(--brand-line)] bg-white px-3 pb-3 pt-2.5 md:px-5 md:pb-4 md:pt-3.5">
+      <div className="flex items-baseline justify-between gap-2 px-1">
+        <span className="text-sm font-semibold text-[var(--ink)]">Alur buat konten</span>
+        <span className="text-[11px] text-[var(--ink-3)] md:text-xs">
+          <span className="md:hidden">Fakta hanya dari dokumen Anda</span>
+          <span className="hidden md:inline">Semua fakta diambil dari dokumen bisnis Anda sendiri</span>
+        </span>
       </div>
-      <ol className="grid grid-cols-2 gap-2 md:grid-cols-4">
+      <ol className="mt-2.5 grid grid-cols-4 md:mt-3">
         {steps.map((s, i) => {
           const on = open(s.seg);
           const now = s.key === current;
+          const dot = now
+            ? "bg-[var(--brand)] text-white"
+            : on ? "border border-[var(--brand-line)] bg-white text-[var(--brand)]" : "border border-dashed border-[var(--ink-3)]/50 bg-white text-[var(--ink-3)]";
           const body = (
             <>
-              <span className={`hidden h-9 w-9 shrink-0 place-items-center rounded-xl md:grid ${now ? "bg-[var(--brand)] text-white" : "bg-[var(--brand-soft)] text-[var(--brand)]"}`}>
-                <s.icon aria-hidden className="h-[18px] w-[18px]" strokeWidth={1.9} />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-xs text-[var(--ink-3)]">Langkah {s.n}<span className="hidden md:inline"> · {s.who}</span></span>
-                <span className="block text-sm font-semibold leading-snug md:truncate text-[var(--ink)]">{s.title}</span>
-                <span className={`block text-xs ${on ? "tabular-nums text-[var(--ink-2)]" : "text-[var(--ink-3)]"}`}>{on ? s.stat : "Belum aktif"}</span>
+              <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-[13px] font-semibold tabular-nums ${dot}`}>{s.n}</span>
+              <span className="mt-1.5 block min-w-0 md:mt-2">
+                <span className={`block truncate text-[13px] font-semibold leading-tight md:text-sm ${now ? "text-[var(--brand-ink)]" : "text-[var(--ink)]"}`}>
+                  <span className="md:hidden">{s.short}</span><span className="hidden md:inline">{s.title}</span>
+                </span>
+                <span className="hidden truncate text-xs text-[var(--ink-3)] md:block">{s.who}</span>
+                <span className={`block truncate text-[11px] md:text-xs ${on ? "tabular-nums text-[var(--ink-2)]" : "text-[var(--ink-3)]"}`}>
+                  {on ? <><span className="md:hidden">{s.brief}</span><span className="hidden md:inline">{s.stat}</span></> : "Belum aktif"}
+                </span>
               </span>
             </>
           );
-          const cls = `relative flex h-full items-center gap-3 rounded-xl border p-2.5 ${now ? "border-[var(--brand)] bg-[var(--brand-soft)]/50" : "border-transparent"}`;
           return (
-            <li key={s.key} className="relative">
+            <li key={s.key} className="relative min-w-0 pr-2">
+              {i < steps.length - 1 && <span aria-hidden className="absolute left-10 right-1 top-4 h-px bg-[var(--brand-line)]" />}
               {on
-                ? <Link href={s.href} aria-current={now ? "step" : undefined} className={`${cls} transition-colors hover:border-[var(--brand-line)] hover:bg-[var(--ground)]`}>{body}</Link>
-                : <div className={`${cls} opacity-60`} title="Fitur ini belum aktif di workspace Anda">{body}</div>}
-              {i < steps.length - 1 && (
-                <ChevronRight aria-hidden className="absolute -right-2.5 top-1/2 hidden h-4 w-4 -translate-y-1/2 text-[var(--ink-3)] md:block" />
-              )}
+                ? <Link href={s.href} aria-current={now ? "step" : undefined} className="relative block rounded-lg px-1 py-0.5 transition-colors hover:bg-[var(--ground)]">{body}</Link>
+                : <div className="relative px-1 py-0.5" title="Fitur ini belum aktif di workspace Anda">{body}</div>}
             </li>
           );
         })}

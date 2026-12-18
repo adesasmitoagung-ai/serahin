@@ -34,3 +34,11 @@ body { @apply bg-[var(--ground)] font-sans text-[var(--ink)] antialiased; }
 .dot-work { animation: blink 1.6s infinite; }
 .feed-in { animation: rise .4s ease; }
 @media (prefers-reduced-motion: reduce) { .dot-work, .feed-in { animation: none } }
+
+/* Lembar "Semua menu" di HP (components/mobile-nav): layar penuh, latar diredupkan, halaman di belakang tidak ikut gulir. */
+.sheet { position: fixed; inset: 0; margin: 0; width: 100%; max-width: none; height: 100dvh; max-height: none; padding: 0; border: 0; background: #fff; color: var(--ink); }
+.sheet::backdrop { background: rgb(42 21 32 / .35); }
+.sheet[open] { animation: sheet-in .18s ease-out; }
+html:has(.sheet[open]) { overflow: hidden; }
+@keyframes sheet-in { from { opacity: .6; transform: translateY(12px) } }
+@media (prefers-reduced-motion: reduce) { .sheet[open] { animation: none } }

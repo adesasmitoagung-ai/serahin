@@ -37,6 +37,8 @@ export type Feature = {
   /** Segmen URL di bawah base workspace; "" = halaman depan. */
   path: string;
   label: string;
+  /** Label pendek untuk bar bawah di HP (hanya grup "Hari ini"). */
+  short?: string;
   /** Penjelasan singkat untuk Pusat Kendali. */
   hint: string;
   group: FeatureGroup;
@@ -57,20 +59,19 @@ export type Feature = {
 };
 
 /**
- * Urutan menu: Hari ini → divisi Konten & Produksi (urut alur: ide → studio → aset → jadwal) → Penjualan →
- * Growth → Bisnis. Semua halaman yang sudah dibangun tampil di menu (aturan owner: fitur jadi tidak disembunyikan).
- * Path tidak berubah supaya tautan lama tetap jalan.
+ * Urutan menu: Hari ini → divisi Konten & Produksi (urut alur kerja: riset → ide → hasil produksi → pustaka aset dan
+ * karakter → jadwal) → Penjualan → Growth → Bisnis. Semua halaman yang sudah dibangun tampil di menu (aturan owner:
+ * fitur jadi tidak disembunyikan). Path tidak berubah supaya tautan lama tetap jalan.
  */
 export const FEATURES: Feature[] = [
-  { key: "beranda", path: "", label: "Beranda", hint: "Ringkasan hari ini dan hal yang perlu dilakukan", group: "hari_ini", owners: [], stage: "aktif", locked: true },
-  { key: "approval", path: "approval", label: "Persetujuan", hint: "Setujui atau tolak konten sebelum tayang", group: "hari_ini", owners: ["sekar", "tari"], stage: "aktif", badge: "persetujuan" },
-  { key: "pertanyaan", path: "pertanyaan", label: "Jawab pertanyaan tim", hint: "Pertanyaan tim AI yang butuh jawaban pemilik", group: "hari_ini", owners: [], stage: "aktif", badge: "pertanyaan" },
+  { key: "beranda", path: "", label: "Beranda", short: "Beranda", hint: "Ringkasan hari ini dan hal yang perlu dilakukan", group: "hari_ini", owners: [], stage: "aktif", locked: true },
+  { key: "approval", path: "approval", label: "Persetujuan", short: "Persetujuan", hint: "Setujui atau tolak konten sebelum tayang", group: "hari_ini", owners: ["sekar", "tari"], stage: "aktif", badge: "persetujuan" },
+  { key: "pertanyaan", path: "pertanyaan", label: "Jawab pertanyaan tim", short: "Pertanyaan", hint: "Pertanyaan tim AI yang butuh jawaban pemilik", group: "hari_ini", owners: [], stage: "aktif", badge: "pertanyaan" },
+  { key: "riset", path: "riset", label: "Riset & ide", hint: "Topik dari dokumen, tren, dan percakapan", group: "konten", owners: ["laras", "bima"], stage: "aktif" },
   { key: "ide_konten", path: "ide-konten", label: "Ide konten AI", hint: "Paket konten video: strategi, konsep, hook, naskah, storyboard, prompt visual, dan caption", group: "konten", owners: ["arif", "sekar"], stage: "beta" },
   { key: "produksi", path: "produksi", label: "Hasil produksi", hint: "Studio video: racik, putuskan, dan unduh hasil produksi", group: "konten", owners: ["sekar", "dimas"], stage: "aktif" },
   { key: "aset", path: "produksi/aset", label: "Perpustakaan aset", hint: "Foto, sampul, dan logo milik Anda untuk video dari foto", group: "konten", owners: ["dimas"], stage: "aktif" },
   { key: "karakter", path: "produksi/karakter", label: "Karakter & Model AI", hint: "Narator tetap untuk video: wajah AI, gaya bicara, dan suara", group: "konten", owners: ["dimas"], stage: "aktif" },
-  { key: "riset", path: "riset", label: "Riset & ide", hint: "Topik dari dokumen, tren, dan percakapan", group: "konten", owners: ["laras", "bima"], stage: "aktif" },
-  { key: "instagram", path: "instagram", label: "Instagram", hint: "Status akun, riset reels yang naik, posting otomatis, dan kemampuan Instagram yang menyusul", group: "konten", owners: ["bima", "nathan"], stage: "aktif" },
   { key: "rencana", path: "rencana", label: "Kalender & jadwal tayang", hint: "Kalender konten, jadwal tayang, dan posting ke Instagram", group: "konten", also: ["jadwal"], owners: ["arif", "nathan"], stage: "aktif" },
   { key: "leads", path: "leads", label: "Leads & closing", hint: "Calon pembeli dari DM dan WhatsApp sampai closing", group: "closing", also: ["pembaca"], owners: ["nadia", "hazna", "aiza"], stage: "aktif", badge: "lead_panas" },
   { key: "launch", path: "launch", label: "Launch & pre-order", hint: "Rencana launch, penawaran, dan acara (butuh tanggal launch)", group: "closing", owners: [], stage: "aktif", needs: "launch_date" },

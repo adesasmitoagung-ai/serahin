@@ -125,11 +125,11 @@ export async function TenantFeatures({ supabase, tenantId }: { supabase: Supa; t
               </ul>
             </div>
           ))}
-          <div className="order-2 border-y border-[var(--brand-line)] py-3">
+          <div className="order-4 border-y border-[var(--brand-line)] py-3">
             <TeamSidebar groups={teamRoster(active, undefined, vocab)} />
-            <p className="mt-2 px-3 text-[11px] text-[var(--ink-3)]">Di dashboard klien, tiap karyawan juga menampilkan status Bekerja / Menunggu Anda / Siaga dari data tenant itu sendiri.</p>
+            <p className="mt-2 px-3 text-[11px] text-[var(--ink-3)]">Di dashboard klien, tim ini terlipat di bawah menu, dan tiap karyawan menampilkan status Bekerja / Menunggu Anda / Siaga dari data tenant itu sendiri.</p>
           </div>
-          <div className="order-4">
+          <div className="order-5">
             <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-3)]">Cara buat video</div>
             <ul className="mt-1 space-y-0.5">
               {modes.map(({ m, s }) => (
