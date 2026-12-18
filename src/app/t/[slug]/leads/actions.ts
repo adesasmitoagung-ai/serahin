@@ -104,3 +104,15 @@ export async function addMessages(slug: string, id: string, fd: FormData) {
   await kick();
   revalidateWorkspace(slug, "leads");
 }
+
+/** Hazna mengubah draf balasan jadi pesan suara (job lead_voice, dijalankan worker). */
+export async function makeVoice(slug: string, id: string) {
+  const { supabase, tenant } = await requireTenant(slug);
+  const { data: c } = await supabase.from("contacts").select("reply_draft").eq("id", id).eq("tenant_id", tenant.id).eq("segment", "lead").maybeSingle();
+  if (!c?.reply_draft) return;
+  const { count } = await supabase.from("jobs").select("id", { count: "exact", head: true })
+    .eq("tenant_id", tenant.id).eq("kind", "lead_voice").in("status", ["queued", "running"]).contains("payload", { contact_id: id });
+  if (!count) await supabase.from("jobs").insert({ tenant_id: tenant.id, kind: "lead_voice", payload: { contact_id: id } });
+  await kick();
+  revalidateWorkspace(slug, "leads");
+}

@@ -108,10 +108,10 @@ export default async function Integrasi() {
       <Section title="Status dan biaya per integrasi" aside="Bulan ini, biaya modal ke provider">
         <ProviderTable keys={rows} costs={(costs ?? []) as CostRow[]} />
       </Section>
-      <Section title="Uji suara narator Studio" aside="Google Text-to-Speech atau Gemini · Bahasa Indonesia">
+      <Section title="Uji suara narator Studio" aside="Google Text-to-Speech, Qwen, atau Gemini · Bahasa Indonesia">
         <div className="card space-y-2">
           <p className="text-sm text-[var(--ink-3)]">
-            Dengarkan contoh tiap suara. Dipakai key Google Text-to-Speech bila ada; bila belum, key Gemini (AI Studio, kuota gratis terbatas, untuk uji coba). Suara default untuk semua tenant diatur di Model &amp; tarif, nama <span className="font-mono">STUDIO_TTS_VOICE</span>.
+            Dengarkan contoh tiap suara. Urutan vendor: key Google Text-to-Speech bila ada; bila belum, Qwen (key Qwen + Workspace ID Qwen di Model bawaan; suara wanita dan pria dipetakan ke suara Qwen); lalu Gemini (AI Studio, kuota gratis terbatas). Bila kuota gratis Qwen habis, suara otomatis pindah ke Gemini. Suara yang sama dipakai untuk pesan suara balasan lead. Suara default untuk semua tenant diatur di Model &amp; tarif, nama <span className="font-mono">STUDIO_TTS_VOICE</span>.
           </p>
           <VoiceTest voices={VOICES} current={defaultVoice()} />
         </div>

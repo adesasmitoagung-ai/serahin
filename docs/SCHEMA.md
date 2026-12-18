@@ -58,7 +58,7 @@ Fungsi pembantu: `app.is_member`, `app.has_role`, `app.current_tenant`, `app.is_
 ### Audiens dan penjualan
 | Tabel | Isi | Migrasi |
 | --- | --- | --- |
-| `contacts` | Pembaca, peserta acara, lead. Kolom lead: `stage` (cold/warm/hot/customer), `score`, `next_action`, `reply_draft`, `stage_by` | 008, 010 |
+| `contacts` | Pembaca, peserta acara, lead. Kolom lead: `stage` (cold/warm/hot/customer), `score`, `next_action`, `reply_draft`, `reply_audio_path` (pesan suara, wajib di folder `<tenant>/leads/`), `stage_by` | 008, 010, 040 |
 | `lead_messages` | Riwayat chat per lead (ditempel atau impor) | 010 |
 
 ### Antrian dan biaya

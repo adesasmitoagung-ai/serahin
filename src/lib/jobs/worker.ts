@@ -1,4 +1,5 @@
 import "server-only";
+import { QwenQuotaError } from "@/lib/media/tts-qwen";
 import { agentSql, withTenant } from "@/lib/db/agent";
 import { handlers } from "./handlers";
 import { assertJobAllowed, CostCapError, NotHiredError } from "@/lib/workforce/hires";
@@ -45,7 +46,8 @@ export async function runWorker(limit = 4, maxMs = 50_000, opts: { heavy?: boole
       } catch (e) {
         const msg = (e as Error).message.slice(0, 1000);
         // Not hired or over the monthly cost cap is a business state, not a glitch: fail now instead of retrying.
-        const final = e instanceof NotHiredError || e instanceof CostCapError;
+        // Kuota gratis Qwen habis juga keadaan akun, bukan gangguan sesaat: jangan dicoba ulang.
+        const final = e instanceof NotHiredError || e instanceof CostCapError || e instanceof QwenQuotaError;
         await withTenant(job.tenant_id, (tx) => tx`
           update public.jobs set
             status = case when ${final} or attempts >= max_attempts then 'failed' else 'queued' end,

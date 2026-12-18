@@ -61,7 +61,7 @@ export const EMPLOYEES: Employee[] = [
     agents: ["conversation_miner"], jobs: ["conversation_miner"], receivesFrom: [], handsTo: ["hazna", "aiza", "arif"], integrations: ["WhatsApp Cloud API (rencana)", "Instagram DM (rencana)"] },
   { id: "hazna", name: "Hazna", role: "Admin WhatsApp & Closing", team: "closing", color: "#2b8a3e", status: "live", legacyId: "rani",
     job: "Membaca chat calon pembeli, menandai seberapa siap mereka membeli, dan menyiapkan balasan sampai closing.",
-    agents: ["closer", "lead_scorer"], jobs: ["wa_kit", "lead_classify"], receivesFrom: ["nadia"], handsTo: ["aiza"], integrations: ["WhatsApp Cloud API (rencana)", "Instagram DM (rencana)"] },
+    agents: ["closer", "lead_scorer"], jobs: ["wa_kit", "lead_classify", "lead_voice"], receivesFrom: ["nadia"], handsTo: ["aiza"], integrations: ["WhatsApp Cloud API (rencana)", "Instagram DM (rencana)", "Qwen TTS (Alibaba Cloud)"] },
   { id: "aiza", name: "Aiza", role: "Follow-up Pembeli", team: "closing", color: "#e67700", status: "live", legacyId: "fajar",
     job: "Mengejar calon pembeli yang diam, menyapa kontak lama, dan meminta ulasan setelah pembelian, tanpa spam.",
     agents: ["follow_up"], jobs: ["follow_up_kit"], receivesFrom: ["hazna", "nadia"], handsTo: [], integrations: ["WhatsApp Cloud API (template, rencana)"] },
@@ -179,6 +179,7 @@ export const CAPABILITIES: Record<string, Capability[]> = {
   hazna: [
     { id: "tahap_lead", label: "Tandai calon pembeli yang siap beli", desc: "Membaca chat calon pembeli lalu memberi tahap, skor, dan alasannya.", status: "live", route: "leads", job: "lead_classify", needs: ["contacts"] },
     { id: "draf_balasan", label: "Draf balasan & langkah berikutnya", desc: "Usulan balasan dan tindakan berikutnya untuk setiap calon pembeli.", status: "live", route: "leads", job: "lead_classify", needs: ["contacts"] },
+    { id: "suara_balasan", label: "Pesan suara balasan", desc: "Draf balasan diubah jadi pesan suara siap kirim ke WhatsApp, bahasa Indonesia atau Inggris.", status: "live", route: "leads", job: "lead_voice", needs: ["contacts"] },
     { id: "kit_wa", label: "Kit balasan WhatsApp & DM", desc: "FAQ, jawaban keberatan, kalimat closing, dan broadcast siap pakai.", status: "live", route: "leads", job: "wa_kit" },
     { id: "balas_otomatis", label: "Balas otomatis 24 jam", desc: "Membalas chat langsung lewat WhatsApp Business API.", status: "soon" },
   ],
@@ -271,6 +272,7 @@ export function employeeIdForRun(agent: string): string | null {
   if (agent === "image_render" || agent === "video_render" || agent === "voice_render") return employeeForJob("render_visuals")?.id ?? null;
   if (agent.startsWith("research:")) return employeeForJob("research_harvest")?.id ?? null;
   if (agent === "ig_publish") return employeeForJob("ig_publish")?.id ?? null;
+  if (agent === "lead_voice") return employeeForJob("lead_voice")?.id ?? null;
   return employeeForAgent(agent)?.id ?? null;
 }
 export const teamOf = (id: TeamId) => TEAMS.find((t) => t.id === id)!;

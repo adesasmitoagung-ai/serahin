@@ -83,7 +83,7 @@ export async function renderScenes(tx: Tx, job: Job) {
                      ${tx.json({ revision: item.revision, seconds: audio.seconds, voice, chars: audio.chars })})`;
     await tx`insert into public.agent_runs (tenant_id, job_id, agent, employee_id, model, input_tokens, output_tokens, cost_usd, cost_idr, duration_ms, ok, error)
              values (app.current_tenant(), ${job.id}, 'voice_render', ${employeeIdForRun("voice_render")}, ${audio.model},
-                     ${audio.chars}, 0, ${audio.usd}, ${usdToIdr(audio.usd)}, 0, true, null)`;
+                     ${audio.inputTokens}, ${audio.outputTokens}, ${audio.usd}, ${usdToIdr(audio.usd)}, 0, true, null)`;
     if (fromLibrary) {
       await tx`insert into public.assets (tenant_id, content_item_id, kind, provider, status, position, scene_index, storage_path, meta)
                values (app.current_tenant(), ${id}, 'image', 'library', 'ready', ${i}, ${i}, ${photoPaths[i % photoPaths.length]},
