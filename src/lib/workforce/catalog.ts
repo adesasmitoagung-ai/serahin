@@ -196,7 +196,7 @@ export const CAPABILITIES: Record<string, Capability[]> = {
     { id: "bedah_format", label: "Bedah format viral", desc: "Mencatat hook, struktur, dan durasi yang berhasil, lalu mengusulkan versi Anda sendiri.", status: "live", route: "riset", job: "viral_scout" },
   ],
   arif: [
-    { id: "rencana_harian", label: "Rencana konten harian", desc: "Ide per slot dan platform yang dibagi ke pilar konten dan tahap funnel.", status: "live", route: "rencana", job: "plan_day", needs: ["signals"] },
+    { id: "rencana_harian", label: "Rencana konten harian", desc: "Ide per slot dan platform yang dibagi ke pilar konten dan tahap funnel.", status: "live", route: "kanal", job: "plan_day", needs: ["signals"] },
     { id: "angle_video", label: "3 pilihan sudut cerita video", desc: "Di Studio, Arif mengusulkan 3 sudut cerita berdasarkan dokumen bisnis Anda (info produk atau naskah buku); Anda pilih satu.", status: "live", route: "produksi/buat", job: "studio_angles", needs: ["kb"] },
     { id: "paket_ide", label: "Paket ide konten, langsung ke Studio", desc: "Strategi, 3 konsep, hook, naskah, dan caption dari dokumen Anda; satu klik \"Kirim ke Studio\" mengisi arahan video.", status: "live", route: "ide-konten", job: "content_package", needs: ["kb"] },
     { id: "arahan", label: "Menerima arahan langsung", desc: "Beri fokus mingguan, Arif menyesuaikan rencana.", status: "live", route: "" },
@@ -218,9 +218,11 @@ export const CAPABILITIES: Record<string, Capability[]> = {
     { id: "gambar_carousel", label: "Gambar & carousel", desc: "Desain gambar dan slide untuk setiap konten.", status: "live", route: "produksi", job: "render_visuals" },
   ],
   nathan: [
-    { id: "siap_tayang", label: "Caption, jam tayang & kode atribusi", desc: "Setiap konten siap tayang lengkap dengan jam terbaik dan kode pelacak penjualan.", status: "live", route: "jadwal", job: "build_publications" },
-    { id: "export_csv", label: "Unduh jadwal untuk aplikasi penjadwal", desc: "Unduh jadwal tayang dalam format CSV.", status: "live", route: "jadwal" },
-    { id: "tayang_otomatis", label: "Tayang otomatis ke Instagram", desc: "Konten yang sudah disetujui diposting langsung ke akun Instagram Anda sesuai jadwal (TikTok & YouTube menyusul).", status: "beta", route: "jadwal", job: "ig_publish", needs: ["channels"] },
+    { id: "siap_tayang", label: "Caption, jam tayang & kode atribusi", desc: "Setiap konten siap tayang lengkap dengan jam terbaik dan kode pelacak penjualan, di Antrean tayang.", status: "live", route: "kanal/antrean", job: "build_publications" },
+    { id: "export_csv", label: "Unduh jadwal untuk aplikasi penjadwal", desc: "Unduh antrean tayang dalam format CSV untuk platform yang belum tersambung otomatis.", status: "live", route: "kanal/antrean" },
+    { id: "kalender_kanal", label: "Kalender semua platform", desc: "Rencana dan posting Instagram, Facebook, TikTok, YouTube dalam satu kalender mingguan.", status: "live", route: "kanal" },
+    { id: "akun_kanal", label: "Akun terhubung & kinerja per platform", desc: "Status sambungan tiap sosmed, kemampuan Instagram, dan jumlah tayang atau gagal per platform.", status: "live", route: "kanal/akun" },
+    { id: "tayang_otomatis", label: "Tayang otomatis ke Instagram", desc: "Konten yang sudah disetujui diposting langsung ke akun Instagram Anda sesuai jadwal (TikTok & YouTube menyusul).", status: "beta", route: "kanal/antrean", job: "ig_publish", needs: ["channels"] },
   ],
   citra: [
     { id: "pitch_media", label: "Pitch media, podcast & creator", desc: "Pitch personal dan press kit dari pengetahuan bisnis Anda.", status: "live", route: "penulis", job: "outreach_kit" },

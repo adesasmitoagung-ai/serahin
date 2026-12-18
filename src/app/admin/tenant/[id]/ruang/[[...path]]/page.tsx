@@ -5,7 +5,10 @@ import { KantorView } from "@/features/workspace/kantor";
 import { PersetujuanView } from "@/features/workspace/persetujuan";
 import { AturanView } from "@/features/workspace/aturan";
 import { IdeKontenView } from "@/features/workspace/ide-konten";
-import { JadwalView } from "@/features/workspace/jadwal";
+import { AntreanView } from "@/features/workspace/kanal-antrean";
+import { AkunView } from "@/features/workspace/kanal-akun";
+import { KalenderView } from "@/features/workspace/kanal-kalender";
+import { KinerjaView } from "@/features/workspace/kanal-kinerja";
 import { KnowledgeBaseView } from "@/features/workspace/knowledge-base";
 import { LaunchView } from "@/features/workspace/launch";
 import { AcaraView } from "@/features/workspace/acara";
@@ -17,7 +20,6 @@ import { StudioView } from "@/features/workspace/studio";
 import { AsetView } from "@/features/workspace/aset";
 import { BuatVideoView } from "@/features/workspace/buat-video";
 import { KarakterView } from "@/features/workspace/karakter";
-import { RencanaView } from "@/features/workspace/rencana";
 import { RisetView } from "@/features/workspace/riset";
 import { TimView } from "@/features/workspace/tim";
 import { TimProfilView } from "@/features/workspace/tim-profil";
@@ -46,7 +48,10 @@ const ROUTES: Record<string, Route> = {
       }} />
     ),
   },
-  jadwal: { segment: "jadwal", render: (ctx, sp) => <JadwalView ctx={ctx} searchParams={{ ig: clip(sp.ig), igok: clip(sp.igok) }} /> },
+  kanal: { segment: "kanal", render: (ctx, sp) => <KalenderView ctx={ctx} searchParams={{ d: one(sp.d), w: one(sp.w) }} /> },
+  "kanal/antrean": { segment: "kanal/antrean", render: (ctx, sp) => <AntreanView ctx={ctx} searchParams={{ s: one(sp.s), p: one(sp.p) }} /> },
+  "kanal/akun": { segment: "kanal/akun", render: (ctx, sp) => <AkunView ctx={ctx} searchParams={{ ig: clip(sp.ig), igok: clip(sp.igok) }} /> },
+  "kanal/kinerja": { segment: "kanal/kinerja", render: (ctx) => <KinerjaView ctx={ctx} /> },
   kb: { segment: "kb", render: (ctx, sp) => <KnowledgeBaseView ctx={ctx} searchParams={{ e: one(sp.e) }} /> },
   launch: { segment: "launch", render: (ctx) => <LaunchView ctx={ctx} /> },
   "launch/acara": { segment: "launch", render: (ctx, sp) => <AcaraView ctx={ctx} searchParams={{ q: one(sp.q) }} /> },
@@ -58,7 +63,6 @@ const ROUTES: Record<string, Route> = {
   "produksi/aset": { segment: "produksi/aset", render: (ctx) => <AsetView ctx={ctx} /> },
   "produksi/buat": { segment: "produksi", render: (ctx, sp) => <BuatVideoView ctx={ctx} initialMode={one(sp.mode)} /> },
   "produksi/karakter": { segment: "produksi/karakter", render: (ctx) => <KarakterView ctx={ctx} /> },
-  rencana: { segment: "rencana", render: (ctx, sp) => <RencanaView ctx={ctx} searchParams={{ d: one(sp.d) }} /> },
   riset: { segment: "riset", render: (ctx) => <RisetView ctx={ctx} /> },
   tim: { segment: "tim", render: (ctx) => <TimView ctx={ctx} /> },
 };

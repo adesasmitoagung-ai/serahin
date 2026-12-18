@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  BookOpen, CalendarDays, CircleCheckBig, Clapperboard, Handshake, House, Images, Lightbulb, Megaphone, Plus, Sparkles,
+  BookOpen, CalendarDays, ChartColumn, Link2, ListOrdered, CircleCheckBig, Clapperboard, Handshake, House, Images, Lightbulb, Megaphone, Plus, Sparkles,
   MessageCircleQuestion, Rocket, Settings, ShieldCheck, UserRound, Users, type LucideIcon,
 } from "lucide-react";
 import { GROUP_LABEL, type FeatureGroup } from "@/lib/workspace/features";
@@ -12,6 +12,7 @@ export const ICONS: Record<string, LucideIcon> = {
   beranda: House, approval: CircleCheckBig, pertanyaan: MessageCircleQuestion, produksi: Clapperboard, aset: Images,
   karakter: UserRound, rencana: CalendarDays, riset: Lightbulb, leads: Handshake, launch: Rocket, penulis: Megaphone,
   kb: BookOpen, aturan: ShieldCheck, tim: Users, pengaturan: Settings, ide_konten: Sparkles, buat: Plus,
+  kanal_antrean: ListOrdered, kanal_akun: Link2, kanal_kinerja: ChartColumn,
 };
 
 /** `accent` = baris aksi "Buat konten" di grup Konten & Produksi. */

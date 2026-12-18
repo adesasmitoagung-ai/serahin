@@ -60,7 +60,7 @@ export async function submitConversation(slug: string, formData: FormData) {
 }
 export async function planDay(slug: string, formData: FormData) {
   await enqueue(slug, "plan_day", { date: String(formData.get("date")) });
-  revalidateWorkspace(slug, "rencana");
+  revalidateWorkspace(slug, "kanal", "layout");
 }
 
 export async function decide(slug: string, ids: string[], decision: "approved" | "rejected", note?: string) {
@@ -150,7 +150,7 @@ export async function markScheduled(slug: string, ids: string[]) {
   // Posting otomatis ke Instagram hanya diantrikan oleh owner/admin/approver dan hanya bila akun terhubung lewat API.
   // Worker tetap memeriksa ulang persetujuan konten sebelum mengirim apa pun ke Instagram.
   if (["owner", "admin", "approver"].includes(role)) await queueInstagram(supabase, tenant.id, ids);
-  revalidateWorkspace(slug, "jadwal");
+  revalidateWorkspace(slug, "kanal", "layout");
 }
 
 type Db = Awaited<ReturnType<typeof requireTenant>>["supabase"];
@@ -181,7 +181,7 @@ export async function retryInstagram(slug: string, id: string) {
   await supabase.from("publications").update({ status: "scheduled" }).eq("tenant_id", tenant.id).eq("id", id)
     .eq("platform", "instagram").eq("status", "failed");
   await queueInstagram(supabase, tenant.id, [id]);
-  revalidateWorkspace(slug, "jadwal");
+  revalidateWorkspace(slug, "kanal", "layout");
 }
 
 /** Putuskan akun Instagram: token dihapus dari Vault, posting yang menunggu kembali ke alur manual. */
@@ -190,7 +190,7 @@ export async function disconnectInstagram(slug: string, channelId: string) {
   if (!["owner", "admin"].includes(role)) throw new Error("Hanya owner atau admin.");
   const { error } = await supabase.rpc("disconnect_channel", { p_channel: channelId });
   if (error) throw new Error(error.message);
-  revalidateWorkspace(slug, "jadwal");
+  revalidateWorkspace(slug, "kanal", "layout");
 }
 export async function markPublished(slug: string, id: string, formData: FormData) {
   const { supabase, tenant } = await requireTenant(slug);
@@ -198,7 +198,7 @@ export async function markPublished(slug: string, id: string, formData: FormData
   const { data: pub } = await supabase.from("publications").update({ status: "published", external_post_id: ext })
     .eq("id", id).eq("tenant_id", tenant.id).select("content_item_id").single();
   if (pub) await supabase.from("content_items").update({ status: "published" }).eq("id", pub.content_item_id);
-  revalidateWorkspace(slug, "jadwal");
+  revalidateWorkspace(slug, "kanal", "layout");
 }
 
 export async function saveConfig(slug: string, formData: FormData) {

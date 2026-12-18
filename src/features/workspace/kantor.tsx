@@ -184,7 +184,7 @@ export async function KantorView({ ctx }: { ctx: WorkspaceCtx }) {
   const flow = [
     { t: "Anda isi bahan", who: "Anda", d: "Dokumen bisnis, info produk, dan jawaban pertanyaan tim.", href: open("kb") ? `${base}/kb` : null,
       done: facts.kbDocs > 0, now: facts.kbDocs === 0, state: facts.kbDocs ? `${facts.kbDocs} dokumen dipelajari` : "Belum ada dokumen. Mulai di sini." },
-    { t: "Riset & menulis", who: "Tim AI", d: "Mencari topik, menyusun rencana, menulis naskah, lalu dicek.", href: open("rencana") ? `${base}/rencana` : null,
+    { t: "Riset & menulis", who: "Tim AI", d: "Mencari topik, menyusun rencana, menulis naskah, lalu dicek.", href: open("kanal") ? `${base}/kanal` : null,
       done: inWork + pendingCount + inProd + shipped > 0, now: false, state: inWork ? `${inWork} konten sedang disiapkan` : "Menunggu bahan atau rencana berikutnya" },
     { t: "Anda menyetujui", who: "Anda", d: "Tidak ada yang tayang atau diproduksi tanpa persetujuan Anda.", href: open("approval") ? `${base}/approval` : null,
       done: pendingCount === 0 && inProd + shipped > 0, now: pendingCount > 0, state: pendingCount ? `${pendingCount} menunggu keputusan Anda` : "Tidak ada yang menunggu" },

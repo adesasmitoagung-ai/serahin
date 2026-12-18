@@ -1,11 +1,9 @@
-import { ContentFlow } from "@/components/content-flow";
-import { loadFeature } from "@/lib/workspace/context";
-import { JadwalView } from "@/features/workspace/jadwal";
+import { redirect } from "next/navigation";
 
+/** Alamat lama: Jadwal tayang kini Kanal & Publikasi → Antrean tayang (sambungan Instagram di Akun terhubung). */
 export default async function Page({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ ig?: string; igok?: string }> }) {
-  const ctx = await loadFeature((await params).slug, "jadwal");
+  const { slug } = await params;
   const sp = await searchParams;
-  // Pesan dari login Instagram: teks pendek saja, bukan HTML.
-  const clip = (v?: string) => (typeof v === "string" ? v.slice(0, 200) : undefined);
-  return <><ContentFlow ctx={ctx} current="tayang" /><JadwalView ctx={ctx} searchParams={{ ig: clip(sp.ig), igok: clip(sp.igok) }} /></>;
+  const msg = Object.entries({ ig: sp.ig, igok: sp.igok }).filter(([, v]) => typeof v === "string") as [string, string][];
+  redirect(msg.length ? `/t/${slug}/kanal/akun?${new URLSearchParams(msg.map(([k, v]) => [k, v.slice(0, 200)]))}` : `/t/${slug}/kanal/antrean`);
 }
