@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
-import { fetchTextVideoContent, SNAPGEN_DEFAULT_MODEL } from "@/lib/video/snapgen";
+import { fetchTextVideoContent } from "@/lib/video/snapgen";
 
 export const dynamic = "force-dynamic";
 
@@ -18,8 +18,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   if (!asset || asset.provider !== "snapgen" || asset.status !== "ready" || !asset.provider_job_id) {
     return NextResponse.json({ error: "not found" }, { status: 404 });
   }
-  const model = String((asset.meta as { model?: string } | null)?.model ?? SNAPGEN_DEFAULT_MODEL);
-  const upstream = await fetchTextVideoContent(asset.provider_job_id, model);
+  const upstream = await fetchTextVideoContent(asset.provider_job_id).catch(() => null);
+  if (!upstream) return NextResponse.json({ error: "provider" }, { status: 502 });
   if (!upstream.ok || !upstream.body) return NextResponse.json({ error: `provider ${upstream.status}` }, { status: 502 });
   return new NextResponse(upstream.body, {
     headers: {

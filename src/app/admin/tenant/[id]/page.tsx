@@ -110,7 +110,7 @@ export default async function TenantDetail({ params }: { params: Promise<{ id: s
               <label className="label">Mesin
                 <select name="provider" defaultValue={video.provider === "snapgen" ? "snapgen" : "apimart"} className="input">
                   <option value="apimart">APIMart Veo 3.1 Lite (bawaan, sekitar Rp5 ribu per klip 8 detik)</option>
-                  <option value="snapgen">SnapGen Seedance 2.0 (sekitar Rp12 ribu di 480p, Rp25 ribu di 720p per 8 detik)</option>
+                  <option value="snapgen">SnapGen Seedance 2.0 Mini (136 kredit di 480p, 192 kredit di 720p per 8 detik; $10 = 1.000 kredit)</option>
                 </select>
               </label>
               <label className="label">Resolusi
@@ -121,10 +121,10 @@ export default async function TenantDetail({ params }: { params: Promise<{ id: s
                 </select>
               </label>
               <label className="label">Model (opsional)
-                <input name="model" defaultValue={video.model ?? ""} className="input font-mono" placeholder="kosong = model bawaan mesin" />
+                <input name="model" defaultValue={video.model ?? ""} className="input font-mono" placeholder="kosong = bawaan · SnapGen: seedance-2.0-mini, seedance-2.0, seedance-2.5-flash" />
               </label>
             </div>
-            <p className="text-xs text-[var(--ink-3)]">SnapGen butuh kunci SnapGen di halaman Integrasi &amp; API Key. Harga dari daftar harga provider, Desember 2026.</p>
+            <p className="text-xs text-[var(--ink-3)]">SnapGen (snapgen.ai) butuh kunci SnapGen di halaman Integrasi &amp; API Key dan akun berpaket berbayar. Model selain seedance-… diabaikan untuk SnapGen. Harga dari daftar kredit snapgen.ai, Desember 2026.</p>
           </ActionForm>
         </Section>
       )}
