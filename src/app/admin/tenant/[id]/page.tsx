@@ -110,7 +110,7 @@ export default async function TenantDetail({ params }: { params: Promise<{ id: s
               <label className="label">Mesin
                 <select name="provider" defaultValue={video.provider === "snapgen" ? "snapgen" : "apimart"} className="input">
                   <option value="apimart">APIMart Veo 3.1 Lite (bawaan, sekitar Rp5 ribu per klip 8 detik)</option>
-                  <option value="snapgen">SnapGen Seedance 2.0 Mini (136 kredit di 480p, 192 kredit di 720p per 8 detik; $10 = 1.000 kredit)</option>
+                  <option value="snapgen">SnapGen Grok 1.5 Lite (4 kredit per klip 6 detik 720p, 12 kredit di 1080p; $10 = 1.000 kredit)</option>
                 </select>
               </label>
               <label className="label">Resolusi
@@ -121,10 +121,10 @@ export default async function TenantDetail({ params }: { params: Promise<{ id: s
                 </select>
               </label>
               <label className="label">Model (opsional)
-                <input name="model" defaultValue={video.model ?? ""} className="input font-mono" placeholder="kosong = bawaan · SnapGen: seedance-2.0-mini, seedance-2.0, seedance-2.5-flash" />
+                <input name="model" defaultValue={video.model ?? ""} className="input font-mono" placeholder="kosong = bawaan · SnapGen: grok-1.5-lite (bawaan), seedance-2.0-mini, seedance-2.0" />
               </label>
             </div>
-            <p className="text-xs text-[var(--ink-3)]">SnapGen (snapgen.ai) butuh kunci SnapGen di halaman Integrasi &amp; API Key dan akun berpaket berbayar. Model selain seedance-… diabaikan untuk SnapGen. Harga dari daftar kredit snapgen.ai, Desember 2026.</p>
+            <p className="text-xs text-[var(--ink-3)]">SnapGen (snapgen.ai) butuh kunci SnapGen di halaman Integrasi &amp; API Key dan akun berpaket berbayar. Model selain grok-1.5-lite dan seedance-… diabaikan untuk SnapGen. Grok 1.5 Lite: klip 6, 10, atau 15 detik. Harga dari daftar kredit snapgen.ai, Desember 2026.</p>
           </ActionForm>
         </Section>
       )}

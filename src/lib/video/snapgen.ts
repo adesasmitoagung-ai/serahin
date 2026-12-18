@@ -2,18 +2,24 @@ import "server-only";
 import { getSecret } from "@/lib/secrets";
 
 /**
- * SnapGen (snapgen.ai) video gateway: model Seedance lewat endpoint Seedance V2.
- * Dokumen: https://docs.snapgen.ai/resources/video-generation-seedance-v2 dan /resources/history-apis
+ * SnapGen (snapgen.ai) video gateway. Bawaan: Grok 1.5 Lite (paling hemat); Seedance tetap bisa dipilih per tenant.
+ * Dokumen: https://docs.snapgen.ai/resources/video-generation-grok-lite, /resources/video-generation-seedance-v2,
+ * /resources/history-apis
  * - Base: https://api.snapgen.ai/uapi/v1, auth header `x-api-key`.
- * - Buat: POST /video-gen/seedance-v2 (multipart/form-data) → { uuid, status: 1, estimated_credit }.
- * - Cek: GET /history/{uuid} → status 1 proses, 2 selesai (generated_video[0].video_url), 3 gagal.
+ * - Grok 1.5 Lite: POST /video-gen/grok-1.5-lite (multipart, tanpa `model`), durasi 6/10/15 detik,
+ *   aspect_ratio portrait/landscape/square, maks 1 foto acuan (file_urls). 720p 6 dtk = 4 kredit.
+ * - Seedance: POST /video-gen/seedance-v2 (multipart/form-data) → { uuid, status: 1, estimated_credit }.
+ * - Cek: GET /history/{uuid} → status 1 proses, 2 selesai (generated_video[0].video_url), 3 gagal, -2 ditolak moderasi.
  * - Saldo: GET /account → user_credit.available_credit (gratis, dipakai tes key di Pusat Kendali).
  * Ditagih dalam kredit SnapGen (paket $10 = 1.000 kredit); render gagal tidak ditagih.
  * Mesin opsional: tenant memakainya hanya bila Pusat Kendali mengatur mesin videonya ke SnapGen.
  */
 const BASE = process.env.SNAPGEN_BASE_URL ?? "https://api.snapgen.ai/uapi/v1";
-/** Paling hemat untuk teks → video tanpa foto acuan: 480p/720p, tanpa `mode`. */
-export const SNAPGEN_DEFAULT_MODEL = process.env.SNAPGEN_VIDEO_MODEL ?? "seedance-2.0-mini";
+/** Bawaan: Grok 1.5 Lite, paling hemat (720p 6 dtk = 4 kredit). */
+export const SNAPGEN_GROK_LITE = "grok-1.5-lite";
+export const SNAPGEN_DEFAULT_MODEL = process.env.SNAPGEN_VIDEO_MODEL ?? SNAPGEN_GROK_LITE;
+/** Model yang dilayani adapter ini; model lain (mis. milik APIMart) diganti bawaan. */
+export const isSnapgenModel = (m?: string | null) => !!m && (m === SNAPGEN_GROK_LITE || /^seedance-/.test(m));
 /** USD per kredit SnapGen untuk pencatatan biaya ($10 = 1.000 kredit, harga normal). */
 export const SNAPGEN_USD_PER_CREDIT = Number(process.env.SNAPGEN_USD_PER_CREDIT ?? 0.01);
 
@@ -45,15 +51,32 @@ export type SnapgenVideoInput = {
 
 /** Pesan ramah untuk kode error SnapGen yang sering muncul. */
 function explain(status: number, code: string, message: string) {
-  if (code === "PREMIUM_PLAN_REQUIRED") return "Akun SnapGen belum berlangganan paket berbayar (Seedance butuh paket berbayar).";
+  if (code === "PREMIUM_PLAN_REQUIRED") return "Akun SnapGen belum berlangganan paket berbayar (Grok Lite dan Seedance butuh paket berbayar).";
   if (code === "NOT_ENOUGH_CREDIT" || status === 402) return "Kredit SnapGen tidak cukup. Isi ulang kredit di snapgen.ai.";
   if (status === 401 || code === "API_KEY_NOT_FOUND") return "Key SnapGen ditolak. Periksa key di Pusat Kendali (Integrasi).";
   return `${code || status} ${message}`.trim();
 }
 
+const GROK_ASPECT: Record<string, string> = { "9:16": "portrait", "16:9": "landscape", "1:1": "square", "4:3": "landscape", "3:4": "portrait" };
+/** Grok 1.5 Lite hanya menerima 6, 10, atau 15 detik: ambil yang terdekat. */
+export const grokSeconds = (s?: number) => [6, 10, 15].reduce((best, v) => (Math.abs(v - (s ?? 6)) < Math.abs(best - (s ?? 6)) ? v : best), 6);
+
+/** Endpoint per model. */
+export const snapgenPath = (model: string) => (model === SNAPGEN_GROK_LITE ? "/video-gen/grok-1.5-lite" : "/video-gen/seedance-v2");
+
 /** Isi form permintaan (terpisah supaya bisa dites tanpa memanggil SnapGen). */
 export function snapgenForm(input: SnapgenVideoInput): FormData {
-  const model = input.model ?? SNAPGEN_DEFAULT_MODEL;
+  const model = isSnapgenModel(input.model) ? input.model! : SNAPGEN_DEFAULT_MODEL;
+  if (model === SNAPGEN_GROK_LITE) {
+    const form = new FormData();
+    form.set("prompt", input.prompt.slice(0, 4000));
+    form.set("resolution", input.resolution ?? "720p");
+    form.set("duration", String(grokSeconds(input.seconds)));
+    form.set("aspect_ratio", GROK_ASPECT[input.aspectRatio ?? "9:16"]);
+    const ref = (input.referenceImages ?? []).find((u) => /^https:\/\//.test(u));
+    if (ref) form.append("file_urls", ref);
+    return form;
+  }
   const refs = (input.referenceImages ?? []).filter((u) => /^https:\/\//.test(u)).slice(0, model === "seedance-2.0-mini" ? 2 : 4);
   const form = new FormData();
   form.set("prompt", input.prompt.slice(0, 4000));
@@ -71,7 +94,8 @@ export function snapgenForm(input: SnapgenVideoInput): FormData {
 
 export async function createTextVideo(input: SnapgenVideoInput): Promise<{ videoId: string; model: string; estimatedCredit: number; resolution: string }> {
   const form = snapgenForm(input);
-  const res = await fetch(`${BASE}/video-gen/seedance-v2`, {
+  const model = isSnapgenModel(input.model) ? input.model! : SNAPGEN_DEFAULT_MODEL;
+  const res = await fetch(`${BASE}${snapgenPath(model)}`, {
     method: "POST",
     headers: { "x-api-key": await key() },
     body: form,
@@ -87,7 +111,7 @@ export async function createTextVideo(input: SnapgenVideoInput): Promise<{ video
     throw new Error(`SnapGen ${res.status}: ${explain(res.status, code, msg)}`);
   }
   if (!body.uuid) throw new Error(`SnapGen: tidak ada uuid video (${JSON.stringify(body).slice(0, 200)})`);
-  return { videoId: String(body.uuid), model: String(form.get("model")), estimatedCredit: Number(body.estimated_credit ?? 0), resolution: String(form.get("resolution")) };
+  return { videoId: String(body.uuid), model, estimatedCredit: Number(body.estimated_credit ?? 0), resolution: String(form.get("resolution")) };
 }
 
 export type SnapgenStatus = { status: "pending" | "ready" | "failed"; url?: string; error?: string; progress?: number; usedCredit?: number };
@@ -112,6 +136,7 @@ export function normalizeSnapgen(d: Record<string, unknown>): SnapgenStatus {
   const status = Number(d?.status);
   const video = ((d?.generated_video ?? []) as { video_url?: string | null; status?: number | null; error_message?: string | null }[])[0];
   if (status === 2 && video?.video_url) return { status: "ready", url: video.video_url, usedCredit: Number(d?.used_credit ?? 0) };
+  if (status === -2 || video?.status === -2) return { status: "failed", error: "Ditolak moderasi konten SnapGen. Ubah brief atau foto acuan." };
   if (status === 3 || video?.status === 3) {
     return { status: "failed", error: String(d?.error_message || video?.error_message || d?.error_code || "gagal") };
   }

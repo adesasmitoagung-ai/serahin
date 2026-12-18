@@ -57,7 +57,9 @@ const ROUTE = /^(apimart|sumopod|openrouter|gemini|qwen):[\w.\-/]{2,80}$/;
 export async function savePlatformSetting(name: string, _prev: State, fd: FormData): Promise<State> {
   const { supabase } = await requireAdmin();
   if (!isSetting(name)) return done(false, "Pengaturan tidak dikenal.");
-  const value = String(fd.get("value") ?? "").trim();
+  let value = String(fd.get("value") ?? "").trim();
+  // Workspace ID Qwen: tempelan URL endpoint (https://<ws>.ap-southeast-1.maas.aliyuncs.com/...) dirapikan jadi ID-nya saja.
+  if (name === "QWEN_WORKSPACE_ID") value = value.replace(/^https?:\/\//i, "").split(/[./]/)[0].trim();
   if (value) {
     const routes = name === "AI_FALLBACK_ROUTES" ? value.split(",").map((s) => s.trim()).filter(Boolean) : [value];
     const bad = name.startsWith("AI_") ? routes.find((r) => !ROUTE.test(r)) : !/^[\w.\-/]{2,80}$/.test(value) ? value : undefined;
@@ -67,6 +69,7 @@ export async function savePlatformSetting(name: string, _prev: State, fd: FormDa
   if (error) return done(false, error.message);
   await loadPlatformConfig(true);
   revalidatePath("/admin/model");
+  revalidatePath("/admin/integrasi");
   return done(true, value ? "Tersimpan untuk semua tenant." : "Dikosongkan: kembali ke bawaan.");
 }
 
