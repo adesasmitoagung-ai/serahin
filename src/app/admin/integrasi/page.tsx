@@ -2,7 +2,7 @@ import { requireAdmin } from "@/lib/admin/auth";
 import { ActionForm } from "@/components/action-form";
 import { keySource } from "@/lib/secrets";
 import { ProviderTable, Section, type CostRow, type KeyRow } from "../parts";
-import { clearProviderKey, saveProviderKey, testProviderKeyNow } from "../actions";
+import { clearProviderKey, savePlatformSetting, saveProviderKey, testProviderKeyNow } from "../actions";
 import { loadPlatformConfig } from "@/lib/secrets";
 import { defaultVoice, VOICES } from "@/lib/media/tts";
 import { VoiceTest } from "./voice-test";
@@ -24,7 +24,13 @@ const CHIP_TEXT = { kosong: "belum diisi", env: "dari env", pusat: "tersimpan" }
 export default async function Integrasi() {
   const { supabase } = await requireAdmin();
   await loadPlatformConfig();
-  const [{ data, error }, { data: costs }] = await Promise.all([supabase.rpc("admin_provider_keys"), supabase.rpc("admin_provider_costs")]);
+  const [{ data, error }, { data: costs }, { data: settings }] = await Promise.all([
+    supabase.rpc("admin_provider_keys"),
+    supabase.rpc("admin_provider_costs"),
+    supabase.rpc("admin_platform_settings"),
+  ]);
+  // Workspace ID Qwen diisi di kartu Qwen sendiri, di samping key-nya (juga tetap ada di Model bawaan).
+  const qwenWs = ((settings ?? []) as { name: string; value: string | null }[]).find((s) => s.name === "QWEN_WORKSPACE_ID")?.value ?? null;
   const rows = ((data ?? []) as KeyRow[]).slice().sort((a, b) =>
     need(a) - need(b) || rank(a.name) - rank(b.name));
   const filled = rows.filter((k) => keySource(k.name, k.configured) !== "kosong").length;
@@ -61,7 +67,7 @@ export default async function Integrasi() {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h2 className="h2">{k.label}</h2>
-                  <p className="text-sm text-[var(--ink-3)]">{k.purpose}</p>
+                  <p className="text-sm text-[var(--ink-3)]">{k.name === "QWEN_API_KEY" ? k.purpose.replace(" di Model bawaan", " di bawah") : k.purpose}</p>
                   <p className="mt-1 font-mono text-[11px] text-[var(--ink-3)]">{k.name}</p>
                 </div>
                 <div className="text-right text-xs">
@@ -96,6 +102,22 @@ export default async function Integrasi() {
                   <input name="value" type="password" autoComplete="off" spellCheck={false} required className="input font-mono" placeholder={`tempel API key ${k.label} di sini`} aria-label={`API key ${k.label}`} />
                 </label>
               </ActionForm>
+              {k.name === "QWEN_API_KEY" && (
+                <div className="space-y-2 rounded-xl border border-[var(--brand-line)] p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-semibold">Workspace ID Qwen (untuk suara)</p>
+                    {qwenWs
+                      ? <span className="badge">Terisi: <span className="font-mono">{qwenWs}</span></span>
+                      : <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800">Belum diisi: suara Qwen belum aktif</span>}
+                  </div>
+                  <p className="text-xs text-[var(--ink-3)]">Ada di konsol Alibaba Cloud Model Studio (region Singapura), menu Workspace. Boleh tempel ID-nya saja atau seluruh alamat endpoint; sistem mengambil ID-nya. Bukan rahasia.</p>
+                  <ActionForm action={savePlatformSetting.bind(null, "QWEN_WORKSPACE_ID")} submit={qwenWs ? "Ganti Workspace ID" : "Simpan Workspace ID"} compact className="flex flex-wrap items-end gap-3">
+                    <label className="label min-w-0 flex-1">Workspace ID
+                      <input name="value" defaultValue={qwenWs ?? ""} autoComplete="off" spellCheck={false} className="input font-mono" placeholder="contoh: ws-xxxxxxxxxxxx" aria-label="Workspace ID Qwen" />
+                    </label>
+                  </ActionForm>
+                </div>
+              )}
               <div className="flex flex-wrap gap-2">
                 {src !== "kosong" && <form action={testProviderKeyNow.bind(null, k.name)}><button className="btn-ghost">Tes sekarang</button></form>}
                 {k.configured && <form action={clearProviderKey.bind(null, k.name)}><button className="btn-danger">Hapus dari Pusat Kendali</button></form>}
@@ -111,7 +133,7 @@ export default async function Integrasi() {
       <Section title="Uji suara narator Studio" aside="Google Text-to-Speech, Qwen, atau Gemini · Bahasa Indonesia">
         <div className="card space-y-2">
           <p className="text-sm text-[var(--ink-3)]">
-            Dengarkan contoh tiap suara. Urutan vendor: key Google Text-to-Speech bila ada; bila belum, Qwen (key Qwen + Workspace ID Qwen di Model bawaan; suara wanita dan pria dipetakan ke suara Qwen); lalu Gemini (AI Studio, kuota gratis terbatas). Bila kuota gratis Qwen habis, suara otomatis pindah ke Gemini. Suara yang sama dipakai untuk pesan suara balasan lead. Suara default untuk semua tenant diatur di Model &amp; tarif, nama <span className="font-mono">STUDIO_TTS_VOICE</span>.
+            Dengarkan contoh tiap suara. Urutan vendor: key Google Text-to-Speech bila ada; bila belum, Qwen (key Qwen + Workspace ID Qwen di kartu Qwen di atas; suara wanita dan pria dipetakan ke suara Qwen); lalu Gemini (AI Studio, kuota gratis terbatas). Bila kuota gratis Qwen habis, suara otomatis pindah ke Gemini. Suara yang sama dipakai untuk pesan suara balasan lead. Suara default untuk semua tenant diatur di Model &amp; tarif, nama <span className="font-mono">STUDIO_TTS_VOICE</span>.
           </p>
           <VoiceTest voices={VOICES} current={defaultVoice()} />
         </div>

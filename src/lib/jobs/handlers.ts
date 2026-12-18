@@ -11,7 +11,7 @@ import { defaultVoice, voiceNote } from "@/lib/media/tts";
 import { loadPlatformConfig } from "@/lib/secrets";
 import { VISUAL_FORMATS, aspectFor, visualPrompts } from "@/lib/media/prompts";
 import { submitTextVideo, videoModel, VIDEO_USD } from "@/lib/video/apimart";
-import { createTextVideo, getTextVideo, SNAPGEN_DEFAULT_MODEL, SNAPGEN_USD_PER_CREDIT, textVideoContentRequest } from "@/lib/video/snapgen";
+import { createTextVideo, getTextVideo, grokSeconds, isSnapgenModel, SNAPGEN_DEFAULT_MODEL, SNAPGEN_GROK_LITE, SNAPGEN_USD_PER_CREDIT, textVideoContentRequest } from "@/lib/video/snapgen";
 import { employeeIdForRun } from "@/lib/workforce/catalog";
 import { attributionCode, utmUrl, waLink, zonedToUtc } from "@/lib/publish/attribution";
 import { enqueue } from "./queue";
@@ -345,8 +345,8 @@ async function startTextVideo(tx: Tx, ctx: { raw: Record<string, unknown> }, ite
 
 async function startSnapgen(tx: Tx, v: VideoCfg, itemId: string, prompt: string) {
   // Model dari mesin lain (mis. veo3.1-lite milik APIMart) tidak berlaku di SnapGen.
-  const model = v.model && /^seedance-/.test(v.model) ? v.model : SNAPGEN_DEFAULT_MODEL;
-  const seconds = Math.max(4, Math.min(15, Math.round(v.seconds ?? 8)));
+  const model = isSnapgenModel(v.model) ? v.model! : SNAPGEN_DEFAULT_MODEL;
+  const seconds = model === SNAPGEN_GROK_LITE ? grokSeconds(v.seconds) : Math.max(4, Math.min(15, Math.round(v.seconds ?? 8)));
   const { videoId, estimatedCredit, resolution } = await createTextVideo({ prompt, model, seconds, resolution: v.resolution ?? "720p", aspectRatio: "9:16" });
   const [asset] = await tx`insert into public.assets (tenant_id, content_item_id, kind, provider, provider_job_id, status, meta)
                            values (app.current_tenant(), ${itemId}, 'video', 'snapgen', ${videoId}, 'rendering',

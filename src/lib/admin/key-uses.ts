@@ -29,7 +29,7 @@ export const KEY_USES: Record<ProviderKey, KeyUse> = {
   },
   QWEN_API_KEY: {
     uses: [
-      "Suara (Qwen-Audio-TTS): pesan suara balasan lead dan narator Video Studio, bila Workspace ID Qwen diisi di Model bawaan dan key Google Text-to-Speech kosong",
+      "Suara (Qwen-Audio-TTS): pesan suara balasan lead dan narator Video Studio, bila Workspace ID Qwen diisi (kartu Qwen di halaman ini) dan key Google Text-to-Speech kosong",
       "AI teks (model Qwen dari Alibaba Cloud), hanya bila rute qwen:… dipasang di Model bawaan, rute cadangan, atau override tenant",
     ],
     who: "Hazna (pesan suara), Video Studio (narator), karyawan AI penulis (bila rutenya dipasang)",
@@ -56,7 +56,7 @@ export const KEY_USES: Record<ProviderKey, KeyUse> = {
     ifEmpty: "Hasil gambar/video bisa hilang saat link provider kedaluwarsa.",
   },
   SNAPGEN_API_KEY: {
-    uses: ["Mesin video AI opsional dari snapgen.ai (Seedance 2.0 Mini bawaan, bisa diganti per tenant), dipakai tenant yang mesin videonya diatur ke SnapGen di halaman tenant"],
+    uses: ["Mesin video AI opsional dari snapgen.ai (Grok 1.5 Lite bawaan, Seedance bisa dipilih per tenant), dipakai tenant yang mesin videonya diatur ke SnapGen di halaman tenant"],
     who: "Dimas (Video Studio)",
     ifEmpty: "Tenant yang diatur ke SnapGen tidak bisa merender video; tenant lain tidak terpengaruh.",
   },

@@ -43,7 +43,7 @@ function get(url: string, headers: Record<string, string> = {}) {
 
 /** Plain-language reason for a rejected key, with where the right key comes from. */
 const WHERE: Partial<Record<ProviderKey, string>> = {
-  SNAPGEN_API_KEY: "Ambil key dari snapgen.ai, menu Service Integration (API Keys), salin utuh tanpa spasi. Akun perlu paket berbayar untuk Seedance",
+  SNAPGEN_API_KEY: "Ambil key dari snapgen.ai, menu Service Integration (API Keys), salin utuh tanpa spasi. Akun perlu paket berbayar untuk Grok Lite dan Seedance",
   APIMART_API_KEY: "Ambil key dari dashboard APIMart, menu API Keys",
   APIFY_TOKEN: "Ambil token dari console.apify.com, Settings lalu API & Integrations",
   HEYGEN_API_KEY: "Ambil key dari app.heygen.com, Settings lalu API",
