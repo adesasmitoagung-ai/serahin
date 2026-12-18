@@ -44,7 +44,7 @@ export async function clearProviderKey(name: string): Promise<void> {
   revalidatePath("/admin/integrasi");
 }
 
-const ROUTE = /^(apimart|sumopod|openrouter):[\w.\-/]{2,80}$/;
+const ROUTE = /^(apimart|sumopod|openrouter|gemini|qwen):[\w.\-/]{2,80}$/;
 
 export async function savePlatformSetting(name: string, _prev: State, fd: FormData): Promise<State> {
   const { supabase } = await requireAdmin();

@@ -20,6 +20,11 @@ const CHECKS: Record<ProviderKey, (key: string) => Promise<Response>> = {
   GOOGLE_TTS_API_KEY: (k) => get(`${process.env.GOOGLE_TTS_BASE_URL ?? "https://texttospeech.googleapis.com"}/v1/voices?${new URLSearchParams({ languageCode: "id-ID", key: k })}`),
   // Daftar model Gemini: panggilan baca, gratis.
   GEMINI_API_KEY: (k) => get(`${process.env.GEMINI_TTS_BASE_URL ?? "https://generativelanguage.googleapis.com"}/v1beta/models?pageSize=1`, { "x-goog-api-key": k }),
+  // Daftar model Qwen: panggilan baca, gratis. Bila region tidak menyediakan daftar model (404), yang diuji formatnya.
+  QWEN_API_KEY: async (k) => {
+    const res = await get(`${process.env.QWEN_BASE_URL ?? "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"}/models`, { authorization: `Bearer ${k}` });
+    return res.status === 404 ? formatOnly(/^sk-[\w-]{16,}$/.test(k), "Key Qwen diawali sk-") : res;
+  },
   SUPABASE_SECRET_KEY: (k) => get(`${env.supabaseUrl()}/storage/v1/bucket`, { apikey: k, authorization: `Bearer ${k}` }),
   // Instagram tidak punya endpoint gratis untuk menguji App ID atau App Secret sendirian; yang diuji formatnya.
   // Pasangan ID + secret baru terbukti benar saat pemilik bisnis pertama kali menekan Hubungkan Instagram.
@@ -43,6 +48,7 @@ const WHERE: Partial<Record<ProviderKey, string>> = {
   HEYGEN_API_KEY: "Ambil key dari app.heygen.com, Settings lalu API",
   GOOGLE_TTS_API_KEY: "Buat API key di console.cloud.google.com (APIs & Services, Credentials) pada project yang mengaktifkan Cloud Text-to-Speech API",
   GEMINI_API_KEY: "Buat API key di aistudio.google.com/apikey",
+  QWEN_API_KEY: "Buat API key di Alibaba Cloud Model Studio (region Singapura), menu API Key; key dari region lain tidak berlaku",
   INSTAGRAM_APP_ID: "Salin Instagram app ID dari developers.facebook.com, app serahin, Instagram lalu API setup with Instagram login",
   INSTAGRAM_APP_SECRET: "Salin Instagram app secret dari halaman yang sama dengan Instagram app ID",
 };

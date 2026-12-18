@@ -27,6 +27,11 @@ export const KEY_USES: Record<ProviderKey, KeyUse> = {
     who: "Semua karyawan AI penulis (sebagai cadangan); Dimas (suara narator)",
     ifEmpty: "Tidak ada cadangan saat APIMart bermasalah; suara narator hanya dari Google Text-to-Speech.",
   },
+  QWEN_API_KEY: {
+    uses: ["AI teks (model Qwen dari Alibaba Cloud), hanya bila rute qwen:… dipasang di Model bawaan, rute cadangan, atau override tenant"],
+    who: "Karyawan AI penulis (bila rutenya dipasang)",
+    ifEmpty: "Tidak berpengaruh selama rute Qwen tidak dipakai.",
+  },
   GOOGLE_TTS_API_KEY: {
     uses: ["Suara narator utama Video Studio (Chirp 3: HD, Bahasa Indonesia)"],
     who: "Dimas (Video Studio)",
