@@ -105,6 +105,20 @@ export async function rerenderVisuals(slug: string, id: string) {
   revalidateWorkspace(slug, "produksi");
 }
 
+/** Video AI: pilih ukuran sebelum disetujui (9:16 untuk HP, 16:9 untuk layar lebar). Tidak memakai kredit. */
+export async function setVideoAspect(slug: string, id: string, formData: FormData) {
+  const { supabase, tenant, role } = await requireTenant(slug);
+  if (!["owner", "admin", "approver"].includes(role)) throw new Error("Hanya pemilik atau approver.");
+  const aspect = String(formData.get("aspect")) === "16:9" ? "16:9" : "9:16";
+  const { data: item } = await supabase.from("content_items").select("id, script").eq("tenant_id", tenant.id).eq("id", id)
+    .eq("format", "video_ai").eq("status", "pending_approval").single();
+  if (!item) return;
+  const { error } = await supabase.from("content_items").update({ script: { ...((item.script as Record<string, unknown>) ?? {}), aspect } })
+    .eq("tenant_id", tenant.id).eq("id", id).eq("status", "pending_approval");
+  if (error) throw new Error(error.message);
+  revalidateWorkspace(slug, "approval");
+}
+
 export async function approveOne(slug: string, id: string) { await decide(slug, [id], "approved"); }
 export async function rejectOne(slug: string, id: string, formData: FormData) {
   await decide(slug, [id], "rejected", String(formData.get("note") ?? "").trim() || undefined);

@@ -9,7 +9,7 @@ import { IMAGE_USD, getTask, imageModel, submitImage, usdToIdr } from "@/lib/med
 import { persistFromUrl, putObject } from "@/lib/media/store";
 import { defaultVoice, voiceNote } from "@/lib/media/tts";
 import { loadPlatformConfig } from "@/lib/secrets";
-import { VISUAL_FORMATS, aspectFor, visualPrompts } from "@/lib/media/prompts";
+import { VISUAL_FORMATS, aspectFor, videoAspect, visualPrompts, type VideoAspect } from "@/lib/media/prompts";
 import { submitTextVideo, videoModel, VIDEO_USD } from "@/lib/video/apimart";
 import { createTextVideo, getTextVideo, grokSeconds, isSnapgenModel, SNAPGEN_DEFAULT_MODEL, SNAPGEN_GROK_LITE, SNAPGEN_USD_PER_CREDIT, textVideoContentRequest } from "@/lib/video/snapgen";
 import { employeeIdForRun } from "@/lib/workforce/catalog";
@@ -295,9 +295,10 @@ const produce: Handler = async (tx, job) => {
     return { render: "scenes" };
   }
   if (item.format === "video_ai") {
-    const s = item.script as { visual_brief?: string; spoken_script?: string; hook?: string };
-    const prompt = videoPrompt({ brief: s.visual_brief ?? item.angle ?? "", hook: s.hook ?? item.hook ?? "", voiceover: s.spoken_script ?? "" });
-    return startTextVideo(tx, ctx, id, prompt);
+    const s = item.script as { visual_brief?: string; spoken_script?: string; hook?: string; aspect?: string };
+    const aspect = videoAspect(s);
+    const prompt = videoPrompt({ brief: s.visual_brief ?? item.angle ?? "", hook: s.hook ?? item.hook ?? "", voiceover: s.spoken_script ?? "", aspect });
+    return startTextVideo(tx, ctx, id, prompt, aspect);
   }
   if (VISUAL_FORMATS.includes(item.format)) {
     await tx`update public.content_items set status = 'producing' where id = ${id}`;
@@ -319,38 +320,44 @@ const app_tenant = (ctx: { name: string }) => ctx.name;
 
 type VideoCfg = { provider?: string; model?: string; resolution?: "480p" | "720p" | "1080p"; seconds?: number };
 
-/** Visual prompt for text-to-video: footage only, no fake on-screen text, Indonesian audio. */
-function videoPrompt(p: { brief: string; hook: string; voiceover: string }) {
+/**
+ * Visual prompt for text-to-video: footage only, no fake on-screen text, Indonesian audio.
+ * The hook is given as mood only: written as a quoted line, Grok burned it in as subtitles (19 Des).
+ */
+function videoPrompt(p: { brief: string; hook: string; voiceover: string; aspect?: VideoAspect }) {
+  const frame = p.aspect === "16:9"
+    ? "Horizontal 16:9 widescreen cinematic video for a large event screen, composed for landscape framing."
+    : "Vertical 9:16 cinematic short video for Indonesian social media.";
   return [
-    `Vertical 9:16 cinematic short video for Indonesian social media. ${p.brief}`.trim(),
-    p.hook ? `Emotional beat: ${p.hook}` : "",
+    `${frame} ${p.brief}`.trim(),
+    p.hook ? `Mood to convey through images only (never write it on screen): ${p.hook}` : "",
     p.voiceover ? `Optional calm Indonesian narration, max two short sentences: "${p.voiceover.slice(0, 220)}"` : "",
-    "Natural light, shallow depth of field, smooth slow camera moves. No logos, no readable text, no real person's face.",
+    "Natural light, shallow depth of field, smooth slow camera moves. No logos, no readable text, no subtitles or captions, no real person's face.",
   ].filter(Boolean).join("\n");
 }
 
-async function startTextVideo(tx: Tx, ctx: { raw: Record<string, unknown> }, itemId: string, prompt: string) {
+async function startTextVideo(tx: Tx, ctx: { raw: Record<string, unknown> }, itemId: string, prompt: string, aspect: VideoAspect = "9:16") {
   const v = (ctx.raw.video ?? {}) as VideoCfg;
   // SnapGen only when Pusat Kendali set this tenant's engine to it; APIMart is the default.
-  if (v.provider === "snapgen") return startSnapgen(tx, v, itemId, prompt);
+  if (v.provider === "snapgen") return startSnapgen(tx, v, itemId, prompt, aspect);
   const model = v.model || videoModel();
   const resolution = v.resolution === "1080p" ? "1080p" : "720p";
-  const { taskId } = await submitTextVideo({ prompt, model, resolution, aspectRatio: "9:16" });
+  const { taskId } = await submitTextVideo({ prompt, model, resolution, aspectRatio: aspect });
   const [asset] = await tx`insert into public.assets (tenant_id, content_item_id, kind, provider, provider_job_id, status, meta)
-                           values (app.current_tenant(), ${itemId}, 'video', 'apimart', ${taskId}, 'rendering', ${tx.json({ model, prompt, resolution })}) returning id`;
+                           values (app.current_tenant(), ${itemId}, 'video', 'apimart', ${taskId}, 'rendering', ${tx.json({ model, prompt, resolution, aspect })}) returning id`;
   await tx`update public.content_items set status = 'producing' where id = ${itemId}`;
   await enqueue(tx, "video_poll", { asset_id: asset.id, n: 0 }, 60);
   return { taskId, provider: "apimart", model };
 }
 
-async function startSnapgen(tx: Tx, v: VideoCfg, itemId: string, prompt: string) {
+async function startSnapgen(tx: Tx, v: VideoCfg, itemId: string, prompt: string, aspect: VideoAspect) {
   // Model dari mesin lain (mis. veo3.1-lite milik APIMart) tidak berlaku di SnapGen.
   const model = isSnapgenModel(v.model) ? v.model! : SNAPGEN_DEFAULT_MODEL;
   const seconds = model === SNAPGEN_GROK_LITE ? grokSeconds(v.seconds) : Math.max(4, Math.min(15, Math.round(v.seconds ?? 8)));
-  const { videoId, estimatedCredit, resolution } = await createTextVideo({ prompt, model, seconds, resolution: v.resolution ?? "720p", aspectRatio: "9:16" });
+  const { videoId, estimatedCredit, resolution } = await createTextVideo({ prompt, model, seconds, resolution: v.resolution ?? "720p", aspectRatio: aspect });
   const [asset] = await tx`insert into public.assets (tenant_id, content_item_id, kind, provider, provider_job_id, status, meta)
                            values (app.current_tenant(), ${itemId}, 'video', 'snapgen', ${videoId}, 'rendering',
-                                   ${tx.json({ model, prompt, resolution, seconds, estimated_credit: estimatedCredit })}) returning id`;
+                                   ${tx.json({ model, prompt, resolution, seconds, aspect, estimated_credit: estimatedCredit })}) returning id`;
   await tx`update public.content_items set status = 'producing' where id = ${itemId}`;
   await enqueue(tx, "video_poll", { asset_id: asset.id, n: 0 }, 60);
   return { videoId, provider: "snapgen", model };

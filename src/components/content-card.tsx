@@ -1,5 +1,6 @@
 import { CopyButton } from "@/components/copy-button";
 import type { Media } from "@/lib/media/urls";
+import { videoAspect } from "@/lib/media/prompts";
 
 export const FORMAT_LABEL: Record<string, string> = {
   video_avatar: "Video AI Twin", video_ai: "Video AI", video_scenes: "Video per scene", video_quote: "Video kutipan",
@@ -19,6 +20,8 @@ export type Script = {
   hook?: string; spoken_script?: string; on_screen_text?: string[]; slides?: string[]; visual_brief?: string;
   captions?: { tiktok?: string; instagram?: string; facebook?: string; youtube_title?: string; youtube_description?: string };
   hashtags?: string[]; cta?: string; quotes_used?: string[];
+  /** Video AI: "16:9" untuk layar lebar; kosong = 9:16. */
+  aspect?: string;
   scenes?: { seconds: number; visual: string; voiceover: string; on_screen_text?: string; sources?: string[] }[];
 };
 
@@ -47,7 +50,8 @@ const isVisual = (f: string) => f === "image" || f === "carousel" || f === "stor
 
 /** Visual preview of one content item: finished media when ready, otherwise a faithful mock from the script. */
 export function ContentPreview({ format, script, media }: { format: string; script: Script | null; media: Media[] }) {
-  const ratio = format === "story" || format.startsWith("video") ? "aspect-[9/16]" : "aspect-[4/5]";
+  const wide = format === "video_ai" && videoAspect(script) === "16:9";
+  const ratio = wide ? "aspect-video" : format === "story" || format.startsWith("video") ? "aspect-[9/16]" : "aspect-[4/5]";
   const ready = media.filter((m) => m.status === "ready" && m.view);
   const rendering = media.some((m) => m.status === "rendering" || m.status === "queued");
   const video = ready.find((m) => m.kind === "video");

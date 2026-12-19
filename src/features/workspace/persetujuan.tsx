@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { WorkspaceCtx } from "@/lib/workspace/context";
-import { approveAllPassing, approveOne, rejectOne, rerenderVisuals } from "@/app/t/[slug]/actions";
+import { approveAllPassing, approveOne, rejectOne, rerenderVisuals, setVideoAspect } from "@/app/t/[slug]/actions";
+import { videoAspect } from "@/lib/media/prompts";
 import { ContentPreview, Captions, FORMAT_LABEL, type Script } from "@/components/content-card";
 import { SceneRevise } from "./scene-revise";
 import { MEDIA_COLS, byItem, resolveMedia, type MediaRow } from "@/lib/media/urls";
@@ -80,6 +81,15 @@ export async function PersetujuanView({ ctx, searchParams }: { ctx: WorkspaceCtx
             <article key={i.id} className="card grid gap-5 md:grid-cols-[minmax(0,240px)_minmax(0,1fr)]">
               <div className="space-y-2">
                 <ContentPreview format={i.format} script={s} media={m} />
+                {i.format === "video_ai" && (canDecide ? (
+                  <form action={setVideoAspect.bind(null, slug, i.id)} className="flex items-center gap-1.5">
+                    <select name="aspect" defaultValue={videoAspect(s)} aria-label="Ukuran video" className="input !mt-0 !py-1.5 text-xs">
+                      <option value="9:16">9:16 tegak (HP, Reels/TikTok)</option>
+                      <option value="16:9">16:9 lebar (layar acara, YouTube)</option>
+                    </select>
+                    <button className="btn-ghost whitespace-nowrap !px-3 !py-1.5 text-xs">Simpan</button>
+                  </form>
+                ) : <p className="text-xs text-[var(--ink-3)]">Ukuran: {videoAspect(s)}</p>)}
                 {visual && canDecide && m.some((x) => x.status !== "rendering") && (
                   <form action={rerenderVisuals.bind(null, slug, i.id)}><button className="btn-ghost w-full !py-1.5 text-xs">Buat ulang gambar</button></form>
                 )}
