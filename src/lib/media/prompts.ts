@@ -33,5 +33,8 @@ export function visualPrompts(format: string, s: ScriptLike, brand: VisualBrand)
   ].filter(Boolean).join("\n")];
 }
 
+/** Ukuran Video AI per konten: 9:16 (HP, bawaan) atau 16:9 (layar lebar, mis. layar acara). Disimpan di `script.aspect`. */
+export type VideoAspect = "9:16" | "16:9";
+export const videoAspect = (s: { aspect?: unknown } | null | undefined): VideoAspect => (s?.aspect === "16:9" ? "16:9" : "9:16");
 export const aspectFor = (format: string) => (format === "story" ? "9:16" : "4:5") as "9:16" | "4:5";
 export const VISUAL_FORMATS = ["image", "carousel", "story"];
